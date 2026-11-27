@@ -51,6 +51,50 @@ class OpsExecutionMySqlIT {
                 Path.of(Objects.requireNonNull(System.getenv("CAMPUSHUB_OPS_TEST_DUMP"))),environment,opsPort,
                 "http://127.0.0.1:"+businessPort+"/actuator/health","http://127.0.0.1:5173","campushub_test",time);
     }
+    private Process startPackagedOps(Path jar, OpsConfig settings) throws Exception {
+        Path configFile = root.resolve("ops.json");
+        OpsStore.atomic(configFile, OpsStore.JSON.writeValueAsBytes(Map.ofEntries(
+                Map.entry("controlRoot", settings.controlRoot().toString()),
+                Map.entry("runtimeRoot", settings.runtimeRoot().toString()),
+                Map.entry("artifactRoot", settings.artifactRoot().toString()),
+                Map.entry("backupRoot", settings.backupRoot().toString()),
+                Map.entry("mediaRoot", settings.mediaRoot().toString()),
+                Map.entry("javaExecutable", settings.javaExecutable().toString()),
+                Map.entry("mysqlExecutable", settings.mysqlExecutable().toString()),
+                Map.entry("dumpExecutable", settings.dumpExecutable().toString()),
+                Map.entry("businessEnvironment", settings.businessEnvironment().toString()),
+                Map.entry("port", settings.port()),
+                Map.entry("healthUrl", settings.healthUrl()),
+                Map.entry("allowedOrigin", settings.allowedOrigin()),
+                Map.entry("databaseName", settings.databaseName()))));
+        Path log = root.resolve("packaged-ops.log");
+        Process process = new ProcessBuilder(settings.javaExecutable().toString(),
+                "-Dloader.main=cn.edu.hzcu.ops.OpsApplication", "-cp", jar.toAbsolutePath().toString(),
+                "org.springframework.boot.loader.launch.PropertiesLauncher", "--config", configFile.toString())
+                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        boolean ready = false;
+        try {
+            for (int attempt = 0; attempt < 100 && process.isAlive(); attempt++) {
+                if (Files.readString(log).contains("OPS_READY port=" + settings.port())) {
+                    ready = true;
+                    return process;
+                }
+                Thread.sleep(250);
+            }
+            throw new AssertionError("Packaged ops launcher did not become ready:\n" + Files.readString(log));
+        } finally {
+            if (!ready) stopPackagedOps(process);
+        }
+    }
+
+    private void stopPackagedOps(Process process) throws InterruptedException {
+        process.destroy();
+        if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            assertThat(process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
     @Test void realDeployRestartBackupRestoreAndDamageRejectionThroughHttp()throws Exception {
         try(var app=AuthTestSupport.application(new AuthTestSupport.ControlledMailer(),new AuthTestSupport.MutableClock()).run("--server.port=0","--server.address=127.0.0.1","--spring.profiles.active=demo")){}
         fixture=2_000_000_000_000L+new java.security.SecureRandom().nextLong(1_000_000_000L);
@@ -80,8 +124,9 @@ class OpsExecutionMySqlIT {
         OpsStore.atomic(artifact.resolve("manifest.json"),OpsStore.JSON.writeValueAsBytes(Map.of("id","release-one","sha256",OpsRunner.sha(jar),"schemaFingerprint",OpsAuth.digest(schema.toString()))));
         OpsStore.atomic(config.controlRoot().resolve("credentials.json"),OpsStore.JSON.writeValueAsBytes(Map.of("login","testops","passwordHash",new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode("test-password"))));
         try {
-          try(var app=new OpsApplication(config)){
-            app.start();base="http://127.0.0.1:"+opsPort+"/api/v1/ops";token=request("POST","/auth/login",Map.of("login","testops","password","test-password")).path("accessToken").asString();
+          Process packagedOps = startPackagedOps(jar, config);
+          try {
+            base="http://127.0.0.1:"+opsPort+"/api/v1/ops";token=request("POST","/auth/login",Map.of("login","testops","password","test-password")).path("accessToken").asString();
             assertThat(request("GET","/status",null).path("healthy").asBoolean()).isFalse();
             var deployed=job("DEPLOY","release-one");assertThat(deployed.path("state").asString()).as(deployed.toString()).isEqualTo("SUCCEEDED");assertThat(request("GET","/status",null).path("release").path("id").asString()).isEqualTo("release-one");
             assertProtectionCheckpoint(deployed, "INSTALLING");
@@ -181,6 +226,8 @@ class OpsExecutionMySqlIT {
             assertThat(runningPid().path("pid").asLong()).isEqualTo(livePid);
             assertThat(request("GET","/status",null).path("healthy").asBoolean()).isTrue();
             assertThat(request("GET","/logs",null).has("taskEvents")).isTrue();assertThat(request("GET","/jobs",null).path("items").size()).isEqualTo(7);
+          } finally {
+            stopPackagedOps(packagedOps);
           }
           try(var app=new OpsApplication(opsConfig(env,opsPort,businessPort,LocalTime.of(5,30)),
                 Clock.fixed(Instant.parse("2030-01-01T21:30:00Z"),ZoneOffset.UTC))){
