@@ -242,6 +242,8 @@ try {
   const receipts = new Map();
   let dropped = false;
   let ordinaryRequests = 0;
+  let mockSignedIn = false;
+  const mockBinding = "a".repeat(32);
   await mockContext.route("**/api/v1/**", async (route) => {
     const r = route.request();
     const url = new URL(r.url());
@@ -251,6 +253,7 @@ try {
       route.fulfill({
         status: 200,
         contentType: "application/json",
+        headers: { "X-CampusHub-Session": mockBinding },
         body: JSON.stringify({
           code: "OK",
           data: value,
@@ -271,13 +274,24 @@ try {
     }
     if (path === "/admin/auth/login") {
       assert.equal(r.headers().authorization, undefined);
+      assert.equal(r.headers()["x-campushub-session"], "cookie");
+      mockSignedIn = true;
       return ok({
-        tokenType: "Bearer",
-        accessToken: "adm_contract_unit",
+        tokenType: "Cookie",
+        sessionId: mockBinding,
         expiresAt: new Date(Date.now() + 3600000).toISOString(),
       });
     }
-    assert.equal(r.headers().authorization, "Bearer adm_contract_unit");
+    assert.equal(r.headers().authorization, undefined);
+    if (path === "/admin/me" && !mockSignedIn)
+      return route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "ADMIN_UNAUTHORIZED" }),
+      });
+    if (path === "/admin/me" && r.headers()["x-campushub-session"] === "cookie")
+      return ok({ adminId: 1, actorDomain: "COMMUNITY_ADMIN", capabilities: ["CASE_READ", "CASE_HANDLE"] });
+    assert.equal(r.headers()["x-campushub-session"], mockBinding);
     if (path === "/admin/me")
       return ok({
         adminId: 1,
@@ -286,6 +300,7 @@ try {
       });
     if (path === "/admin/auth/logout") {
       assert.equal(r.postData(), null);
+      mockSignedIn = false;
       return ok({ loggedOut: true });
     }
     if (path === "/admin/overview")

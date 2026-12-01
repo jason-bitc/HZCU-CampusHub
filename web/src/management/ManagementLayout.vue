@@ -214,10 +214,10 @@ watchEffect(() => {
         <RouterLink class="console-mode" :to="previewLink">
           {{ preview ? "返回实际接入" : "查看原型示例" }}
         </RouterLink>
-        <span class="console-identity">{{ role.name }}</span>
-        <button class="console-exit" type="button" @click="signOut">
-          退出
-        </button>
+        <template v-if="preview || session.status === 'ready'">
+          <span class="console-identity">{{ role.name }}</span>
+          <button class="console-exit" type="button" @click="signOut">退出</button>
+        </template>
       </div>
     </header>
     <div class="console-body" :class="{ 'is-bare': login }">

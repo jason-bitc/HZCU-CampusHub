@@ -42,11 +42,6 @@ export interface Me {
   accountState: string;
   campusCertification: string;
 }
-export interface Login {
-  tokenType: string;
-  accessToken: string;
-  expiresAt: string;
-}
 export interface Profile {
   revision: number;
   nickname: string;

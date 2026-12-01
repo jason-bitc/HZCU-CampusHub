@@ -1,11 +1,18 @@
 import { reactive } from "vue";
 import { ApiError } from "../lib/api.ts";
-import type { Login } from "../types";
+import {
+  checkedBinding,
+  checkedLogin,
+  notifyBrowserSessionChange,
+  sessionBootstrap,
+  sessionHeader,
+  type BrowserLogin,
+} from "../lib/browser-session.ts";
 import type { AdminMe, CaseCommand } from "./types";
 const KEY = "campushub.web.community.session.v1";
 const PRIVATE = "campushub.web.community.private:";
 export const adminSession = reactive({
-  token: "",
+  binding: "",
   expiresAt: "",
   me: null as AdminMe | null,
   status: "checking",
@@ -15,7 +22,7 @@ export const adminSession = reactive({
 let expiry: ReturnType<typeof setTimeout> | undefined;
 export function clearAdmin(message = "") {
   clearTimeout(expiry);
-  adminSession.token = "";
+  adminSession.binding = "";
   adminSession.me = null;
   adminSession.expiresAt = "";
   adminSession.status = "guest";
@@ -51,11 +58,14 @@ export async function adminRequest<T>(
 ): Promise<T> {
   if (!path.startsWith("/admin/")) throw new Error("管理请求路径无效");
   const epoch = adminSession.epoch;
+  const bootstrap =
+    method === "GET" && path === "/admin/me" && !adminSession.binding;
   if (
     !publicLogin &&
-    (!adminSession.token ||
-      !Number.isFinite(Date.parse(adminSession.expiresAt)) ||
-      Date.parse(adminSession.expiresAt) <= Date.now())
+    !bootstrap &&
+    (!adminSession.binding ||
+      (adminSession.expiresAt &&
+        !(Date.parse(adminSession.expiresAt) > Date.now())))
   ) {
     clearAdmin("请登录独立社区管理账号。");
     throw new ApiError(401, "ADMIN_UNAUTHORIZED", "请登录独立社区管理账号");
@@ -64,13 +74,16 @@ export async function adminRequest<T>(
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
     const headers: Record<string, string> = {};
-    if (!publicLogin) headers.Authorization = `Bearer ${adminSession.token}`;
+    headers[sessionHeader] = publicLogin
+      ? sessionBootstrap
+      : adminSession.binding || sessionBootstrap;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(`/api/v1${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      credentials: "same-origin",
       signal: controller.signal,
     });
     if (!publicLogin && epoch !== adminSession.epoch)
@@ -80,7 +93,11 @@ export async function adminRequest<T>(
         "管理会话已变化，旧响应已丢弃",
       );
     if (!publicLogin && response.status === 401)
-      clearAdmin("管理会话失效，请重新登录。");
+      clearAdmin(bootstrap ? "" : "管理会话失效，请重新登录。");
+    if (bootstrap && response.ok)
+      adminSession.binding = checkedBinding(
+        response.headers.get(sessionHeader),
+      );
     if (
       !(binary && response.ok) &&
       !response.headers.get("content-type")?.includes("application/json")
@@ -102,6 +119,12 @@ export async function adminRequest<T>(
     if (!value || typeof value !== "object" || !("code" in value))
       throw new Error("管理服务响应格式不正确");
     if (!response.ok || value.code !== "OK") {
+      if (
+        !publicLogin &&
+        response.status === 409 &&
+        value.code === "SESSION_CHANGED"
+      )
+        clearAdmin("管理会话已变化，请刷新页面。");
       throw new ApiError(
         response.status,
         String(value.code),
@@ -122,71 +145,64 @@ export async function adminRequest<T>(
     clearTimeout(timer);
   }
 }
-export async function initializeAdmin() {
+async function verifyAdmin() {
+  const me = await adminRequest<AdminMe>("/admin/me");
+  if (me.actorDomain !== "COMMUNITY_ADMIN") throw new Error("管理身份域不正确");
+  adminSession.me = me;
+  adminSession.status = "ready";
+}
+let checking: Promise<void> | undefined;
+export function initializeAdmin() {
   if (adminSession.status !== "checking") return;
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) {
-      clearAdmin();
-      return;
+  if (!checking) {
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* Login no longer uses browser storage. */
     }
-    const data: unknown = JSON.parse(raw);
-    if (
-      !data ||
-      typeof data !== "object" ||
-      !("accessToken" in data) ||
-      typeof data.accessToken !== "string" ||
-      !("expiresAt" in data) ||
-      typeof data.expiresAt !== "string"
-    )
-      throw new Error("管理会话无效");
-    adminSession.token = data.accessToken;
-    adminSession.expiresAt = data.expiresAt;
-    schedule();
-    if (!adminSession.token) return;
-    adminSession.me = await adminRequest<AdminMe>("/admin/me");
-    if (adminSession.me.actorDomain !== "COMMUNITY_ADMIN")
-      throw new Error("管理身份域不正确");
-    adminSession.status = "ready";
-  } catch (error) {
-    if (adminSession.token) {
-      adminSession.status = "error";
-      adminSession.error =
-        error instanceof Error ? error.message : "会话核验失败";
-    } else clearAdmin();
+    checking = verifyAdmin()
+      .catch((error: unknown) => {
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.code === "SESSION_CHANGED")
+        )
+          return;
+        adminSession.status = "error";
+        adminSession.error =
+          error instanceof Error ? error.message : "会话核验失败";
+      })
+      .finally(() => {
+        checking = undefined;
+      });
   }
+  return checking;
 }
 export async function loginAdmin(login: string, password: string) {
-  const value = await adminRequest<Login>(
-    "/admin/auth/login",
-    "POST",
-    { login, password },
-    true,
+  const value = checkedLogin(
+    await adminRequest<BrowserLogin>(
+      "/admin/auth/login",
+      "POST",
+      { login, password },
+      true,
+    ),
   );
-  if (
-    value.tokenType !== "Bearer" ||
-    !value.accessToken.startsWith("adm_") ||
-    !Number.isFinite(Date.parse(value.expiresAt))
-  )
-    throw new Error("管理登录响应域不正确");
   clearAdmin();
-  sessionStorage.setItem(KEY, JSON.stringify(value));
-  adminSession.token = value.accessToken;
+  adminSession.binding = value.sessionId;
   adminSession.expiresAt = value.expiresAt;
+  adminSession.status = "checking";
   schedule();
+  notifyBrowserSessionChange("admin");
   try {
-    adminSession.me = await adminRequest<AdminMe>("/admin/me");
-    if (adminSession.me.actorDomain !== "COMMUNITY_ADMIN")
-      throw new Error("管理身份域不正确");
-    adminSession.status = "ready";
-  } catch (e) {
-    if (adminSession.token) adminSession.status = "error";
-    throw e;
+    await verifyAdmin();
+  } catch (error) {
+    if (adminSession.binding) adminSession.status = "error";
+    throw error;
   }
 }
 export async function logoutAdmin() {
   await adminRequest("/admin/auth/logout", "POST");
   clearAdmin();
+  notifyBrowserSessionChange("admin");
 }
 export function commandKey(caseId: number) {
   if (!adminSession.me) throw new Error("管理身份尚未核验");

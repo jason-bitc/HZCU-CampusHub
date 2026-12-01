@@ -1,10 +1,11 @@
 import { reactive } from "vue";
-import type { Login, Me } from "../types";
+import type { Me } from "../types";
+import { checkedLogin, type BrowserLogin } from "./browser-session.ts";
 
 const KEY = "campushub.web.session.v1";
 const PRIVATE = "campushub.web.private:";
 export const session = reactive({
-  token: "",
+  binding: "",
   expiresAt: "",
   me: null as Me | null,
   status: "checking",
@@ -21,7 +22,7 @@ export function limitSession() {
 export function clearSession(message = "") {
   clearTimeout(timer);
   session.epoch += 1;
-  session.token = "";
+  session.binding = "";
   session.expiresAt = "";
   session.me = null;
   session.status = "guest";
@@ -47,46 +48,20 @@ function schedule() {
     Math.min(remaining, 2147483647),
   );
 }
-export function acceptSession(value: Login, persist = true) {
-  if (
-    value.tokenType !== "Bearer" ||
-    !value.accessToken ||
-    !Number.isFinite(Date.parse(value.expiresAt))
-  )
-    throw new Error("登录响应无效");
+export function acceptSession(value: BrowserLogin) {
+  checkedLogin(value);
   clearSession();
-  if (persist) sessionStorage.setItem(KEY, JSON.stringify(value));
-  session.token = value.accessToken;
+  session.binding = value.sessionId;
   session.expiresAt = value.expiresAt;
   session.status = "checking";
   schedule();
 }
-export function restoreSession() {
+export function removeLegacySession() {
   try {
-    const raw = sessionStorage.getItem(KEY);
-    if (raw) {
-      const value: unknown = JSON.parse(raw);
-      if (
-        typeof value === "object" &&
-        value &&
-        "accessToken" in value &&
-        typeof value.accessToken === "string" &&
-        "expiresAt" in value &&
-        typeof value.expiresAt === "string" &&
-        "tokenType" in value &&
-        value.tokenType === "Bearer"
-      ) {
-        // Do not erase recovery/idempotency records during a same-session reload.
-        session.token = value.accessToken;
-        session.expiresAt = value.expiresAt;
-        schedule();
-        return;
-      }
-    }
+    sessionStorage.removeItem(KEY);
   } catch {
-    /* Unavailable/invalid session storage means guest access. */
+    /* Login no longer uses browser storage. */
   }
-  clearSession();
 }
 export function privateKey(name: string) {
   if (!session.me) throw new Error("请先完成登录核验");
