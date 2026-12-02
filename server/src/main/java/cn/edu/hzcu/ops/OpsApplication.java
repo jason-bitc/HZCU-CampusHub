@@ -1,5 +1,6 @@
 package cn.edu.hzcu.ops;
 
+import cn.edu.hzcu.campushub.auth.BrowserSession;
 import com.sun.net.httpserver.*;
 import java.io.*;
 import java.net.*;
@@ -48,12 +49,40 @@ public final class OpsApplication implements AutoCloseable {
         String query=e.getRequestURI().getRawQuery();
         if(query!=null&&!path.equals("/api/v1/ops/logs"))throw new Failure(400,"INVALID_PARAMETER");
         if(path.equals("/health")){method(e,"GET");empty(e);return Map.of("status","UP","actorDomain","OPS_ADMIN");}
+        var headers=e.getRequestHeaders();
+        String supplied=headers.getFirst(BrowserSession.HEADER);
+        boolean browser=supplied!=null;
+        if(browser&&(!BrowserSession.isSameOrigin(headers.getFirst("Sec-Fetch-Site"))
+                ||headers.containsKey("Authorization")))throw new Failure(403,"ORIGIN_FORBIDDEN");
         if(path.equals("/api/v1/ops/auth/login")){
-            method(e,"POST");var n=body(e,"login","password");return auth.login(text(n,"login"),text(n,"password"));
+            method(e,"POST");
+            var n=body(e,"login","password");
+            var login=auth.login(text(n,"login"),text(n,"password"));
+            if(!browser)return login;
+            String token=login.get("accessToken").toString();
+            var expiresAt=Instant.parse(login.get("expiresAt").toString());
+            long seconds=Math.max(1,java.time.Duration.between(Instant.now(),expiresAt).toSeconds());
+            e.getResponseHeaders().add("Set-Cookie",BrowserSession.OPS.cookie(token,seconds,headers.getFirst("Origin")));
+            return BrowserSession.Login.from(token,expiresAt);
         }
-        var values=e.getRequestHeaders().get("Authorization");String header=values!=null&&values.size()==1?values.getFirst():"";
-        if(!header.startsWith("Bearer "))throw new Failure(401,"OPS_UNAUTHORIZED");String token=header.substring(7);auth.authenticate(token);
-        if(path.equals("/api/v1/ops/auth/logout")){method(e,"POST");empty(e);auth.logout(token);return Map.of("loggedOut",true);}
+        String token;
+        if(browser){
+            token=BrowserSession.OPS.token(headers.getOrDefault("Cookie",List.of()));
+            if(token==null)throw new Failure(401,"OPS_UNAUTHORIZED");
+            if(!BrowserSession.OPS.matches(path,e.getRequestMethod(),supplied,token))throw new Failure(409,"SESSION_CHANGED");
+        }else{
+            var values=headers.get("Authorization");
+            String header=values!=null&&values.size()==1?values.getFirst():"";
+            if(!header.startsWith("Bearer "))throw new Failure(401,"OPS_UNAUTHORIZED");
+            token=header.substring(7);
+        }
+        auth.authenticate(token);
+        if(browser)e.getResponseHeaders().set(BrowserSession.HEADER,BrowserSession.binding(token));
+        if(path.equals("/api/v1/ops/auth/logout")){
+            method(e,"POST");empty(e);auth.logout(token);
+            if(browser)e.getResponseHeaders().add("Set-Cookie",BrowserSession.OPS.cookie("",0,headers.getFirst("Origin")));
+            return Map.of("loggedOut",true);
+        }
         if(path.equals("/api/v1/ops/me")){method(e,"GET");empty(e);return Map.of("actorDomain","OPS_ADMIN","capabilities",List.of("STATUS_READ","TASK_READ","DEPLOY","RESTART","BACKUP","RESTORE"));}
         if(path.equals("/api/v1/ops/status")){method(e,"GET");empty(e);return status();}
         if(path.equals("/api/v1/ops/artifacts")){method(e,"GET");empty(e);return Map.of("items",runner.artifacts());}

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { acceptSession, session } from "../lib/session";
+import { acceptSession, clearSession, session } from "../lib/session";
 import { get, message, request } from "../lib/api";
-import type { Challenge, Login, Me } from "../types";
+import type { Challenge, Me } from "../types";
+import { notifyBrowserSessionChange, type BrowserLogin } from "../lib/browser-session";
 const router = useRouter();
 const route = useRoute();
 const mode = ref<"login" | "register" | "reset">("login");
@@ -76,18 +77,19 @@ async function submit() {
     const value = normalizeEmail();
     validatePassword();
     if (mode.value === "login") {
-      const login = await request<Login>("/auth/login", {
+      const login = await request<BrowserLogin>("/auth/login", {
         method: "POST",
         data: { email: value, password: password.value },
       });
       password.value = "";
       acceptSession(login);
+      notifyBrowserSessionChange("user");
       try {
         session.me = await get<Me>("/me", true);
         session.status = "ready";
       } catch (e) {
         if (session.status !== "limited") {
-          if (session.token) {
+          if (session.binding) {
             session.status = "error";
             session.message = message(e);
           }
@@ -123,6 +125,10 @@ async function submit() {
           code: code.value,
         },
       });
+      if (!registered) {
+        clearSession();
+        notifyBrowserSessionChange("user");
+      }
       switchMode("login");
       notice.value = registered
         ? "注册成功，请使用校园账号登录。"
