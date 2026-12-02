@@ -1,0 +1,559 @@
+{
+  "evidenceId": "G04-STR-20261202-01",
+  "applicationSourceCommit": "10364577232a5f470dd60ece1579f7f92a530755",
+  "applicationSha256": "b4409b339b619409281f9acbba412bdb00e88838157cbd0572466b4cf501424c",
+  "suitePassCounts": {
+    "mavenUnit": 81,
+    "mysqlIntegration": 132,
+    "webAutomation": 26,
+    "miniAutomation": 61
+  },
+  "browserSession": [
+    "user 登录后新开标签页自动续登，Cookie 属性正确",
+    "admin 登录后新开标签页自动续登，Cookie 属性正确",
+    "ops 登录后新开标签页自动续登，Cookie 属性正确",
+    "旧标签页的会话绑定无法操作新登录账号，跨来源请求被拒绝",
+    "user 退出后其他同端标签页变为未登录，服务端拒绝旧凭据",
+    "admin 退出后其他同端标签页变为未登录，服务端拒绝旧凭据",
+    "ops 退出后其他同端标签页变为未登录，服务端拒绝旧凭据",
+    "小程序使用的 Bearer 登录及 /me 仍通过"
+  ],
+  "crossClientChecks": [
+    "小程序服务适配器登录、幂等创建草稿并拒绝旧修订，游客无法读取草稿",
+    "网页打开同一草稿、编辑保存，小程序回读新修订，网页发布后公开全文一致",
+    "游客网页渲染文章末章和末句，互动区提示登录",
+    "网页收藏在小程序回读一致，重复领取与重复投币回执保持一致",
+    "小程序提交举报，社区管理网页认领并结案，作者之外的举报人回读公开答复",
+    "普通网页入口隔离管理接口，小程序退出后无法继续互动"
+  ],
+  "operatorActions": [
+    {
+      "operation": "DEPLOY",
+      "state": "SUCCEEDED",
+      "recoveryEvidence": null
+    },
+    {
+      "operation": "RESTART",
+      "state": "SUCCEEDED",
+      "recoveryEvidence": null
+    },
+    {
+      "operation": "BACKUP",
+      "state": "SUCCEEDED",
+      "recoveryEvidence": null
+    },
+    {
+      "operation": "RESTORE",
+      "state": "SUCCEEDED",
+      "recoveryEvidence": {
+        "backupSnapshotAt": "2026-12-01T07:37:57.167055Z",
+        "restoreStartedAt": "2026-12-01T07:38:08.758643500Z",
+        "serviceAvailableAt": "2026-12-01T07:38:23.656944200Z",
+        "snapshotAgeMillis": 11591,
+        "restoreElapsedMillis": 14899,
+        "rpoTargetMillis": 86400000,
+        "rtoTargetMillis": 600000,
+        "rpoTargetStatus": "WITHIN_TARGET",
+        "rtoTargetStatus": "WITHIN_TARGET"
+      }
+    }
+  ],
+  "nativeSimulator": [
+    "真实接口发现页",
+    "真实接口文章详情"
+  ],
+  "wsl2": {
+    "serviceHealthy": true,
+    "isolatedOpsOnlineWhileBusinessStopped": true,
+    "deploy": "SUCCEEDED",
+    "maxMigration": 18,
+    "frontendEntriesReachable": true
+  },
+  "formalLoad": {
+    "sourceDataset": {
+      "users": 200,
+      "articles": 2000,
+      "comments": 5000,
+      "coinEvents": 0,
+      "walletMismatches": 0,
+      "brokenPublicVersions": 0
+    },
+    "startSnapshotSha256": "e17590fdb365097827537580829d589cf0ec660a19379c886bbcc9030804a53c",
+    "migrations": [
+      "1",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18"
+    ],
+    "windowResults": [
+      {
+        "stage": "normal-ramp",
+        "concurrency": 30,
+        "plannedSeconds": 60,
+        "durationSeconds": 60.22,
+        "requests": 4050,
+        "readP95Ms": 62.0,
+        "writeP95Ms": 78.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 67.25,
+        "operations": {
+          "read-list": 1619,
+          "read-detail": 1621,
+          "write-draft": 404,
+          "write-comment": 406
+        },
+        "operationP95Ms": {
+          "read-list": 63.0,
+          "read-detail": 47.0,
+          "write-draft": 47.0,
+          "write-comment": 94.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "normal",
+        "concurrency": 30,
+        "plannedSeconds": 600,
+        "durationSeconds": 600.22,
+        "requests": 75299,
+        "readP95Ms": 78.0,
+        "writeP95Ms": 110.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 125.45,
+        "operations": {
+          "read-list": 30121,
+          "read-detail": 30117,
+          "write-draft": 7531,
+          "write-comment": 7530
+        },
+        "operationP95Ms": {
+          "read-list": 79.0,
+          "read-detail": 63.0,
+          "write-draft": 78.0,
+          "write-comment": 140.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-10-ramp",
+        "concurrency": 10,
+        "plannedSeconds": 30,
+        "durationSeconds": 30.22,
+        "requests": 743,
+        "readP95Ms": 46.0,
+        "writeP95Ms": 63.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 24.59,
+        "operations": {
+          "read-list": 300,
+          "read-detail": 294,
+          "write-draft": 74,
+          "write-comment": 75
+        },
+        "operationP95Ms": {
+          "read-list": 47.0,
+          "read-detail": 16.0,
+          "write-draft": 156.0,
+          "write-comment": 63.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-10",
+        "concurrency": 10,
+        "plannedSeconds": 120,
+        "durationSeconds": 120.2,
+        "requests": 5337,
+        "readP95Ms": 47.0,
+        "writeP95Ms": 47.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 44.4,
+        "operations": {
+          "read-detail": 2132,
+          "read-list": 2134,
+          "write-draft": 535,
+          "write-comment": 536
+        },
+        "operationP95Ms": {
+          "read-detail": 31.0,
+          "read-list": 47.0,
+          "write-draft": 46.0,
+          "write-comment": 62.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-30-ramp",
+        "concurrency": 30,
+        "plannedSeconds": 30,
+        "durationSeconds": 30.27,
+        "requests": 2035,
+        "readP95Ms": 62.0,
+        "writeP95Ms": 79.0,
+        "errorRate": 0.009828,
+        "requestsPerSecond": 67.24,
+        "operations": {
+          "read-list": 813,
+          "read-detail": 814,
+          "write-draft": 202,
+          "write-comment": 205,
+          "read-draft-resync": 1
+        },
+        "operationP95Ms": {
+          "read-list": 63.0,
+          "read-detail": 47.0,
+          "write-draft": 47.0,
+          "write-comment": 109.0,
+          "read-draft-resync": 31.0
+        },
+        "errors": {
+          "read-list:0:NETWORK_OR_INVALID_RESPONSE": 8,
+          "read-detail:0:NETWORK_OR_INVALID_RESPONSE": 8,
+          "write-draft:0:NETWORK_OR_INVALID_RESPONSE": 2,
+          "write-comment:0:NETWORK_OR_INVALID_RESPONSE": 2
+        }
+      },
+      {
+        "stage": "stress-30",
+        "concurrency": 30,
+        "plannedSeconds": 120,
+        "durationSeconds": 120.27,
+        "requests": 13134,
+        "readP95Ms": 219.0,
+        "writeP95Ms": 297.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 109.21,
+        "operations": {
+          "read-detail": 5251,
+          "read-list": 5249,
+          "write-draft": 1316,
+          "write-comment": 1317,
+          "read-draft-resync": 1
+        },
+        "operationP95Ms": {
+          "read-detail": 203.0,
+          "read-list": 234.0,
+          "write-draft": 204.0,
+          "write-comment": 407.0,
+          "read-draft-resync": 156.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-50-ramp",
+        "concurrency": 50,
+        "plannedSeconds": 30,
+        "durationSeconds": 30.39,
+        "requests": 2829,
+        "readP95Ms": 218.0,
+        "writeP95Ms": 282.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 93.09,
+        "operations": {
+          "read-list": 1132,
+          "read-detail": 1127,
+          "write-draft": 286,
+          "write-comment": 284
+        },
+        "operationP95Ms": {
+          "read-list": 219.0,
+          "read-detail": 203.0,
+          "write-draft": 203.0,
+          "write-comment": 359.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-50",
+        "concurrency": 50,
+        "plannedSeconds": 120,
+        "durationSeconds": 120.39,
+        "requests": 15365,
+        "readP95Ms": 328.0,
+        "writeP95Ms": 391.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 127.63,
+        "operations": {
+          "read-detail": 6146,
+          "write-draft": 1536,
+          "read-list": 6146,
+          "write-comment": 1537
+        },
+        "operationP95Ms": {
+          "read-detail": 313.0,
+          "write-draft": 328.0,
+          "read-list": 328.0,
+          "write-comment": 437.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-100-ramp",
+        "concurrency": 100,
+        "plannedSeconds": 30,
+        "durationSeconds": 30.77,
+        "requests": 3454,
+        "readP95Ms": 625.0,
+        "writeP95Ms": 860.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 112.27,
+        "operations": {
+          "read-list": 1367,
+          "read-detail": 1395,
+          "write-draft": 348,
+          "write-comment": 344
+        },
+        "operationP95Ms": {
+          "read-list": 610.0,
+          "read-detail": 625.0,
+          "write-draft": 750.0,
+          "write-comment": 922.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stress-100",
+        "concurrency": 100,
+        "plannedSeconds": 120,
+        "durationSeconds": 120.77,
+        "requests": 14606,
+        "readP95Ms": 907.0,
+        "writeP95Ms": 1344.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 120.94,
+        "operations": {
+          "read-detail": 5841,
+          "read-list": 5833,
+          "write-draft": 1467,
+          "write-comment": 1465
+        },
+        "operationP95Ms": {
+          "read-detail": 891.0,
+          "read-list": 922.0,
+          "write-draft": 1157.0,
+          "write-comment": 1422.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "after-stress",
+        "concurrency": 10,
+        "plannedSeconds": 120,
+        "durationSeconds": 120.25,
+        "requests": 4959,
+        "readP95Ms": 125.0,
+        "writeP95Ms": 187.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 41.23,
+        "operations": {
+          "read-detail": 1981,
+          "read-list": 1984,
+          "write-draft": 497,
+          "write-comment": 497
+        },
+        "operationP95Ms": {
+          "read-detail": 63.0,
+          "read-list": 156.0,
+          "write-draft": 110.0,
+          "write-comment": 266.0
+        },
+        "errors": {}
+      },
+      {
+        "stage": "stability",
+        "concurrency": 10,
+        "plannedSeconds": 1800,
+        "durationSeconds": 1800.19,
+        "requests": 80660,
+        "readP95Ms": 47.0,
+        "writeP95Ms": 47.0,
+        "errorRate": 0.0,
+        "requestsPerSecond": 44.81,
+        "operations": {
+          "read-list": 32258,
+          "read-detail": 32266,
+          "write-draft": 8068,
+          "write-comment": 8068
+        },
+        "operationP95Ms": {
+          "read-list": 47.0,
+          "read-detail": 16.0,
+          "write-draft": 32.0,
+          "write-comment": 62.0
+        },
+        "errors": {}
+      }
+    ],
+    "dataConsistency": {
+      "walletMismatches": 0,
+      "brokenPublicVersions": 0
+    },
+    "successfulCommentRequests": 22262,
+    "newDatabaseComments": 22262,
+    "resources": {
+      "application": {
+        "maxWorkingSetMiB": 362.7,
+        "cpuSeconds": 2295.7
+      },
+      "generator": {
+        "maxWorkingSetMiB": 37.7,
+        "cpuSeconds": 133.9
+      },
+      "mysqlWorkerStabilityWindow": {
+        "samples": 129,
+        "maxWorkingSetMiB": 274.0,
+        "cpuSeconds": 562.2,
+        "durationSeconds": 1283.83
+      }
+    },
+    "requestsSha256": "4e2500f86f14102494b738d0f757acf2b12ad37f00ad01ab7ad9998f9fcb3d2c"
+  },
+  "reconnectScopedRetest": [
+    {
+      "stage": "reconnect-warm-30",
+      "concurrency": 30,
+      "plannedSeconds": 10,
+      "durationSeconds": 10.22,
+      "requests": 1100,
+      "readP95Ms": 203.0,
+      "writeP95Ms": 265.0,
+      "errorRate": 0.0,
+      "requestsPerSecond": 107.64,
+      "operations": {
+        "read-list": 441,
+        "read-detail": 438,
+        "write-comment": 110,
+        "write-draft": 111
+      },
+      "operationP95Ms": {
+        "read-list": 203.0,
+        "read-detail": 219.0,
+        "write-comment": 281.0,
+        "write-draft": 187.0
+      },
+      "errors": {}
+    },
+    {
+      "stage": "reconnect-idle-10",
+      "concurrency": 10,
+      "plannedSeconds": 90,
+      "durationSeconds": 90.19,
+      "requests": 4030,
+      "readP95Ms": 47.0,
+      "writeP95Ms": 47.0,
+      "errorRate": 0.0,
+      "requestsPerSecond": 44.68,
+      "operations": {
+        "read-detail": 1612,
+        "read-list": 1610,
+        "write-comment": 403,
+        "write-draft": 405
+      },
+      "operationP95Ms": {
+        "read-detail": 31.0,
+        "read-list": 47.0,
+        "write-comment": 62.0,
+        "write-draft": 32.0
+      },
+      "errors": {}
+    },
+    {
+      "stage": "reconnect-ramp-30",
+      "concurrency": 30,
+      "plannedSeconds": 30,
+      "durationSeconds": 30.22,
+      "requests": 2042,
+      "readP95Ms": 62.0,
+      "writeP95Ms": 78.0,
+      "errorRate": 0.0,
+      "requestsPerSecond": 67.57,
+      "operations": {
+        "read-list": 817,
+        "read-detail": 815,
+        "write-draft": 204,
+        "write-comment": 206
+      },
+      "operationP95Ms": {
+        "read-list": 63.0,
+        "read-detail": 47.0,
+        "write-draft": 47.0,
+        "write-comment": 109.0
+      },
+      "errors": {}
+    },
+    {
+      "stage": "reconnect-steady-30",
+      "concurrency": 30,
+      "plannedSeconds": 120,
+      "durationSeconds": 120.23,
+      "requests": 14487,
+      "readP95Ms": 109.0,
+      "writeP95Ms": 156.0,
+      "errorRate": 0.0,
+      "requestsPerSecond": 120.49,
+      "operations": {
+        "read-detail": 5795,
+        "read-list": 5793,
+        "write-draft": 1449,
+        "write-comment": 1450
+      },
+      "operationP95Ms": {
+        "read-detail": 94.0,
+        "read-list": 110.0,
+        "write-draft": 109.0,
+        "write-comment": 172.0
+      },
+      "errors": {}
+    }
+  ],
+  "pending": [
+    "Android 真机",
+    "真实读者或作者走查",
+    "校园邮箱实际收码复测",
+    "课堂现场签认"
+  ],
+  "optimizationComparison": [
+    {
+      "build": "server-full-first",
+      "commentP95Ms": 140.0,
+      "requestsPerSecond": 123.92,
+      "newComments": 1222,
+      "committedReceiptQueries": 1222
+    },
+    {
+      "build": "server-comment-first",
+      "commentP95Ms": 157.0,
+      "requestsPerSecond": 119.58,
+      "newComments": 1182,
+      "committedReceiptQueries": 0
+    },
+    {
+      "build": "server-comment",
+      "commentP95Ms": 265.0,
+      "requestsPerSecond": 111.97,
+      "newComments": 1112,
+      "committedReceiptQueries": 0
+    },
+    {
+      "build": "server-full",
+      "commentP95Ms": 141.0,
+      "requestsPerSecond": 122.75,
+      "newComments": 1207,
+      "committedReceiptQueries": 1207
+    }
+  ],
+  "optimizationOutcome": "查询数下降，未观察到时延改善，实验未进入业务构建"
+}
