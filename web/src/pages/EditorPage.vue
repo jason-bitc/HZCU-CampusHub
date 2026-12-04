@@ -327,6 +327,12 @@ async function locateField(field: string) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "center" });
 }
+function jumpToSection(id: string) {
+  const section = document.getElementById(id);
+  if (!section) return;
+  section.scrollIntoView({ block: "start" });
+  section.focus({ preventScroll: true });
+}
 async function publish() {
   if (pendingPublish.value) {
     await submitPublish();
@@ -716,16 +722,15 @@ onBeforeRouteLeave(() => {
       <div class="page-heading editor-heading">
         <div>
           <h1>编辑经验</h1>
-          <p>
+          <p role="status">
             {{
-              savedAt
-                ? `最后确认保存 ${savedAt}`
-                : draft
-                  ? "已读取云端草稿"
-                  : "正在读取草稿"
+              conflict ? "云端草稿已更新，请比较后再保存。"
+                : saving ? "正在保存草稿…"
+                  : dirty ? "有修改尚未保存到云端。"
+                    : savedAt ? `已保存到云端 · ${savedAt}`
+                      : draft ? "已读取云端草稿。" : "正在读取草稿…"
             }}
-            · 云端修订 {{ revision
-            }}<span v-if="dirty"> · 有未保存修改</span>
+            <span v-if="draft"> · 修订 {{ revision }}</span>
           </p>
         </div>
         <div class="card-actions">
@@ -776,6 +781,7 @@ onBeforeRouteLeave(() => {
         aria-label="发布前检查"
       >
         <h2>发布前还需完成 {{ issues.length }} 项</h2>
+        <p>选择下方项目可直接修改。当前正文和图片会保留。</p>
         <ul>
           <li v-for="issue in issues" :key="issue.field">
             <button class="text-button" @click="locateField(issue.field)">
@@ -911,20 +917,20 @@ onBeforeRouteLeave(() => {
           </section>
         </div>
         <nav class="editor-links" aria-label="编辑设置">
-          <a href="#editor-prompts">写作提示（可跳过）</a
-          ><a href="#editor-settings">分类与来源设置</a
-          ><a href="#editor-links">资料链接</a
-          ><a v-if="conflict && form" href="#editor-conflict">查看冲突对比</a>
+          <a href="#editor-prompts" @click.prevent="jumpToSection('editor-prompts')">写作提示（可跳过）</a
+          ><a href="#editor-settings" @click.prevent="jumpToSection('editor-settings')">分类与来源设置</a
+          ><a href="#editor-links" @click.prevent="jumpToSection('editor-links')">资料链接</a
+          ><a v-if="conflict && form" href="#editor-conflict" @click.prevent="jumpToSection('editor-conflict')">查看冲突对比</a>
         </nav>
         <div class="editor-sections">
-          <section id="editor-prompts" class="panel">
+          <section id="editor-prompts" class="panel" tabindex="-1">
             <WritingPrompts v-if="!readOnly" />
             <p class="hint">
               支持完整 Markdown。HTML 按文字显示。图片为 JPEG / PNG，单张不超过
               10MiB。
             </p>
           </section>
-          <section id="editor-settings" class="panel">
+          <section id="editor-settings" class="panel" tabindex="-1">
             <h2>分类与来源设置</h2>
             <fieldset :disabled="locked" class="editor-settings">
               <label
@@ -984,7 +990,7 @@ onBeforeRouteLeave(() => {
               </label>
             </fieldset>
           </section>
-          <section id="editor-links" class="panel">
+          <section id="editor-links" class="panel" tabindex="-1">
             <h2>资料链接</h2>
             <fieldset :disabled="locked">
               <div
@@ -1015,6 +1021,7 @@ onBeforeRouteLeave(() => {
           <section
             v-if="conflict && form"
             id="editor-conflict"
+            tabindex="-1"
             class="panel conflict-panel"
             role="alert"
           >

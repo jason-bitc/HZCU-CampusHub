@@ -136,10 +136,10 @@ try {
     "guest full article, safe Markdown and compact TOC navigation",
   );
   await shot("W02-guest-reading.png");
-  await page.goto(`${base}/#/account`);
+  await page.goto(`${base}/#/account?next=%2Fworkspace`);
   await page.locator("input[name=email]").fill(credentials.email);
   await page.locator("input[name=password]").fill(credentials.password);
-  await page.getByRole("button", { name: "登录校园账号", exact: true }).click();
+  await page.getByRole("button", { name: "登录并继续创作", exact: true }).click();
   await page.waitForURL("**/#/workspace");
   await page.locator(".workspace-card").first().waitFor();
   await page.reload();

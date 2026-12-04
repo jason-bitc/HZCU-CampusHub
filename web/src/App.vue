@@ -163,7 +163,8 @@ onBeforeUnmount(() => headerObserver?.disconnect());
       <RouterView v-slot="{ Component }"
         ><component
           :is="Component"
-          :key="`${route.path === '/me/cases/new' ? route.fullPath : route.path}:${session.epoch}`"
+          :key="route.path === '/account' ? route.path
+            : `${route.path === '/me/cases/new' ? route.fullPath : route.path}:${session.epoch}`"
       /></RouterView>
     </main>
     <footer class="site-footer">

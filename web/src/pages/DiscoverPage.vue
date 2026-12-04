@@ -55,6 +55,9 @@ const applied = computed(() => {
 const draft = ref<Record<string, string>>(
   Object.fromEntries(groups.map(({ param }) => [param, selected(param)])),
 );
+const unapplied = computed(() =>
+  groups.some(({ param }) => (draft.value[param] || "") !== selected(param)),
+);
 function syncDraft() {
   for (const { param } of groups) draft.value[param] = selected(param);
 }
@@ -69,6 +72,8 @@ function change(key: string, value: string) {
   void router.push({ path: "/", query });
 }
 function applyFilters() {
+  if (!unapplied.value) return;
+  revealPage = true;
   const query: LocationQueryRaw = { ...route.query, page: "1" };
   for (const { param } of groups) {
     if (draft.value[param]) query[param] = draft.value[param];
@@ -244,10 +249,13 @@ onBeforeUnmount(() => {
             :options="catalog?.[group.key] ?? []"
             @update:model-value="draft[group.param] = $event"
           />
-          <button class="primary filter-apply" type="button" @click="applyFilters">
+          <button class="primary filter-apply" type="button" :disabled="!unapplied || !catalog" @click="applyFilters">
             应用筛选
           </button>
         </div>
+        <p v-if="unapplied" class="hint" role="status">
+          有待应用的筛选条件。点击「应用筛选」更新结果。
+        </p>
         <div class="filter-footer">
           <div class="same-major">
             <p>登录并认证后可使用同专业快捷筛选</p>
@@ -285,24 +293,6 @@ onBeforeUnmount(() => {
           {{ catalogError }}
           <button class="text-button" @click="loadCatalog">重试分类</button>
         </p>
-        <ul
-          v-if="applied.length"
-          class="applied-filters"
-          aria-label="已应用的条件"
-        >
-          <li v-for="filter in applied" :key="filter.param">
-            <button
-              type="button"
-              :aria-label="`移除 ${filter.text}`"
-              @click="change(filter.param, '')"
-            >
-              {{ filter.text }}
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m4 4 8 8m0-8-8 8" />
-              </svg>
-            </button>
-          </li>
-        </ul>
       </section>
       <div ref="resultHeading" class="result-heading" tabindex="-1">
         <h2>
@@ -316,6 +306,9 @@ onBeforeUnmount(() => {
                   : "公开经验"
           }}
         </h2>
+        <span v-if="result && !busy && !error" class="hint" role="status">
+          当前条件共 {{ result.total }} 篇
+        </span>
         <div class="result-tools">
           <span class="free-reading">游客可读完整正文</span>
           <div class="segmented" aria-label="排序">
@@ -333,6 +326,24 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
+      <ul
+        v-if="applied.length"
+        class="applied-filters"
+        aria-label="已应用的条件"
+      >
+        <li v-for="filter in applied" :key="filter.param">
+          <button
+            type="button"
+            :aria-label="`移除 ${filter.text}`"
+            @click="change(filter.param, '')"
+          >
+            {{ filter.text }}
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 4 8 8m0-8-8 8" />
+            </svg>
+          </button>
+        </li>
+      </ul>
       <section v-if="error" class="panel state-panel" role="alert">
         <span class="state-icon" aria-hidden="true">!</span>
         <h2>暂时无法读取经验</h2>
@@ -392,19 +403,10 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div
-        v-if="result && !busy"
+        v-if="result && !busy && !error && result.total > result.size"
         class="discovery-foot"
-        aria-live="polite"
       >
-        <span class="result-count">{{
-          error
-            ? "当前条件读取失败"
-            : applied.length
-              ? `当前结果 ${result.total} 篇`
-              : `共 ${result.total} 篇公开经验`
-        }}</span>
         <nav
-          v-if="result.total > result.size"
           class="pagination"
           aria-label="经验翻页"
         >

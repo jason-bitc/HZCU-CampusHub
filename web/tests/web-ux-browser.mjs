@@ -94,7 +94,7 @@ async function signIn(page, email, next) {
 async function fillLogin(page, email) {
   await page.locator("input[name=email]").fill(email);
   await page.locator("input[name=password]").fill(fixture.password);
-  await page.getByRole("button", { name: "登录校园账号", exact: true }).click();
+  await page.locator("form").getByRole("button", { name: /^登录/ }).click();
 }
 async function shot(page, name) {
   await page.screenshot({ path: resolve(evidenceDir, name + ".png") });
