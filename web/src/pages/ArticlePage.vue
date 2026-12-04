@@ -243,7 +243,7 @@ watch([() => session.epoch, () => session.status], () => {
 <template>
   <div class="reading-page">
     <nav class="breadcrumb" aria-label="位置">
-      <RouterLink :to="discovery">‹ 返回发现</RouterLink>
+      <RouterLink :to="discovery">‹ {{ discovery === "/" ? "返回发现" : "返回筛选结果" }}</RouterLink>
     </nav>
     <section v-if="busy" class="panel state-panel" role="status">
       正在读取全文…
