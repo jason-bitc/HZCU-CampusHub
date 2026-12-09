@@ -51,8 +51,8 @@ const screens = [
 ];
 const headings = {
   A01: "社区管理登录",
-  A02: "待办案件",
-  A03: "案件 DEMO-C102 · 上下文与处理",
+  A02: "案件队列",
+  A03: "举报详情 · 处理中",
   A04: "内容巡查",
   A05: "账号限制与申诉复核",
   A06: "岗位、专业、公司与主题",
@@ -93,23 +93,22 @@ async function capture(code, path, preview = true, mobile = false) {
   );
   const before = apiCount;
   await page.goto(`${baseFor(path)}/#${path}${preview ? "?preview=1" : ""}`);
+  const gate = !preview && !path.endsWith("/login");
   await page
-    .getByRole("heading", { level: 1, name: headings[code], exact: true })
+    .getByRole("heading", {
+      level: gate ? 2 : 1,
+      name: gate
+        ? path.startsWith("/ops") ? "请先登录独立运维" : "请先登录社区管理"
+        : headings[code],
+      exact: true,
+    })
     .waitFor();
   if (code === "A03") {
-    await page.locator(".console-context-preview").waitFor();
+    await page.getByRole("region", { name: "事实与证据", exact: true }).waitFor();
     await page
       .getByRole("heading", { name: "处理决定", exact: true })
       .waitFor();
   }
-  if (code === "A02" && !preview)
-    await page
-      .getByRole("heading", { name: "请先登录社区管理", exact: true })
-      .waitFor();
-  if (code === "A06" && !preview)
-    await page
-      .getByRole("heading", { name: "请先登录社区管理", exact: true })
-      .waitFor();
   if (preview) await page.locator(".console-preview-note").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(
@@ -136,18 +135,51 @@ async function capture(code, path, preview = true, mobile = false) {
     });
   } else report.actualReadOnlyScreens.push({ code, path, mobile, file: name });
   if (!mobile) {
-    const geometry = await page.locator(".console-sidebar").boundingBox();
-    assert.equal(geometry?.width, 208);
+    if (path.endsWith("/login")) {
+      assert.equal(await page.locator(".console-sidebar").count(), 0);
+    } else {
+      const geometry = await page.locator(".console-sidebar").boundingBox();
+      assert.equal(geometry?.width, 188);
+    }
     assert.equal(
       await page
-        .locator(".console-top")
+        .locator(".console-topbar")
         .evaluate((el) => el.getBoundingClientRect().height),
-      66,
+      62,
     );
   }
 }
 try {
   for (const [code, path] of screens) await capture(code, path);
+  for (const [entry, basePath, nextPath] of [
+    [adminBase, "/admin/cases", "/admin/categories"],
+    [opsBase, "/ops/overview", "/ops/logs"],
+  ]) {
+    await page.goto(`${entry}/#${basePath}?preview=1`);
+    const before = apiCount;
+    await page.locator(`.console-sidebar a[href^="#${nextPath}"]`).click();
+    assert.equal(new URL(page.url()).hash, `#${nextPath}?preview=1`);
+    await page.locator(".console-preview-note").waitFor();
+    await page.locator(".console-brand").click();
+    assert.equal(new URL(page.url()).hash, `#${basePath}?preview=1`);
+    assert.equal(apiCount, before, "console navigation keeps preview isolated");
+    await page.getByRole("link", { name: "返回实际接入" }).click();
+    assert.equal(new URL(page.url()).hash, `#${basePath}`);
+    await page.locator(".console-preview-note").waitFor({ state: "hidden" });
+  }
+  await page.goto(`${adminBase}/#/admin/cases?preview=1`);
+  const beforePreviewActions = apiCount;
+  await page.getByRole("textbox", { name: "关键词" }).fill("21");
+  await page.getByRole("button", { name: "查询", exact: true }).click();
+  await page.waitForURL((url) => url.hash.includes("keyword=21"));
+  assert.ok(new URL(page.url()).hash.includes("preview=1"));
+  await page.getByRole("link", { name: "查看案件" }).click();
+  await page.waitForURL((url) => url.hash.startsWith("#/admin/cases/21?"));
+  await page.locator(".console-preview-note").waitFor();
+  await page.getByRole("link", { name: /返回案件队列/ }).click();
+  await page.waitForURL((url) => url.hash.startsWith("#/admin/cases?"));
+  assert.ok(new URL(page.url()).hash.includes("keyword=21"));
+  assert.equal(apiCount, beforePreviewActions);
   for (const code of ["A01", "A02", "A03", "O02", "O07", "O10"]) {
     const item = screens.find((s) => s[0] === code);
     await capture(code, item[1], true, true);
@@ -210,6 +242,8 @@ try {
   const receipts = new Map();
   let dropped = false;
   let ordinaryRequests = 0;
+  let mockSignedIn = false;
+  const mockBinding = "a".repeat(32);
   await mockContext.route("**/api/v1/**", async (route) => {
     const r = route.request();
     const url = new URL(r.url());
@@ -219,6 +253,7 @@ try {
       route.fulfill({
         status: 200,
         contentType: "application/json",
+        headers: { "X-CampusHub-Session": mockBinding },
         body: JSON.stringify({
           code: "OK",
           data: value,
@@ -239,13 +274,24 @@ try {
     }
     if (path === "/admin/auth/login") {
       assert.equal(r.headers().authorization, undefined);
+      assert.equal(r.headers()["x-campushub-session"], "cookie");
+      mockSignedIn = true;
       return ok({
-        tokenType: "Bearer",
-        accessToken: "adm_contract_unit",
+        tokenType: "Cookie",
+        sessionId: mockBinding,
         expiresAt: new Date(Date.now() + 3600000).toISOString(),
       });
     }
-    assert.equal(r.headers().authorization, "Bearer adm_contract_unit");
+    assert.equal(r.headers().authorization, undefined);
+    if (path === "/admin/me" && !mockSignedIn)
+      return route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "ADMIN_UNAUTHORIZED" }),
+      });
+    if (path === "/admin/me" && r.headers()["x-campushub-session"] === "cookie")
+      return ok({ adminId: 1, actorDomain: "COMMUNITY_ADMIN", capabilities: ["CASE_READ", "CASE_HANDLE"] });
+    assert.equal(r.headers()["x-campushub-session"], mockBinding);
     if (path === "/admin/me")
       return ok({
         adminId: 1,
@@ -254,6 +300,7 @@ try {
       });
     if (path === "/admin/auth/logout") {
       assert.equal(r.postData(), null);
+      mockSignedIn = false;
       return ok({ loggedOut: true });
     }
     if (path === "/admin/overview")
@@ -363,9 +410,9 @@ try {
   await p.locator("input[name=admin-password]").fill("contract-password");
   await p.getByRole("button", { name: "登录社区管理", exact: true }).click();
   await p.waitForURL("**/#/admin/cases");
-  await p.getByRole("link", { name: "查看上下文", exact: true }).click();
+  await p.getByRole("link", { name: "查看案件", exact: true }).click();
   await p.waitForURL((url) => url.hash.split("?")[0] === "#/admin/cases/901");
-  await p.getByRole("button", { name: "受理此案件", exact: true }).click();
+  await p.getByRole("button", { name: "认领案件", exact: true }).click();
   await p
     .getByRole("combobox", { name: "处理结论", exact: true })
     .waitFor({ state: "visible" });
@@ -380,13 +427,13 @@ try {
     .getByRole("combobox", { name: "处理结论", exact: true })
     .selectOption("NO_VIOLATION");
   await p
-    .getByPlaceholder("写明事实、依据与影响范围。")
+    .getByPlaceholder("写明事实、依据与影响范围，向本人公开。")
     .fill("CONTRACT MOCK public reply");
   await p
     .getByPlaceholder("仅管理处理范围可见")
     .fill("CONTRACT MOCK internal note");
   await p
-    .getByRole("button", { name: "确认处理并留存记录", exact: true })
+    .getByRole("button", { name: "提交处理决定", exact: true })
     .click();
   await p
     .getByRole("dialog")
@@ -404,7 +451,7 @@ try {
   report.simulatedContractChecks.push(
     "simulated lost management receipt survives reload and keeps original request/revision/text",
   );
-  await p.getByRole("button", { name: "退出管理账号", exact: true }).click();
+  await p.getByRole("button", { name: "退出", exact: true }).click();
   await p.waitForURL("**/#/admin/login");
   assert.equal(
     await p.evaluate(() => sessionStorage.getItem("campushub.web.session.v1")),

@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { get, message, send } from "../lib/api";
 import { clearSession, session } from "../lib/session";
+import { notifyBrowserSessionChange } from "../lib/browser-session";
 import type { Catalog, Contact, Profile, Wallet } from "../types";
 import MemberGate from "../components/MemberGate.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
@@ -123,6 +124,7 @@ async function logout() {
   try {
     await send("/auth/logout", "POST");
     clearSession();
+    notifyBrowserSessionChange("user");
     await router.replace("/");
   } catch (e) {
     error.value = message(e);

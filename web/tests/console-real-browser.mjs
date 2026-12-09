@@ -1,3 +1,4 @@
+import { browserSessionRequest } from "./browser-session-request.mjs";
 // Real local MySQL + dedicated ops JVM. Requires freshly generated private test fixtures.
 // Never targets the development database or an existing business process.
 import { chromium } from "playwright";
@@ -84,25 +85,9 @@ async function shot(page, name, fullPage = false) {
   report.screenshots.push(name);
 }
 async function api(page, path, domain = "user", method = "GET", body) {
-  const key = {
-    user: "campushub.web.session.v1",
-    admin: "campushub.web.community.session.v1",
-    ops: "campushub.web.ops.session.v1",
-  }[domain];
-  return page.evaluate(
-    async ({ path, key, method, body }) => {
-      const token = JSON.parse(sessionStorage.getItem(key)).accessToken;
-      const headers = { Authorization: `Bearer ${token}` };
-      if (body !== undefined) headers["Content-Type"] = "application/json";
-      const res = await fetch(`/api/v1${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      return { status: res.status, ...(await res.json()) };
-    },
-    { path, key, method, body },
-  );
+  return browserSessionRequest(page, path, {
+    domain: domain === "user" ? "" : "/" + domain, method, body,
+  });
 }
 function ok(result) {
   assert.equal(
