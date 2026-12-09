@@ -136,7 +136,7 @@ try {
     value: "https://example.test/campushub-contact",
   });
   await api("/me/rewards/login", user, "POST", { requestId: randomUUID() });
-  await page.goto(`${userUrl}/account?next=%2F`);
+  await page.goto(`${userUrl}/#/account?next=%2F`);
   await page.locator("input[name=email]").fill(fixture.readerEmail);
   await page.locator("input[name=password]").fill(fixture.password);
   await page.getByRole("button", { name: "登录校园账号", exact: true }).click();
