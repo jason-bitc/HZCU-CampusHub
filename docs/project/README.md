@@ -13,11 +13,11 @@
 |[presentations](presentations)|需求汇报PPT、PDF、讲稿及豆包调整提示词|
 |[演示文章调研计划](meetings-research/演示文章/README.md)|首批完整求职文章选题、豆包提示词、收录格式及双端演示场景|
 
-## 程序清单
+## 用户手册
 
-实现阶段程序清单按已联调源码列出 432 个源码、资源、配置和测试文件。正文提供模块入口，CSV 支持按路径与摘要核对。
+城院帮用户手册 V1.2 按普通读者、作者、社区管理员和运维人员列出入口、操作步骤、结果核对和失败处理，覆盖网页和微信小程序。
 
-[程序清单 PDF](reports/城院帮程序清单G04.pdf) · [Word](reports/城院帮程序清单G04.docx) · [Markdown](reports/城院帮程序清单G04.md) · [逐文件 CSV](models/实现测试G04/当前程序清单G04.csv)
+[PDF](reports/城院帮用户手册G04.pdf) · [Word](reports/城院帮用户手册G04.docx) · [Markdown](reports/城院帮用户手册G04.md)
 
 ## 更新约定
 
