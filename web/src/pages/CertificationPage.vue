@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ApiError, get, message, send } from "../lib/api";
 import { clearSession, session } from "../lib/session";
+import { notifyBrowserSessionChange } from "../lib/browser-session";
 import { dateText } from "../lib/content";
 import MemberGate from "../components/MemberGate.vue";
 import type { Challenge } from "../types";
@@ -51,7 +52,7 @@ const expired = computed(
   () => !challenge.value || Date.parse(challenge.value.expiresAt) <= now.value,
 );
 async function run(action: () => Promise<void>) {
-  if (busy.value || !session.token) return;
+  if (busy.value || !session.binding) return;
   busy.value = true;
   error.value = "";
   try {
@@ -91,6 +92,7 @@ function verify() {
   void run(async () => {
     await send("/me/certification/reverification", "POST", payload);
     clearSession("校园认证已恢复，请重新登录。");
+    notifyBrowserSessionChange("user");
     await router.replace("/account");
   });
 }
@@ -134,6 +136,7 @@ function logout() {
   void run(async () => {
     await send("/auth/logout", "POST");
     clearSession("已退出校园账号。");
+    notifyBrowserSessionChange("user");
     await router.replace("/account");
   });
 }

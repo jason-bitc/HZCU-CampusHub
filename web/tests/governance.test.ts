@@ -17,7 +17,7 @@ Object.defineProperty(globalThis, "sessionStorage", {
 });
 test("uncertain governance write restores the exact original body and key after reload", async () => {
   const old = fetch;
-  adminSession.token = "adm_unit";
+  adminSession.binding = "adm_unit";
   adminSession.expiresAt = new Date(Date.now() + 60000).toISOString();
   adminSession.me = {
     adminId: 13,

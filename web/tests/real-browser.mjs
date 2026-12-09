@@ -1,3 +1,4 @@
+import { browserSessionRequest } from "./browser-session-request.mjs";
 // Explicit opt-in real local-backend verification. Never sends verification mail or spends coins.
 import { chromium } from "playwright";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -42,26 +43,10 @@ page.on("response", (response) => {
   });
 });
 page.on("pageerror", () => errors.push("uncaught page error"));
-async function api(path, method = "GET", data) {
-  return page.evaluate(
-    async ({ path, method, data }) => {
-      const s = JSON.parse(
-        sessionStorage.getItem("campushub.web.session.v1") || "{}",
-      );
-      const headers = { Authorization: `Bearer ${s.accessToken}` };
-      if (data !== undefined) headers["Content-Type"] = "application/json";
-      const r = await fetch(`/api/v1${path}`, {
-        method,
-        headers,
-        body: data === undefined ? undefined : JSON.stringify(data),
-        cache: "no-store",
-      });
-      const value = await r.json();
-      if (!r.ok) throw new Error(`${r.status} ${value.code}`);
-      return value.data;
-    },
-    { path, method, data },
-  );
+async function api(path, method = "GET", body) {
+  const result = await browserSessionRequest(page, path, { method, body });
+  if (result.code !== "OK") throw new Error(result.status + " " + result.code);
+  return result.data;
 }
 async function shot(name, width = 1440, height = 1000, selector = "") {
   await page.setViewportSize({ width, height });
@@ -246,7 +231,7 @@ try {
     );
   });
   assertions.push(
-    "real multipart image upload and Bearer Blob preview without token URL",
+    "real multipart image upload and authenticated Blob preview without token URL",
   );
   const uploaded = await api(`/me/articles/${fixtureId}/draft`);
   assert.equal(uploaded.images.length, imagesBefore + 1);

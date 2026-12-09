@@ -1,4 +1,9 @@
 import { clearSession, limitSession, session } from "./session.ts";
+import {
+  checkedBinding,
+  sessionBootstrap,
+  sessionHeader,
+} from "./browser-session.ts";
 
 export class ApiError extends Error {
   status: number;
@@ -28,13 +33,17 @@ export async function request<T>(
   options: Options = {},
 ): Promise<T> {
   const { auth = false, method = "GET", data, form, blob = false } = options;
+  const bootstrap =
+    auth && path === "/me" && method === "GET" && !session.binding;
   const epoch = session.epoch;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), form ? 60000 : 20000);
   try {
     if (
       auth &&
-      (!session.token || Date.parse(session.expiresAt) <= Date.now())
+      !bootstrap &&
+      (!session.binding ||
+        (session.expiresAt && !(Date.parse(session.expiresAt) > Date.now())))
     ) {
       clearSession("请重新登录校园账号。");
       throw new ApiError(401, "UNAUTHORIZED", "请重新登录校园账号");
@@ -48,13 +57,16 @@ export async function request<T>(
     )
       throw new ApiError(403, "ACCESS_RESTRICTED", "当前认证或账号受限。");
     const headers: Record<string, string> = {};
-    if (auth) headers.Authorization = `Bearer ${session.token}`;
+    if (auth || (method === "POST" && path === "/auth/login"))
+      headers[sessionHeader] =
+        session.binding && auth ? session.binding : sessionBootstrap;
     if (data !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(`/api/v1${path}`, {
       method,
       headers,
       body: form ?? (data === undefined ? undefined : JSON.stringify(data)),
       cache: "no-store",
+      credentials: "same-origin",
       signal: controller.signal,
     });
     if (auth && epoch !== session.epoch)
@@ -69,6 +81,24 @@ export async function request<T>(
     if (auth && epoch !== session.epoch)
       throw new ApiError(409, "SESSION_CHANGED", "会话已变化，已忽略旧请求");
     if (
+      bootstrap &&
+      (response.ok ||
+        (value &&
+          typeof value === "object" &&
+          "code" in value &&
+          value.code === "ACCESS_RESTRICTED"))
+    )
+      session.binding = checkedBinding(response.headers.get(sessionHeader));
+    if (
+      auth &&
+      response.status === 409 &&
+      value &&
+      typeof value === "object" &&
+      "code" in value &&
+      value.code === "SESSION_CHANGED"
+    )
+      clearSession("网页会话已变化，请刷新页面。");
+    if (
       auth &&
       (response.status === 401 ||
         (response.status === 403 &&
@@ -78,7 +108,7 @@ export async function request<T>(
           value.code === "ACCESS_RESTRICTED"))
     )
       if (response.status === 403) limitSession();
-      else clearSession("会话已失效，请重新登录。");
+      else clearSession(bootstrap ? "" : "会话已失效，请重新登录。");
     if (!value || typeof value !== "object" || !("code" in value)) {
       if (!response.ok)
         throw new ApiError(

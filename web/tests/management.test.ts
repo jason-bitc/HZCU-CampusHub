@@ -36,7 +36,7 @@ Object.defineProperty(globalThis, "sessionStorage", {
   configurable: true,
 });
 function auth() {
-  adminSession.token = "adm_unit";
+  adminSession.binding = "adm_unit";
   adminSession.expiresAt = new Date(Date.now() + 60000).toISOString();
   adminSession.me = {
     adminId: 1,
@@ -45,10 +45,10 @@ function auth() {
   };
   adminSession.status = "ready";
 }
-test("management login never inherits campus Bearer", async () => {
+test("management login uses its own cookie bootstrap", async () => {
   const old = globalThis.fetch;
   let headers: HeadersInit | undefined;
-  session.token = "campus_unit";
+  session.binding = "campus_unit";
   globalThis.fetch = async (_url, init) => {
     headers = init?.headers;
     return Response.json({ code: "OK", data: {} });
@@ -60,11 +60,14 @@ test("management login never inherits campus Bearer", async () => {
       { login: "unit", password: "unit-password" },
       true,
     );
-    assert.deepEqual(headers, { "Content-Type": "application/json" });
+    assert.deepEqual(headers, {
+      "X-CampusHub-Session": "cookie",
+      "Content-Type": "application/json",
+    });
   } finally {
     globalThis.fetch = old;
     clearAdmin();
-    session.token = "";
+    session.binding = "";
   }
 });
 test("admin logout is bodyless and only uses its own identity domain", async () => {
@@ -78,7 +81,7 @@ test("admin logout is bodyless and only uses its own identity domain", async () 
   try {
     await adminRequest("/admin/auth/logout", "POST");
     assert.equal(options?.body, undefined);
-    assert.deepEqual(options?.headers, { Authorization: "Bearer adm_unit" });
+    assert.deepEqual(options?.headers, { "X-CampusHub-Session": "adm_unit" });
     await assert.rejects(adminRequest("/me"), /管理请求路径无效/);
   } finally {
     globalThis.fetch = old;
@@ -88,7 +91,7 @@ test("admin logout is bodyless and only uses its own identity domain", async () 
 test("admin 401 clears only management storage and leaves campus login intact", async () => {
   const old = globalThis.fetch;
   auth();
-  session.token = "campus_unit";
+  session.binding = "campus_unit";
   sessionStorage.setItem("campushub.web.session.v1", "campus-record");
   sessionStorage.setItem(
     "campushub.web.community.private:1:case:10",
@@ -101,8 +104,8 @@ test("admin 401 clears only management storage and leaves campus login intact", 
     );
   try {
     await assert.rejects(adminRequest("/admin/me"), { status: 401 });
-    assert.equal(adminSession.token, "");
-    assert.equal(session.token, "campus_unit");
+    assert.equal(adminSession.binding, "");
+    assert.equal(session.binding, "campus_unit");
     assert.equal(
       sessionStorage.getItem("campushub.web.session.v1"),
       "campus-record",
@@ -114,7 +117,7 @@ test("admin 401 clears only management storage and leaves campus login intact", 
   } finally {
     globalThis.fetch = old;
     clearAdmin();
-    session.token = "";
+    session.binding = "";
   }
 });
 test("late admin response cannot survive logout or clear a new management login", async () => {
@@ -133,10 +136,10 @@ test("late admin response cannot survive logout or clear a new management login"
     const result = adminRequest("/admin/me");
     clearAdmin();
     auth();
-    adminSession.token = "adm_new";
+    adminSession.binding = "adm_new";
     release();
     await assert.rejects(result, { code: "SESSION_CHANGED" });
-    assert.equal(adminSession.token, "adm_new");
+    assert.equal(adminSession.binding, "adm_new");
   } finally {
     globalThis.fetch = old;
     clearAdmin();

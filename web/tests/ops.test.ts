@@ -33,7 +33,7 @@ Object.defineProperty(globalThis, "sessionStorage", {
   configurable: true,
 });
 function auth() {
-  opsSession.token = "ops_unit";
+  opsSession.binding = "ops_unit";
   opsSession.expiresAt = new Date(Date.now() + 60000).toISOString();
   opsSession.me = {
     actorDomain: "OPS_ADMIN",
@@ -41,11 +41,11 @@ function auth() {
   };
   opsSession.status = "ready";
 }
-test("ops uses its own Bearer, bodyless logout, and rejects other domains", async () => {
+test("ops uses its own session binding, bodyless logout, and rejects other domains", async () => {
   const old = fetch;
   auth();
-  session.token = "campus_unit";
-  adminSession.token = "adm_unit";
+  session.binding = "campus_unit";
+  adminSession.binding = "adm_unit";
   let input: RequestInit | undefined;
   globalThis.fetch = async (_url, init) => {
     input = init;
@@ -54,29 +54,29 @@ test("ops uses its own Bearer, bodyless logout, and rejects other domains", asyn
   try {
     await opsRequest("/ops/auth/logout", "POST");
     assert.equal(input?.body, undefined);
-    assert.deepEqual(input?.headers, { Authorization: "Bearer ops_unit" });
+    assert.deepEqual(input?.headers, { "X-CampusHub-Session": "ops_unit" });
     await assert.rejects(opsRequest("/admin/me"), /路径无效/);
     await assert.rejects(opsRequest("/me"), /路径无效/);
   } finally {
     globalThis.fetch = old;
     clearOps();
-    session.token = "";
-    adminSession.token = "";
+    session.binding = "";
+    adminSession.binding = "";
   }
 });
 test("ops 401 clears only ops data even for malformed gateway response", async () => {
   const old = fetch;
   auth();
-  session.token = "campus_unit";
-  adminSession.token = "adm_unit";
+  session.binding = "campus_unit";
+  adminSession.binding = "adm_unit";
   sessionStorage.setItem("campushub.web.ops.private:operation", "private");
   sessionStorage.setItem("campushub.web.community.private:case", "keep");
   globalThis.fetch = async () => new Response("unauthorized", { status: 401 });
   try {
     await assert.rejects(opsRequest("/ops/me"));
-    assert.equal(opsSession.token, "");
-    assert.equal(session.token, "campus_unit");
-    assert.equal(adminSession.token, "adm_unit");
+    assert.equal(opsSession.binding, "");
+    assert.equal(session.binding, "campus_unit");
+    assert.equal(adminSession.binding, "adm_unit");
     assert.equal(
       sessionStorage.getItem("campushub.web.ops.private:operation"),
       null,
@@ -88,8 +88,8 @@ test("ops 401 clears only ops data even for malformed gateway response", async (
   } finally {
     globalThis.fetch = old;
     clearOps();
-    session.token = "";
-    adminSession.token = "";
+    session.binding = "";
+    adminSession.binding = "";
   }
 });
 test("old ops 401 cannot clear a new session", async () => {
@@ -100,7 +100,7 @@ test("old ops 401 cannot clear a new session", async () => {
   try {
     const request = opsRequest("/ops/status");
     opsSession.epoch++;
-    opsSession.token = "ops_new";
+    opsSession.binding = "ops_new";
     finish(
       Response.json(
         { code: "OPS_UNAUTHORIZED", message: "expired" },
@@ -108,7 +108,7 @@ test("old ops 401 cannot clear a new session", async () => {
       ),
     );
     await assert.rejects(request, { code: "SESSION_CHANGED" });
-    assert.equal(opsSession.token, "ops_new");
+    assert.equal(opsSession.binding, "ops_new");
   } finally {
     globalThis.fetch = old;
     clearOps();

@@ -135,7 +135,7 @@ function sync() {
   owner.value = value("owner") || "all";
 }
 function apply() {
-  const q: LocationQueryRaw = {};
+  const q: LocationQueryRaw = preview.value ? { preview: "1" } : {};
   if (formKind.value) q.kind = formKind.value;
   if (formState.value) q.state = formState.value;
   if (keyword.value.trim()) q.keyword = keyword.value.trim();
@@ -154,7 +154,10 @@ function reset() {
   keyword.value = "";
   owner.value = "all";
   if (!["kind", "state", "keyword", "owner", "page", "snapshot"].some(value)) void load();
-  else void router.push("/admin/cases");
+  else void router.push({
+    path: "/admin/cases",
+    query: preview.value ? { preview: "1" } : {},
+  });
 }
 async function load() {
   if (preview.value || adminSession.status !== "ready") return;
@@ -305,7 +308,14 @@ onBeforeUnmount(() => generation++);
                   <small v-if="!preview">{{ dateText(row.createdAt) }}</small>
                 </td>
                 <td>
-                  <RouterLink :to="{ path: `/admin/cases/${row.caseId}`, query: { from: route.fullPath } }">查看案件</RouterLink>
+                  <RouterLink
+                    :to="{
+                      path: `/admin/cases/${row.caseId}`,
+                      query: preview
+                        ? { from: route.fullPath, preview: '1' }
+                        : { from: route.fullPath },
+                    }"
+                  >查看案件</RouterLink>
                 </td>
               </tr>
               <tr v-if="!busy && !error && !visible.length">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
   adminRequest,
   adminSession,
@@ -22,6 +22,7 @@ import { caseListPath, consoleError } from "./console-ux";
 import ConsoleConfirm from "./ConsoleConfirm.vue";
 import ConsoleReadState from "./ConsoleReadState.vue";
 const route = useRoute();
+const router = useRouter();
 const id = Number(route.params.id);
 const preview = computed(() => route.query.preview === "1");
 const detail = ref<CaseDetail>();
@@ -31,7 +32,12 @@ const reading = ref(false);
 const readError = ref("");
 const reviewRevision = ref<number>();
 const modal = ref<InstanceType<typeof ConsoleConfirm>>();
-const returnTo = computed(() => caseListPath(route.query.from));
+const returnTo = computed(() => {
+  const { path, query } = router.resolve(caseListPath(route.query.from));
+  if (preview.value) query.preview = "1";
+  else delete query.preview;
+  return router.resolve({ path, query }).fullPath;
+});
 const error = ref("");
 const notice = ref("");
 const reply = ref("");
