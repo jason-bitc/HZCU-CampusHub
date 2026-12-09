@@ -31,3 +31,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Sync-ProjectDocs.ps1 -Commit 
 5. 双方拉取合并后的main。仅保存或仅本地Commit都不会同步给另一人。
 
 脚本限定文档相关路径，不执行全仓库暂存、强推、自动合并或应用测试。GitHub Actions检查文件完整性和配套文件存在性；文档内容、排版和实际验收事实仍由两人复核。
+# 最终交付
+
+城院帮面向浙大城市学院用户，提供原生微信小程序、普通用户网页和社区管理网页。交付入口、需求、计划及测试记录见 [G04 最终交付入口](docs/project/最终交付入口G04.md)。
+
+1. 在 `server` 执行 `mvn -Pdelivery package`，取得 `target/campushub-server-delivery.jar`。在独立的 `campushub_delivery` 库运行 `./scripts/Start-Server.ps1 -Profile delivery -Mode Release`。业务配置准备方式见 [后端说明](server/README.md)。
+2. 在 `web` 执行 `npm ci` 和 `npm run build`。分别发布 `dist-delivery/user` 与 `dist-delivery/admin`，为两个站点配置独立的 HTTPS 地址和对应的同源业务代理。普通入口仅转发用户业务 API，社区管理入口仅转发社区管理 API。
+3. 按 [小程序说明](miniprogram/README.md)使用正式 AppID 和业务请求地址。体验及发布环境关闭本地样例与调试入口。
+
+独立运维网页及执行器为扩展，使用单独构建与运行说明。正式环境部署业务服务，按基础部署规程检查健康、日志、数据库和媒体。

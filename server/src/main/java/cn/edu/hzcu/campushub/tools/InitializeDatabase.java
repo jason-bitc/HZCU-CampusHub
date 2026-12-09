@@ -2,7 +2,7 @@ package cn.edu.hzcu.campushub.tools;
 
 import java.sql.DriverManager;
 
-/** Explicit local development setup utility. Not invoked by application startup. */
+/** Explicit local database setup. Not invoked by application startup. */
 public final class InitializeDatabase {
     public static void main(String[] args) {
         String host = System.getenv().getOrDefault("CAMPUSHUB_DB_HOST", "127.0.0.1");
@@ -11,6 +11,8 @@ public final class InitializeDatabase {
             System.err.println("Setup supports local MySQL only."); System.exit(1);
         }
         try {
+            boolean delivery = args.length == 1 && args[0].equals("delivery");
+            if (args.length != 0 && !delivery) throw new IllegalArgumentException();
             if (!port.matches("[0-9]{1,5}")) throw new IllegalArgumentException();
             String username = System.getenv("CAMPUSHUB_DB_USERNAME");
             String password = System.getenv("CAMPUSHUB_DB_PASSWORD");
@@ -19,9 +21,14 @@ public final class InitializeDatabase {
                     + "/?connectTimeout=3000&socketTimeout=5000", username, password);
                     var statement = connection.createStatement()) {
                 // Literal targets only. Never drop/reset databases, tables or users.
-                statement.executeUpdate("CREATE DATABASE IF NOT EXISTS campushub_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
-                statement.executeUpdate("CREATE DATABASE IF NOT EXISTS campushub_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
-                System.out.println("Project databases ready: campushub_dev, campushub_test. Existing data preserved.");
+                if (delivery) {
+                    statement.executeUpdate("CREATE DATABASE IF NOT EXISTS campushub_delivery CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+                    System.out.println("Delivery database ready: campushub_delivery.");
+                } else {
+                    statement.executeUpdate("CREATE DATABASE IF NOT EXISTS campushub_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+                    statement.executeUpdate("CREATE DATABASE IF NOT EXISTS campushub_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+                    System.out.println("Development databases ready: campushub_dev, campushub_test.");
+                }
             }
         } catch (Exception e) {
             if (e instanceof java.sql.SQLException sql) {

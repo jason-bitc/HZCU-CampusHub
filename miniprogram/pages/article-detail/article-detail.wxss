@@ -233,3 +233,17 @@
 .visitor-action-row > button { min-width: 0; }
 .interaction-error { flex-wrap: wrap; }
 .detail-with-feedback { padding-bottom: 196rpx; }
+.discussion-preview { scroll-margin-top: 56px; }
+.discussion-preview-heading, .discussion-preview-retry, .discussion-preview-byline {
+  display: flex; justify-content: space-between; gap: 10rpx; align-items: baseline; flex-wrap: wrap;
+}
+.discussion-preview-row { display: flex; align-items: flex-start; gap: 14rpx; padding: 18rpx 0; border-bottom: 1rpx solid var(--color-border); }
+.discussion-preview-avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 52rpx; height: 52rpx; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: 24rpx; font-weight: 700; }
+.discussion-preview-copy { flex: 1; min-width: 0; }
+.discussion-preview-name { display: block; font-size: 28rpx; font-weight: 650; }
+.discussion-preview-body {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere; margin: 4rpx 0; line-height: 1.55;
+}
+.discussion-preview-meta { color: var(--color-text-secondary); font-size: 24rpx; }
+.discussion-preview-open { width: 100%; margin-top: 16rpx !important; }

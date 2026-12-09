@@ -85,6 +85,7 @@ const sidebar = ref<HTMLElement>();
 const ops = computed(() => route.path.startsWith("/ops"));
 const login = computed(() => route.path === "/ops/login" || route.path === "/admin/login");
 const preview = computed(() => route.query.preview === "1");
+const previewsAvailable = import.meta.env.DEV;
 const groups = computed(() => (ops.value ? opsGroups : adminGroups));
 const role = computed(() =>
   ops.value
@@ -211,7 +212,7 @@ watchEffect(() => {
         <span aria-current="page">{{ current }}</span>
       </nav>
       <div v-if="!login" class="console-topbar-right">
-        <RouterLink class="console-mode" :to="previewLink">
+        <RouterLink v-if="previewsAvailable" class="console-mode" :to="previewLink">
           {{ preview ? "返回实际接入" : "查看原型示例" }}
         </RouterLink>
         <template v-if="preview || session.status === 'ready'">

@@ -2,7 +2,7 @@ spring:
   application:
     name: campushub-server
   profiles:
-    default: demo
+    default: delivery
   servlet:
     multipart:
       max-file-size: ${CAMPUSHUB_MEDIA_MAX_BYTES:10485760}

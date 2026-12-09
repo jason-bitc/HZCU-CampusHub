@@ -9,10 +9,59 @@ function deferred() { let resolve, reject; const promise = new Promise((yes, no)
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const login = () => ({ tokenType: 'Bearer', accessToken: 'test-only-opaque-token-not-a-real-session', expiresAt: new Date(Date.now() + 3600000).toISOString() });
 function environment() { const values = new Map(); const wx = { getStorageSync: (k) => values.get(k), setStorageSync: (k, v) => values.set(k, v), removeStorageSync: (k) => values.delete(k), getStorageInfoSync: () => ({ keys: [...values.keys()] }) }; const config = { apiBaseUrl: 'http://127.0.0.1:8080', requestTimeout: 1000 }; const session = load('services/session.js', { '../config/env': config }, { wx }); return { values, wx, config, session }; }
-function page(relative, mocks, wx = {}) { let definition; load(relative, mocks, { wx: { setNavigationBarTitle() {}, ...wx }, Page: (v) => { definition = v; } }); const p = { ...definition, data: structuredClone(definition.data) }; p.setData = (patch, cb) => { for (const [key, value] of Object.entries(patch)) { const parts = key.replace(/\[(\d+)\]/g, '.$1').split('.'); let obj = p.data; parts.slice(0, -1).forEach((part) => { obj = obj[part]; }); obj[parts.at(-1)] = value; } if (cb) cb(); }; return p; }
+function page(relative, mocks, wx = {}, globals = {}) { let definition; load(relative, mocks, { ...globals, wx: { setNavigationBarTitle() {}, ...wx }, Page: (v) => { definition = v; } }); const p = { ...definition, data: structuredClone(definition.data) }; p.setData = (patch, cb) => { for (const [key, value] of Object.entries(patch)) { const parts = key.replace(/\[(\d+)\]/g, '.$1').split('.'); let obj = p.data; parts.slice(0, -1).forEach((part) => { obj = obj[part]; }); obj[parts.at(-1)] = value; } if (cb) cb(); }; return p; }
 const results = [];
 async function test(name, run) { try { await run(); results.push({ name, pass: true }); } catch (e) { results.push({ name, pass: false, error: e.stack }); } }
 (async () => {
+  await test('文末只请求三条主评论，并忽略已退出会话的预览响应', async () => {
+    const first = deferred();
+    const requests = [];
+    const p = page('pages/article-detail/article-detail.js', {
+      '../../services/member': { async comments(id, number, size) {
+        requests.push([id, number, size]);
+        if (requests.length === 1) return first.promise;
+        return { total: 8, items: [1, 2, 3, 4].map((commentId) => ({ commentId, available: commentId !== 2, body: '正文' })) };
+      } }
+    });
+    p.setData({ articleId: 15, status: 'ready', authenticated: true, demoMode: false });
+    p.memberRound = 1;
+    const stale = p.loadCommentPreview();
+    p.memberRound += 1;
+    p.setData({ authenticated: false });
+    await p.loadCommentPreview();
+    first.resolve({ total: 1, items: [{ commentId: 1, available: true }] });
+    await stale;
+    assert.equal(p.data.commentPreview, null);
+    p.setData({ authenticated: true });
+    await p.loadCommentPreview();
+    assert.deepEqual(requests, [[15, 1, 3], [15, 1, 3]]);
+    assert.deepEqual(Array.from(p.data.commentPreview.items, (row) => row.commentId), [1, 3]);
+  });
+  await test('评论通知分批定位，已隐藏评论不显示原文', async () => {
+    const requested = [];
+    const positions = [];
+    const p = page('pages/comments/comments.js', {
+      '../../services/member': { async replies(root, number) {
+        requested.push(number);
+        return { root: { articleId: 15, commentId: root, available: true }, size: 1, total: 5,
+          items: [{ commentId: 200 + number, available: number !== 5, body: '原始内容' }] };
+      } }
+    }, { pageScrollTo: ({ selector }) => positions.push(selector) });
+    p._epoch = 1;
+    p.setData({ articleId: 15, rootId: 42, authStatus: 'ready' });
+    p.linkedComment = 204;
+    await p.load(true);
+    assert.deepEqual(requested, [1, 2, 3]);
+    assert.equal(p.data.locatingMore, true);
+    await p.more();
+    assert.equal(p.data.locatedId, 204);
+    assert.deepEqual(positions, ['#comment-204']);
+    p.linkedComment = 205;
+    await p.more();
+    assert.equal(p.data.locatedId, 0);
+    assert.equal(p.data.locationNote, '这条评论暂不可查看。');
+    assert.equal(p.data.items.at(-1).body, undefined);
+  });
   await test('收藏回到列表后刷新已读页，后续页失败保留原列表并按原范围重试', async () => {
     const calls = [];
     let failSecond = true;
@@ -101,7 +150,7 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     const draft = { articleId: 1, state: 'DRAFT', revision: 9, content: { ...localForm, title: 'server', body: '# server', tags: { jobIds: [1], majorIds: [11], companyIds: [], topicIds: [] } } };
     const p = page('pages/editor/editor.js', { '../../services/member': { saveDraft: async () => { writes += 1; throw { code: 'REVISION_CONFLICT', message: 'conflict' }; }, draft: async () => draft }, '../../utils/operation': { write() {}, read() {}, remove() {} } }); p._epoch = 1; p._ownerId = 1; p.setData({ articleId: 1, authStatus: 'ready', form: localForm, revision: 3, dirty: true }); await p.save(); assert.equal(writes, 1); assert.equal(p.data.form.body, localForm.body); assert.equal(p.data.revision, 3); assert.equal(p.data.conflict.latest.revision, 9);
   });
-  await test('上传过程中可继续写正文，失败重试使用原图原请求且追加到最新内容', async () => {
+  await test('上传中可继续写正文，失败重试沿用原请求并在最近的正文光标处插图', async () => {
     const gate = deferred();
     const requests = [];
     const p = page('pages/editor/editor.js', {
@@ -128,10 +177,11 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     gate.reject(new Error('network'));
     await uploading;
     assert.equal(p.data.uploads[0].state, 'failed');
+    p.rememberBodyCursor({ detail: { cursor: 3 } });
     await p.retryUpload({ currentTarget: { dataset: { index: 0 } } });
     assert.deepEqual(requests[0], requests[1]);
     assert.equal(p.data.uploads[0].state, 'done');
-    assert.equal(p.data.form.body, '上传中写入的正文\n\n![图片](/api/v1/media/images/test-photo)');
+    assert.equal(p.data.form.body, '上传中\n\n![图片](/api/v1/media/images/test-photo)\n\n写入的正文');
   });
   await test('发布网络不确定时重试保留同一键和修订，不再次保存草稿', async () => {
     const calls = []; const op = { expectedRevision: 2, requestId: 'preserved-key' }; const p = page('pages/editor/editor.js', { '../../services/member': { publish: async (id, body) => { calls.push({ id, body: structuredClone(body) }); throw new Error('network'); } }, '../../utils/operation': { write() {}, remove() {} } }); p._epoch = 1; p.setData({ articleId: 1, authStatus: 'ready', pendingPublish: op }); await p.retryPublish(); await p.retryPublish(); assert.equal(calls.length, 2); assert.deepEqual(calls[0], calls[1]); assert.equal(p.data.pendingPublish.requestId, 'preserved-key');
@@ -146,19 +196,92 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     const editor = require('../utils/editor-content'); const complex = '# title\n\n```js\nconst a = 1;\n\nrun();\n```\n\n- nested\n  - list'; assert.equal(editor.blocks(complex), null); assert.equal(editor.moveBlock(complex, 0, 1), complex);
     const simple = 'first\n\n![图片](/api/v1/media/images/id)\n\nlast'; assert.equal(editor.blocks(simple).length, 3); assert.equal(editor.moveBlock(simple, 0, 1), '![图片](/api/v1/media/images/id)\n\nfirst\n\nlast');
   });
-  await test('预览提前列出发布缺项，并跳回对应编辑区域保留正文', () => {
+  await test('阅读预览保留各自位置，发布检查独立列出缺项并定位编辑字段', () => {
     const moves = [];
     const p = page('pages/editor/editor.js', {}, { pageScrollTo: (target) => moves.push(target) });
     const form = { title: '实习经验', body: '写到一半的正文', jobIds: [], majorIds: [11], experienceStage: '大三暑假', sourceType: 'FIRST_HAND' };
-    p.setData({ form });
-    p.preview();
+    p.setData({ form, authStatus: 'ready' });
+    p.onPageScroll({ scrollTop: 210 });
+    p.showPreview();
     assert.equal(p.data.preview, true);
+    assert.equal(p.data.checkingPublish, false);
+    assert.equal(p.data.publishIssues.length, 0);
+    p.onPageScroll({ scrollTop: 320 });
+    p.showWriting();
+    assert.equal(moves.at(-1).scrollTop, 210);
+    p.showDetails();
+    assert.equal(p.data.detailsOpen, true);
+    p.onPageScroll({ scrollTop: 600 });
+    p.toggleMoreDetails();
+    p.showWriting();
+    assert.equal(p.data.detailsOpen, false);
+    assert.equal(p.data.moreDetailsOpen, true);
+    assert.equal(moves.at(-1).scrollTop, 210);
+    p.showPreview();
+    assert.equal(moves.at(-1).scrollTop, 320);
+    p.checkPublish();
+    assert.equal(p.data.checkingPublish, true);
     assert.ok(p.data.publishIssues.some((issue) => issue.label === '选择岗位'));
     p.completePublishDetails({ currentTarget: { dataset: { target: 'draft-tags-jobIds' } } });
     assert.equal(p.data.preview, false);
     assert.equal(p.data.detailsOpen, true);
     assert.equal(moves.at(-1).selector, '#draft-tags-jobIds');
     assert.equal(p.data.form.body, form.body);
+    p.setData({ form: { ...form, jobIds: [3] }, tagGroups: [
+      { field: 'jobIds', items: [{ name: 'Java 后端', selected: true }, { name: '前端', selected: false }] },
+      { field: 'majorIds', items: [{ name: '计算机科学与技术', selected: true }] },
+      { field: 'topicIds', items: [{ name: '笔试', selected: true }] }
+    ] });
+    p.checkPublish();
+    assert.equal(p.data.detailsOpen, false);
+    assert.equal(p.data.publishIssues.length, 0);
+    assert.equal(p.data.publicationTags, 'Java 后端 · 计算机科学与技术');
+  });
+  await test('发布请求先保存请求键，结果未知后重试校验回执才出现公开入口', async () => {
+    const commands = [];
+    const form = { title: '实习经验', body: '完整正文', jobIds: [3], majorIds: [11], experienceStage: '大三暑假', sourceType: 'FIRST_HAND' };
+    let confirm;
+    let calls = 0;
+    const p = page('pages/editor/editor.js', {
+      '../../services/member': { publish: async (id, request) => { commands.push(['publish', request.requestId]); calls += 1; return { articleId: calls === 1 ? 999 : id, versionId: 1, revision: 4 }; } },
+      '../../utils/operation': { uuid: () => 'one-publish-key', write: (_, data) => commands.push(['checkpoint', data.pendingPublish.requestId]), remove: (scope) => commands.push(['remove', scope]) }
+    }, { showModal: ({ success }) => { confirm = success; }, pageScrollTo() {}, navigateTo: ({ url }) => commands.push(['navigate', url]) });
+    p._ownerId = 1;
+    p._epoch = 1;
+    p.setData({ form, articleId: 10, revision: 3, authStatus: 'ready' });
+    p.checkPublish();
+    p.requestPublish();
+    await confirm({ confirm: true });
+    p.viewPublished();
+    assert.equal(p.data.publishReceipt, null);
+    assert.equal(p.data.pendingPublish.requestId, 'one-publish-key');
+    await p.retryPublish();
+    p.viewPublished();
+    assert.equal(p.data.publishReceipt.articleId, 10);
+    assert.equal(p.data.pendingPublish, null);
+    assert.deepEqual(commands, [['checkpoint', 'one-publish-key'], ['publish', 'one-publish-key'], ['publish', 'one-publish-key'], ['remove', 'draft:10'], ['navigate', '/pages/article-detail/article-detail?id=10']]);
+  });
+  await test('作品筛选请求后端状态，从第一页开始且历史经验入口保留后续分页', async () => {
+    const requests = [];
+    const drafts = { articleId: 1, revision: 0, state: 'DRAFT', updatedAt: '2026-12-09T08:00:00Z' };
+    const published = { ...drafts, articleId: 2, state: 'PUBLISHED' };
+    const p = page('pages/workspace/workspace.js', {
+      '../../services/member': { owned: async (page, size, state) => {
+        requests.push([page, size, state]);
+        return { items: [page === 1 ? drafts : published], page, size, total: state ? 1 : 21 };
+      } },
+      '../../utils/operation': { read: () => null }
+    });
+    p.setData({ authStatus: 'ready', filter: 'EXPERIENCES' });
+    await p.load(true);
+    assert.equal(p.data.visibleItems.length, 0);
+    assert.equal(p.data.hasMore, true);
+    await p.more();
+    assert.equal(p.data.visibleItems[0].articleId, 2);
+    await p.filter({ currentTarget: { dataset: { filter: 'DRAFT' } } });
+    assert.equal(p.data.visibleItems[0].articleId, 1);
+    assert.equal(p.data.hasMore, false);
+    assert.deepEqual(requests, [[1, 20, undefined], [2, 20, undefined], [1, 20, 'DRAFT']]);
   });
   await test('跳过或离开恢复提示时不覆盖本机副本，离开保护只跟随未保存状态变化', () => {
     const writes = [], alerts = [];
@@ -231,14 +354,176 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     readback.resolve({ favorited: true, liked: false }); await first;
     assert.equal(p.data.busyAction, ''); assert.equal(p.data.interaction.favorited, true);
   });
-  await test('通知刷新错误保留已读列表，打开目标成功后按原通知标记已读', async () => {
+  await test('我的通知摘要忽略晚到的旧请求和退出后的结果', async () => {
+    const requests = [];
+    const p = page('pages/me/me.js', { '../../services/member': {
+      call: (...args) => {
+        assert.equal(args[0], '/me/notifications');
+        assert.equal(args[2].size, 1);
+        const request = deferred(); requests.push(request); return request.promise;
+      }
+    } });
+    p._epoch = 1;
+    const older = p.loadUnread(), newer = p.loadUnread();
+    requests[1].resolve({ unreadCount: 2, items: [{ message: '最新通知' }] });
+    await newer;
+    requests[0].resolve({ unreadCount: 6, items: [{ message: '旧通知' }] });
+    await older;
+    assert.equal(p.data.notificationPreview, '最新通知');
+    assert.equal(p.data.unreadCount, 2);
+    const signingOut = p.loadUnread();
+    p._epoch += 1;
+    p.setData({ unreadCount: null, notificationPreview: '' });
+    requests[2].resolve({ unreadCount: 3, items: [{ message: '已退出的通知' }] });
+    await signingOut;
+    assert.equal(p.data.notificationPreview, '');
+    assert.equal(p.data.unreadCount, null);
+  });
+  await test('我的首屏按服务器资格提示奖励，返回重读并分开处理接口失败与分页计数', async () => {
+    let awarded = false;
+    let noticeFailed = false;
+    let walletFailed = false;
+    const p = page('pages/me/me.js', {
+      '../../utils/member-page': { enter: async (target, tab, options) => {
+        assert.equal(tab, 'me');
+        assert.equal(options.retainReady, true);
+        target._epoch = (target._epoch || 0) + 1;
+        target.setData({ authStatus: 'ready' });
+        return true;
+      } },
+      '../../services/articles': { getCatalog: () => ({ promise: Promise.resolve({ majors: [{ id: 1, name: '软件工程' }] }) }) },
+      '../../services/member': {
+        profile: async () => ({ nickname: '用于验证窄屏省略的很长的昵称', majorId: 1, currentStage: 'ENROLLED' }),
+        owned: async () => ({ total: 30, items: [{ state: 'DRAFT' }] }),
+        favorites: async () => ({ total: 0 }),
+        wallet: async () => { if (walletFailed) throw new Error('offline'); return { balance: 5, receivedContribution: 12 }; },
+        rewards: async () => ({ login: { eligible: !awarded, claimed: awarded }, reading: { eligible: false, claimed: false } }),
+        call: async () => { if (noticeFailed) throw new Error('offline'); return { unreadCount: awarded ? 0 : 2, items: [{ message: '回复', readAt: awarded ? 'now' : null }] }; }
+      }
+    });
+    await p.onShow();
+    assert.equal(p.data.rewardHint, '登录奖励可领取');
+    assert.equal(p.data.notificationPreview, '回复');
+    assert.equal(p.data.wallet.receivedContribution, 12);
+    assert.equal(p.data.longNickname, true);
+    assert.deepEqual(structuredClone(p.data.counts), { articles: null, drafts: null, favorites: 0 });
+    awarded = true;
+    noticeFailed = true;
+    await p.onShow();
+    assert.equal(p.data.rewardHint, '');
+    assert.equal(p.data.notificationError, true);
+    assert.equal(p.data.wallet.balance, 5);
+    noticeFailed = false;
+    await p.retryNotifications();
+    assert.equal(p.data.notificationError, false);
+    assert.equal(p.data.unreadCount, 0);
+    assert.equal(p.data.notificationPreview, '');
+    walletFailed = true;
+    await p.onShow();
+    assert.equal(p.data.walletUnavailable, true);
+    assert.equal(p.data.wallet, null);
+    assert.equal(p.data.notificationError, false);
+  });
+  await test('受限状态只允许读取本人通知，创作入口准确传递筛选', async () => {
+    const requests = [];
+    const paths = [];
+    const globalData = {};
+    const p = page('pages/me/me.js', {
+      '../../utils/member-page': { enter: async () => false },
+      '../../services/session': { reason: () => 'restricted', personalToken: () => 'retained' },
+      '../../services/member': { call: async (path) => { requests.push(path); return { unreadCount: 0, items: [] }; } }
+    }, { switchTab: (options) => paths.push(options), showToast() {} }, { getApp: () => ({ globalData }) });
+    await p.onShow();
+    assert.equal(p.data.authStatus, 'limited');
+    assert.deepEqual(requests, ['/me/notifications']);
+    assert.equal(p.data.rewardHint, '');
+    p.setData({ authStatus: 'ready' });
+    p.workspace({ currentTarget: { dataset: { filter: 'DRAFT' } } });
+    assert.equal(globalData.workspaceFilter, 'DRAFT');
+    assert.equal(paths[0].url, '/pages/workspace/workspace');
+    paths[0].fail();
+    assert.equal(globalData.workspaceFilter, undefined);
+    p.workspace({ currentTarget: { dataset: { filter: 'EXPERIENCES' } } });
+    assert.equal(globalData.workspaceFilter, 'EXPERIENCES');
+  });
+  await test('我的同会话核验避免闪烁，换账号时先隐藏旧资料', async () => {
+    const verification = [deferred(), deferred()];
+    let index = 0;
+    let owner = 42;
+    const access = load('utils/member-page.js', {
+      '../services/session': { token: () => 'active', userId: () => owner },
+      '../services/account': { verify: () => verification[index++].promise }
+    });
+    const p = {
+      _ownerId: 42, _privateBlank: { profile: null },
+      data: { authStatus: 'ready', profile: {nickname: '旧账号'} },
+      setData(patch) { Object.assign(this.data, patch); }
+    };
+    const returned = access.enter(p, 'me', { retainReady: true });
+    assert.equal(p.data.authStatus, 'ready');
+    verification[0].resolve({ userId: 42 });
+    assert.equal(await returned, true);
+    owner = 84;
+    const switched = access.enter(p, 'me', { retainReady: true });
+    assert.equal(p.data.authStatus, 'checking');
+    assert.equal(p.data.profile, null);
+    verification[1].resolve({ userId: 84 });
+    assert.equal(await switched, true);
+    assert.equal(p._ownerId, 84);
+    assert.equal(p.data.profile, null);
+  });
+  await test('通知刷新错误保留列表，详情打开后凭回执更新同一条未读', async () => {
     const calls = [];
-    const p = page('pages/notifications/notifications.js', { '../../services/member': { call: async (...args) => { calls.push(args); if (args[1] === 'GET') throw new Error('offline'); return { readAt: 'now' }; } } }, { navigateTo: (opts) => { assert.equal(opts.url, '/pages/certification/certification?appealId=7'); opts.success(); opts.complete(); } });
+    const sent = [];
+    let navigation;
+    const p = page('pages/notifications/notifications.js', { '../../services/member': { call: async (...args) => { calls.push(args); if (args[1] === 'GET') throw new Error('offline'); return { readAt: 'now' }; } } }, { navigateTo: (opts) => {
+      navigation = opts;
+      assert.equal(opts.url, '/pages/notification-detail/notification-detail');
+      opts.success({ eventChannel: { emit: (name, payload) => sent.push({ name, payload }) } });
+      opts.complete();
+    } });
     p._epoch = 1;
     p.setData({ authStatus: 'ready', loaded: true, unreadCount: 1, items: [{ id: 3, url: '/pages/certification/certification?appealId=7', readAt: null }] });
     await p.load(1); assert.equal(p.data.items.length, 1); assert.equal(p.data.loaded, true);
-    p.open({ currentTarget: { dataset: { id: 3 } } }); await tick();
+    p.open({ currentTarget: { dataset: { id: 3 } } });
+    assert.equal(calls.length, 1);
+    assert.equal(sent[0].payload.url, '/pages/certification/certification?appealId=7');
+    await navigation.events.markNotificationRead();
+    assert.equal(sent[1].payload.readAt, 'now');
     assert.equal(calls[1][0], '/me/notifications/3/read'); assert.equal(p.data.items[0].readAt, 'now'); assert.equal(p.data.unreadCount, 0);
+  });
+  await test('通知详情可重试已读，退出后清空详情并忽略晚到事件', () => {
+    const handlers = new Map(), sent = [], routes = [];
+    let active = true, generation = 1, subscriber;
+    const session = {
+      personalToken: () => active ? 'demo' : '', version: () => generation,
+      subscribe: (fn) => { subscriber = fn; return () => {}; }
+    };
+    const p = page('pages/notification-detail/notification-detail.js', { '../../services/session': session, '../../utils/member-page': {
+      attach: (page, blank) => { subscriber = () => page.setData({ ...blank, authStatus: 'guest' }); },
+      enterPersonal: (page) => { page.setData({ authStatus: 'ready' }); return true; }, leave() {}
+    } }, { navigateTo: ({ url, complete }) => { routes.push(url); complete(); } });
+    p.getOpenerEventChannel = () => ({
+      on: (name, fn) => handlers.set(name, fn), off: (name) => handlers.delete(name),
+      emit: (name) => sent.push(name)
+    });
+    p.onLoad();
+    const notice = { id: 8, action: '查看评论', url: '/pages/comments/comments?id=32&root=45&comment=45' };
+    handlers.get('notificationDetails')(notice);
+    assert.equal(p.data.reading, true);
+    handlers.get('notificationReadStatus')({ error: 'offline' });
+    assert.equal(p.data.readError, 'offline');
+    p.read();
+    assert.deepEqual(sent, ['markNotificationRead', 'markNotificationRead']);
+    handlers.get('notificationReadStatus')({ readAt: 'now' });
+    assert.equal(p.data.notice.readAt, 'now');
+    p.open();
+    assert.deepEqual(routes, [notice.url]);
+    active = false; generation += 1; subscriber();
+    handlers.get('notificationDetails')(notice);
+    assert.equal(p.data.notice, null);
+    p.onUnload();
+    assert.equal(handlers.size, 0);
   });
   await test('既有复杂Markdown进入只读预览，完整原文保留且不能被轻量编辑覆盖', () => {
     const p = page('pages/editor/editor.js', {}); const body = '# original\n\n```cpp\n<int> keep;\n```\n\n- list'; const draft = { articleId: 1, revision: 3, state: 'DRAFT', content: { title: 'complex', summary: '', body, tags: { jobIds: [1], majorIds: [11], companyIds: [], topicIds: [] }, experienceStage: '', sourceType: null, sourceNote: '', sourceLinks: [] } }; p.setData({ authStatus: 'ready' }); p.applyDraft(draft); assert.equal(p.data.complexSource, true); assert.equal(p.data.preview, true); assert.equal(p.data.readOnly, true); p.input({ currentTarget: { dataset: { field: 'body' } }, detail: { value: 'overwrite' } }); assert.equal(p.data.form.body, body);
@@ -266,6 +551,109 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     assert.equal(p.data.unreadCount, 2);
     assert.equal(p.data.items.length, 2);
     assert.equal(p.data.filter, 'unread');
+  });
+
+  await test('通知分页失败保留当前筛选，重试继续请求失败的目标页', async () => {
+    const pages = [];
+    const p = page('pages/notifications/notifications.js', { '../../services/member': { call: async (_route, _method, query) => {
+      pages.push(query.page);
+      if (pages.length === 2) throw new Error('offline');
+      return { page: query.page, total: 25, unreadCount: 2, items: [] };
+    } } });
+    p._epoch = 1;
+    p.setData({ authStatus: 'ready', filter: 'unread' });
+    await p.load(1);
+    await p.load(2);
+    assert.equal(p.data.page, 1);
+    await p.retry();
+    assert.deepEqual(pages, [1, 2, 2]);
+    assert.equal(p.data.page, 2);
+    assert.equal(p.data.filter, 'unread');
+  });
+  await test('我的奖励入口独立打开奖励区，钱包卡片仍打开概览', () => {
+    const routes = [];
+    const p = page('pages/me/me.js', {}, { navigateTo: ({url}) => routes.push(url) });
+    p.rewards();
+    p.wallet();
+    assert.deepEqual(routes, ['/pages/wallet/wallet?section=rewards', '/pages/wallet/wallet']);
+  });
+  await test('钱包分区加载与重试独立，账目分页失败重试保留快照', async () => {
+    const requests = [];
+    let failLedger = true;
+    const rewards = { serverTime: new Date().toISOString(), rules: { readingSeconds: 180 }, reading: { claimed: false }, readingSessions: [] };
+    const p = page('pages/wallet/wallet.js', {
+      '../../utils/member-page': { attach() {}, errorText: (error) => error.message },
+      '../../services/member': {
+        wallet: async () => { requests.push('balance'); return { balance: 12 }; },
+        rewards: async () => { requests.push('rewards'); return rewards; },
+        ledger: async (page, snapshot) => {
+          requests.push([page, snapshot]);
+          if (failLedger) throw new Error('offline');
+          return { page, snapshot: 81, total: 2, items: [{eventId: page}] };
+        }
+      }
+    });
+    p.onLoad({ section: 'rewards' });
+    p._epoch = 1;
+    p.setData({ authStatus: 'ready' });
+    await p.load();
+    assert.equal(p.data.rewardsFirst, true);
+    assert.equal(p.data.wallet.balance, 12);
+    assert.equal(p.data.rewards.duration, '3 分钟');
+    assert.equal(p.data.areas.ledger.error, 'offline');
+    const retry = { currentTarget: { dataset: { area: 'ledger' } } };
+    failLedger = false;
+    await p.retry(retry);
+    failLedger = true;
+    await p.more();
+    assert.equal(p.data.page, 1);
+    failLedger = false;
+    await p.retry(retry);
+    assert.deepEqual(requests, ['balance', 'rewards', [1, null], [1, null], [2, 81], [2, 81]]);
+    assert.deepEqual(Array.from(p.data.ledger, row => row.eventId), [1, 2]);
+  });
+  await test('钱包领取结果未知时复用请求编号，旧回执不会倒退余额', async () => {
+    const request = deferred();
+    const saved = new Map();
+    const keys = [];
+    let serverClaimed = false;
+    const rewards = () => ({
+      businessDate: '2026-12-07', serverTime: new Date().toISOString(), rules: { readingSeconds: 180 },
+      login: { claimed: serverClaimed, eligible: !serverClaimed }, reading: { claimed: false }, readingSessions: []
+    });
+    const p = page('pages/wallet/wallet.js', {
+      '../../utils/member-page': { attach() {}, errorText: (error) => error.message },
+      '../../utils/operation': { uuid: () => 'same-request', write: (k, v) => saved.set(k, v), remove: (k) => saved.delete(k) },
+      '../../services/member': {
+        wallet: async () => ({ balance: 18 }),
+        rewards: async () => rewards(),
+        ledger: async () => ({ page: 1, total: 1, snapshot: 9, items: [{ eventId: 'claim' }] }),
+        claimLogin: async (key) => {
+          keys.push(key);
+          if (keys.length === 1) return request.promise;
+          serverClaimed = true;
+          return { delta: 2, balanceAfter: 14, businessDate: '2026-12-07' };
+        }
+      }
+    });
+    p.onLoad();
+    p._epoch = 1;
+    p.setData({ authStatus: 'ready', rewards: rewards() });
+    const click = { currentTarget: { dataset: { kind: 'login' } } };
+    const claiming = p.claim(click);
+    await p.claim(click);
+    assert.deepEqual(keys, ['same-request']);
+    request.reject(new Error('offline'));
+    await claiming;
+    assert.equal(p.data.pendingLogin.requestId, 'same-request');
+    assert.equal(saved.size, 1);
+    await p.claim(click);
+    assert.deepEqual(keys, ['same-request', 'same-request']);
+    assert.equal(p.data.pendingLogin, null);
+    assert.equal(p.data.rewards.login.claimed, true);
+    assert.equal(p.data.wallet.balance, 18);
+    assert.equal(p.data.notice, '已确认领取 2 币');
+    assert.equal(saved.size, 0);
   });
   await test('行为限制403保留校园会话，账号认证受限仍清理', async () => {
     const e = environment(); e.session.accept(login()); const sent = [];

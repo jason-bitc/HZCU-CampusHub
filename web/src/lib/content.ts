@@ -36,9 +36,7 @@ export function publishChecklist(form: Form, serverFields: string[] = []) {
     jobIds: !form.jobIds.length,
     majorIds: !form.majorIds.length,
     experienceStage: !form.experienceStage.trim(),
-    sourceType: !["FIRST_HAND", "CURATED", "DEMO"].includes(
-      form.sourceType || "",
-    ),
+    sourceType: !["FIRST_HAND", "CURATED"].includes(form.sourceType || ""),
     sourceNote: form.sourceType === "CURATED" && !form.sourceNote.trim(),
   };
   return (Object.keys(publishFields) as PublishField[])

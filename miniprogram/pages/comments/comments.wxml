@@ -1,15 +1,90 @@
 <template name="comment-content">
-  <view wx:if="{{comment.available}}"><button wx:if="{{comment.commenter.authorId}}" class="comment-author" data-id="{{comment.commenter.authorId}}" bindtap="author">{{comment.commenter.nickname}} · 作者主页</button><text wx:else class="hint">{{comment.commenter ? comment.commenter.nickname : '用户资料不可用'}}</text><text wx:if="{{comment.replyTo}}" class="hint">回复 {{comment.replyTo.available ? comment.replyTo.commenter.nickname : '不可用评论'}}</text><text class="comment-body" user-select>{{comment.body}}</text><secure-image wx:for="{{comment.images}}" wx:key="imageId" url="{{item.url}}" /><text class="hint">{{comment.createdText}}</text><view class="inline-actions"><button class="button-text" data-id="{{comment.commentId}}" data-name="{{comment.commenter.nickname}}" bindtap="reply" disabled="{{busy || pendingComment}}">回复</button><button class="button-text" data-id="{{comment.commentId}}" bindtap="report" disabled="{{busy}}">举报</button><button wx:if="{{comment.canDelete}}" class="button-text danger-action" data-id="{{comment.commentId}}" bindtap="remove" disabled="{{busy}}">删除本人评论</button></view></view><text wx:else class="hint">这条评论当前不可用，正文和历史资料不再展示。</text>
+  <view wx:if="{{comment.available}}" class="comment-person">
+    <text class="comment-avatar" aria-hidden="true">{{comment.initial}}</text>
+    <view class="comment-main">
+      <view class="comment-byline">
+        <button wx:if="{{comment.commenter.authorId}}" class="comment-author" data-id="{{comment.commenter.authorId}}" bindtap="author">{{comment.commenter.nickname}}</button>
+        <text wx:else class="comment-name">{{comment.commenter.nickname || '校园用户'}}</text>
+        <text class="comment-meta">{{comment.createdText}}</text>
+      </view>
+      <text wx:if="{{comment.replyTo}}" class="comment-target">回复 {{comment.replyTo.available ? comment.replyTo.commenter.nickname || '校园用户' : '不可用评论'}}</text>
+      <text wx:if="{{comment.body}}" class="comment-body" user-select>{{comment.body}}</text>
+      <view wx:if="{{comment.images.length}}" class="comment-images">
+        <secure-image wx:for="{{comment.images}}" wx:key="imageId" url="{{item.url}}" />
+      </view>
+      <view class="comment-controls">
+        <button class="button-text" data-id="{{comment.commentId}}" data-name="{{comment.commenter.nickname}}" bindtap="reply" disabled="{{busy || pendingComment}}">回复</button>
+        <button class="button-text secondary-comment-action" data-id="{{comment.commentId}}" bindtap="moreActions" disabled="{{busy}}" aria-label="评论的更多操作">更多</button>
+      </view>
+    </view>
+  </view>
+  <text wx:else class="hint">这条评论暂不可查看。</text>
 </template>
 <view class="member-page flow-page comments-page">
-  <page-state wx:if="{{authStatus === 'checking'}}" status="loading" title="正在核验会话" /><page-state wx:elif="{{authStatus === 'guest'}}" status="permission" title="登录后查看与发表评论" description="{{error}}" action-text="登录校园账号" bindaction="login" /><page-state wx:elif="{{authStatus === 'error'}}" status="error" title="会话核验失败" description="{{error}}" action-text="重试" bindaction="onShow" />
+  <page-state wx:if="{{authStatus === 'checking'}}" status="loading" title="正在核验会话" />
+  <page-state wx:elif="{{authStatus === 'guest'}}" status="permission" title="登录后查看与发表评论" description="{{error}}" action-text="登录校园账号" bindaction="login" />
+  <page-state wx:elif="{{authStatus === 'error'}}" status="error" title="会话核验失败" description="{{error}}" action-text="重试" bindaction="onShow" />
   <view wx:else>
-    <view class="flow-heading"><text class="form-title">{{rootId ? '评论回复' : '评论'}}</text><button class="button-text comment-original" bindtap="original">查看原文</button></view>
-    <button wx:if="{{rootId}}" class="button-text" bindtap="roots">返回全部主评论</button><view wx:if="{{root}}" id="comment-{{root.commentId}}" class="list-row"><text class="field-label">主评论</text><template is="comment-content" data="{{comment:root,busy:busy,pendingComment:pendingComment}}" /></view>
-    <view wx:for="{{items}}" wx:key="commentId" id="comment-{{item.commentId}}" class="list-row"><template is="comment-content" data="{{comment:item,busy:busy,pendingComment:pendingComment}}" /><button wx:if="{{!rootId && item.replyCount}}" class="button-text" data-id="{{item.commentId}}" bindtap="thread" disabled="{{busy}}">查看 {{item.replyCount}} 条回复</button></view><text wx:if="{{loaded && !items.length}}" class="hint">还没有{{rootId ? '回复' : '评论'}}。</text><button wx:if="{{items.length < total}}" class="button-secondary" bindtap="more" disabled="{{busy}}">继续加载</button>
-    <view class="flow-card comment-compose"><text class="section-title">{{replyTo ? '回复 ' + replyTo.nickname : '写一条评论'}}</text><button wx:if="{{replyTo}}" class="button-text" bindtap="cancelReply" disabled="{{pendingComment || busy}}">取消回复对象</button><textarea class="field-textarea" value="{{body}}" maxlength="-1" bindinput="input" disabled="{{busy || pendingComment}}" placeholder="真实交流，尊重他人" aria-label="评论文字" />
-    <view wx:for="{{uploads}}" wx:key="requestId" class="list-row"><secure-image wx:if="{{item.image}}" url="{{item.image.url}}" /><text class="hint">图片 {{index + 1}} · {{item.state === 'done' ? '已上传' : '等待上传或失败'}}</text><text class="field-error">{{item.error}}</text><view class="inline-actions"><button wx:if="{{item.state !== 'done'}}" class="button-secondary" data-index="{{index}}" bindtap="retryImage" disabled="{{busy || pendingComment}}">原文件重试</button><button class="button-text" data-index="{{index}}" bindtap="removeImage" disabled="{{busy || pendingComment}}">移除图片</button></view></view>
-    <button class="button-secondary form-section" bindtap="chooseImages" disabled="{{busy || pendingComment}}">添加 JPEG / PNG 图片</button><text class="hint">每张不超过 10MiB。评论按普通文字显示，不执行 HTML。</text><text wx:if="{{pendingComment}}" class="notice form-section">上次提交结果尚未确认，文字和图片已冻结。重试会保留原请求及内容。</text><text wx:if="{{error}}" class="field-error" role="alert">{{error}}</text><button wx:if="{{restricted}}" class="button-secondary" bindtap="appeals">查看评论限制与申诉</button><text wx:if="{{notice}}" class="success-note">{{notice}}</text><view class="form-actions"><button class="button-primary" bindtap="send" loading="{{busy}}" disabled="{{busy}}">{{pendingComment ? '沿用原请求核对评论结果' : '提交评论'}}</button><button class="button-secondary" bindtap="saveInput" disabled="{{busy}}">保存当前输入</button><button class="button-text" bindtap="copy">复制待提交文字</button><button class="button-text" bindtap="retry" disabled="{{busy}}">刷新评论</button><button wx:if="{{pendingComment}}" class="button-secondary" bindtap="stopRetry" disabled="{{busy}}">已核对列表，保留副本并停止重试</button></view>
+    <button class="comment-source pressable" bindtap="original">
+      <text class="comment-source-action">查看原文</text>
+      <text wx:if="{{articleTitle}}" class="comment-source-title">{{articleTitle}}</text>
+    </button>
+    <view class="comment-heading">
+      <text role="heading" class="form-title">评论交流</text>
+      <text wx:if="{{loaded && !rootId}}" class="comment-meta">{{total}} 条主评论</text>
     </view>
+    <button wx:if="{{rootId}}" class="button-text" bindtap="roots" disabled="{{busy}}">返回全部主评论</button>
+    <text wx:if="{{locationNote}}" class="comment-location" role="status">{{locationNote}}</text>
+    <text wx:if="{{notice && !composerOpen}}" class="success-note" role="status">{{notice}}</text>
+    <text wx:if="{{error && !composerOpen}}" class="field-error" role="alert">{{error}}</text>
+    <view wx:if="{{root}}" id="comment-{{root.commentId}}" class="comment-row {{locatedId === root.commentId ? 'comment-located' : ''}}">
+      <template is="comment-content" data="{{comment:root,busy:busy,pendingComment:pendingComment}}" />
+    </view>
+    <view class="{{rootId ? 'reply-list' : ''}}">
+      <view wx:for="{{items}}" wx:key="commentId" id="comment-{{item.commentId}}" class="comment-row {{locatedId === item.commentId ? 'comment-located' : ''}}">
+        <template is="comment-content" data="{{comment:item,busy:busy,pendingComment:pendingComment}}" />
+        <button wx:if="{{!rootId && item.replyCount}}" class="button-secondary thread-entry" data-id="{{item.commentId}}" bindtap="thread" disabled="{{busy}}">查看 {{item.replyCount}} 条回复</button>
+      </view>
+    </view>
+    <page-state wx:if="{{busy && !loaded}}" status="loading" title="正在读取评论" />
+    <page-state wx:elif="{{loaded && !items.length && !loadError}}" status="empty" title="{{rootId ? '还没有回复' : '还没有评论'}}" />
+    <view wx:if="{{loadError}}" class="notice">
+      <text class="field-error" role="alert">{{loadError}}</text>
+      <button class="button-text" bindtap="retry" disabled="{{busy}}">重试读取</button>
+    </view>
+    <button wx:if="{{items.length < total && !loadError}}" class="button-secondary" bindtap="more" disabled="{{busy}}">{{locatingMore ? '继续定位评论' : '加载更多'}}</button>
+    <button wx:if="{{loaded && !busy}}" class="button-text" bindtap="refresh">刷新评论</button>
+
+    <view wx:if="{{composerOpen}}" id="comment-compose" class="flow-card comment-compose">
+      <view class="comment-compose-heading">
+        <text class="section-title">{{replyTo ? '回复 ' + replyTo.nickname : '写评论'}}</text>
+        <button wx:if="{{replyTo}}" class="button-text" bindtap="cancelReply" disabled="{{pendingComment || busy}}">取消回复</button>
+      </view>
+      <textarea class="field-textarea" value="{{body}}" maxlength="-1" focus="{{composerFocus}}" cursor-spacing="18" bindinput="input" bindblur="blurComposer" disabled="{{busy || pendingComment}}" placeholder="{{replyTo ? '写下你的追问…' : '分享经验，或问一个具体的问题…'}}" aria-label="评论内容" />
+      <view wx:for="{{uploads}}" wx:key="requestId" class="comment-attachment {{item.state === 'failed' ? 'comment-attachment-error' : ''}}">
+        <secure-image wx:if="{{item.image}}" url="{{item.image.url}}" />
+        <image wx:elif="{{item.filePath}}" class="comment-local-image" src="{{item.filePath}}" mode="aspectFit" />
+        <view>
+          <text class="hint">图片 {{index + 1}} · {{item.state === 'done' ? '已上传' : item.state === 'failed' ? '上传失败' : '等待上传'}}</text>
+          <text wx:if="{{item.error}}" class="field-error" role="alert">{{item.error}}</text>
+          <view class="inline-actions">
+            <button wx:if="{{item.state !== 'done'}}" class="button-text" data-index="{{index}}" bindtap="retryImage" disabled="{{busy || pendingComment}}">重试上传</button>
+            <button class="button-text" data-index="{{index}}" bindtap="removeImage" disabled="{{busy || pendingComment}}">移除图片</button>
+          </view>
+        </view>
+      </view>
+      <text wx:if="{{pendingComment}}" class="notice">提交结果待确认。重试会沿用原请求和内容。</text>
+      <text wx:if="{{error}}" class="field-error" role="alert">{{error}}</text>
+      <button wx:if="{{restricted}}" class="button-secondary" bindtap="appeals">查看评论限制与申诉</button>
+      <text wx:if="{{notice}}" class="success-note" role="status">{{notice}}</text>
+      <view class="comment-compose-footer">
+        <button class="button-text" bindtap="chooseImages" disabled="{{busy || pendingComment}}">添加图片</button>
+        <button class="button-primary" bindtap="send" loading="{{busy}}" disabled="{{busy}}">{{pendingComment ? '按原请求核对' : replyTo ? '发送回复' : '发表评论'}}</button>
+      </view>
+      <button wx:if="{{body}}" class="button-text" bindtap="copy">复制评论文字</button>
+      <button wx:if="{{body || uploads.length}}" class="button-text" bindtap="saveInput" disabled="{{busy}}">保存本机副本</button>
+      <button wx:if="{{pendingComment}}" class="button-text" bindtap="stopRetry" disabled="{{busy}}">已核对列表，停止重试</button>
+    </view>
+    <view wx:else class="comment-dock"><button class="button-primary" bindtap="write" disabled="{{busy}}">写评论</button></view>
   </view>
 </view>

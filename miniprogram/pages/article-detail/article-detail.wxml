@@ -53,6 +53,33 @@
         <text class="source-disclaimer">外部内容由读者自愿访问，请自行核验内容与访问权限。</text>
       </view>
       <button wx:if="{{!demoMode}}" class="button-text article-report" bindtap="report">举报这篇经验</button>
+      <view wx:if="{{!demoMode}}" id="article-discussion" class="source-section discussion-preview">
+        <view class="discussion-preview-heading">
+          <text class="source-heading" role="heading">评论交流</text>
+          <text wx:if="{{authenticated && commentPreview}}" class="discussion-preview-meta">{{commentPreview.total}} 条主评论</text>
+        </view>
+        <block wx:if="{{authenticated}}">
+          <view wx:for="{{commentPreview.items}}" wx:key="commentId" class="discussion-preview-row">
+            <text class="discussion-preview-avatar" aria-hidden="true">{{item.initial}}</text>
+            <view class="discussion-preview-copy">
+              <view class="discussion-preview-byline">
+                <text class="discussion-preview-name">{{item.commenter.nickname || '校园用户'}}</text>
+                <text class="discussion-preview-meta">{{item.createdText}}</text>
+              </view>
+              <text class="discussion-preview-body">{{item.body || '图片评论'}}</text>
+              <text wx:if="{{item.replyCount}}" class="discussion-preview-meta">{{item.replyCount}} 条回复</text>
+            </view>
+          </view>
+          <view wx:if="{{commentPreviewError}}" class="discussion-preview-retry"><text class="hint">{{commentPreviewError}}</text><button class="button-text" bindtap="loadCommentPreview">重试</button></view>
+          <text wx:elif="{{commentPreview && !commentPreview.total}}" class="hint">还没有评论，欢迎分享你的看法。</text>
+          <text wx:elif="{{!commentPreview}}" class="hint">正在读取评论…</text>
+          <button class="button-primary discussion-preview-open" bindtap="comments">查看全部评论</button>
+        </block>
+        <block wx:else>
+          <text class="hint">登录并认证后可查看评论与回复。</text>
+          <button class="button-secondary discussion-preview-open" bindtap="comments">登录后查看评论</button>
+        </block>
+      </view>
     </view>
   </view>
 
@@ -79,7 +106,7 @@
       <view class="reader-action-icon"><app-icon name="star" size="38" /></view>
       <text>{{busyAction === 'favorite' ? '处理中…' : interaction.favorited ? '已收藏' : '收藏'}}</text>
     </button>
-    <button class="visitor-action" bindtap="comments" disabled="{{demoMode || busyAction || coinChoosing || privateLoading}}" aria-label="评论">
+    <button class="visitor-action" bindtap="goToDiscussion" disabled="{{demoMode || busyAction || coinChoosing || privateLoading}}" aria-label="查看评论">
       <view class="reader-action-icon"><app-icon name="comment" size="38" /></view>
       <text>评论</text>
     </button>

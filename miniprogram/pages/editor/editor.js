@@ -5,17 +5,18 @@ const local = require('../../utils/operation');
 const content = require('../../utils/editor-content');
 const { bytes } = require('../../utils/validation');
 const config = require('../../config/env');
-const sourceTypes = [null, 'FIRST_HAND', 'CURATED', 'DEMO'];
+const sourceTypes = [null, 'FIRST_HAND', 'CURATED'];
 const tagFields = [
   { name: 'jobs', field: 'jobIds', label: '目标岗位' },
   { name: 'majors', field: 'majorIds', label: '文章适用专业' },
-  { name: 'companies', field: 'companyIds', label: '公司（可选）' },
-  { name: 'topics', field: 'topicIds', label: '主题（可选）' }
+  { name: 'companies', field: 'companyIds', label: '公司（可选）', optional: true },
+  { name: 'topics', field: 'topicIds', label: '主题（可选）', optional: true }
 ];
 const stateNames = { DRAFT: '草稿', PUBLISHED: '已发布', AUTHOR_OFFLINE: '作者已下架', ADMIN_HIDDEN: '管理员已隐藏', DELETED: '已删除' };
 const blank = { form: null, revision: 0, articleState: '', stateText: '', readOnly: false, complexSource: false, uploads: [], uploading: false, recovery: null, conflict: null, pendingPublish: null, reconciled: null, preview: false, blocks: [], blockSupported: true, dirty: false, saving: false, confirmingPublish: false, tagGroups: [], sourceIndex: 0, tocDrawerVisible: false, hasBackup: false, publishRestricted: false, prompts: null, promptsError: '', loadingPrompts: false, detailsOpen: false, publishIssues: [] };
+Object.assign(blank, { checkingPublish: false, moreDetailsOpen: false, publicationTags: '', localSaved: false, cloudSaved: false, showAllDifferences: false, keyboardVisible: false, publishReceipt: null });
 Page({
-  data: Object.assign({ authStatus: 'checking', articleId: 0, busy: false, cloudSaved: false, error: '', notice: '', catalog: null, tagGroups: [], assetBaseUrl: config.apiBaseUrl, webHandoff: !!config.webBaseUrl, tocDrawerVisible: false, sourceNames: ['请选择来源', '亲历分享', '资料整理', '演示内容'], sourceIndex: 0, hintsVisible: false, orderVisible: false }, blank),
+  data: Object.assign({ authStatus: 'checking', articleId: 0, busy: false, cloudSaved: false, error: '', notice: '', catalog: null, tagGroups: [], assetBaseUrl: config.apiBaseUrl, webHandoff: !!config.webBaseUrl, tocDrawerVisible: false, sourceNames: ['请选择来源', '亲历分享', '资料整理'], sourceIndex: 0, hintsVisible: false, orderVisible: false }, blank),
   onLoad(options) {
     const articleId = Number(options.id); this.setData({ articleId });
     access.attach(this, blank, (reason) => { if (reason && reason !== 'logout') this.checkpoint(); this.saved = null; this.syncLeaveAlert(false); });
@@ -23,17 +24,36 @@ Page({
   async onShow() {
     if ((this._choosingMedia || this.data.busy || this.data.confirmingPublish) && this.data.authStatus === 'ready') return;
     if (!Number.isSafeInteger(this.data.articleId) || this.data.articleId <= 0) { this.setData({ authStatus: 'error', error: '草稿编号无效，请返回创作页' }); return; }
-    if (!await access.enter(this)) return; if (!this.data.form) await this.load();
+    if (!await access.enter(this)) return;
+    if (!this.data.form) await this.load();
+    this.syncNavigationTitle();
   },
-  onHide() { this.checkpoint(); },
+  onHide() { this.checkpoint(); if (this.data.keyboardVisible) this.setData({ keyboardVisible: false }); },
   onUnload() { this.checkpoint(); access.leave(this); }, login: access.login,
+  onPageScroll({ scrollTop }) {
+    if (this.data.detailsOpen || this.data.checkingPublish || this.data.publishReceipt || this.data.conflict || this.data.pendingPublish) return;
+    if (this.data.preview) this._readingScroll = scrollTop;
+    else this._writingScroll = scrollTop;
+  },
+  syncNavigationTitle() {
+    const { publishReceipt, pendingPublish, checkingPublish } = this.data;
+    const title = publishReceipt ? '发布结果' : pendingPublish ? '核对发布' : checkingPublish ? '发布检查' : '编辑经验';
+    if (this._navigationTitle === title) return;
+    this._navigationTitle = title;
+    wx.setNavigationBarTitle({ title });
+  },
+  keyboard({ detail }) {
+    const keyboardVisible = detail.height > 0;
+    if (keyboardVisible !== this.data.keyboardVisible) this.setData({ keyboardVisible });
+  },
   checkpoint() {
     if (!this.data.form || !this._ownerId || this.data.recovery || !this.hasUnsavedChanges()) return false;
     try {
       local.write(`draft:${this.data.articleId}`, { form: this.data.form, baseRevision: this.data.revision, uploads: this.data.uploads, pendingPublish: this.data.pendingPublish, dirty: this.data.dirty, savedAt: new Date().toISOString() }, this._ownerId);
+      if (!this.data.localSaved) this.setData({ localSaved: true });
       return true;
     } catch (_) {
-      this.setData({ notice: '本机副本存储失败，请保持当前页面并先复制正文。' });
+      this.setData({ localSaved: false, notice: '本机副本存储失败，请保持当前页面并先复制正文。' });
       return false;
     }
   },
@@ -57,22 +77,34 @@ Page({
       else if (draft.revision === 0 && !this.data.form.majorIds.length && profile.majorId && catalog.majors.some((m) => m.id === profile.majorId)) this.updateForm(Object.assign({}, this.data.form, { majorIds: [profile.majorId] }));
     } catch (error) { if (epoch === this._epoch) this.setData({ error: access.errorText(error) }); } finally { if (epoch === this._epoch) this.setData({ busy: false }); }
   },
-  applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false }); this.updateForm(form, false); },
+  applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false, localSaved: false }); this.updateForm(form, false); },
   updateForm(form, dirty = true) {
-    const groups = this.data.catalog ? tagFields.map(({ name, field, label }) => ({
-      name, field, label,
+    const groups = this.data.catalog ? tagFields.map(({ name, field, label, optional = false }) => ({
+      name, field, label, optional,
       items: this.data.catalog[name].map((item) => Object.assign({}, item, { selected: form[field].includes(item.id) }))
     })) : [];
     const blocks = content.blocks(form.body);
     this.setData({ form, tagGroups: groups, dirty: dirty && JSON.stringify(form) !== this.saved, blocks: blocks || [], blockSupported: !!blocks, sourceIndex: Math.max(0, sourceTypes.indexOf(form.sourceType)) });
     if (dirty) {
       if (this.hasUnsavedChanges()) this.checkpoint();
-      else if (this._ownerId) local.remove(`draft:${this.data.articleId}`, this._ownerId);
+      else if (this._ownerId) {
+        local.remove(`draft:${this.data.articleId}`, this._ownerId);
+        if (this.data.localSaved) this.setData({ localSaved: false });
+      }
     }
     this.syncLeaveAlert();
   },
-  input(e) { if (!this.editable()) return; const field = e.currentTarget.dataset.field; if (['title', 'summary', 'body', 'experienceStage', 'sourceNote'].includes(field)) this.updateForm(Object.assign({}, this.data.form, { [field]: e.detail.value })); },
-  editable() { return this.data.authStatus === 'ready' && !!this.data.form && !this.data.readOnly && !this.data.busy && !this.data.conflict && !this.data.pendingPublish && !this.data.recovery; },
+  input(e) {
+    if (!this.editable()) return;
+    const field = e.currentTarget.dataset.field;
+    if (!['title', 'summary', 'body', 'experienceStage', 'sourceNote'].includes(field)) return;
+    if (field === 'body') this.rememberBodyCursor(e);
+    this.updateForm(Object.assign({}, this.data.form, { [field]: e.detail.value }));
+  },
+  rememberBodyCursor({ detail }) {
+    this._bodyCursor = Number.isInteger(detail.cursor) && detail.cursor >= 0 ? detail.cursor : undefined;
+  },
+  editable() { return this.data.authStatus === 'ready' && !!this.data.form && !this.data.readOnly && !this.data.busy && !this.data.conflict && !this.data.pendingPublish && !this.data.recovery && !this.data.publishReceipt; },
   toggleTag(e) { if (!this.editable()) return; const field = e.currentTarget.dataset.field; if (!['jobIds', 'majorIds', 'companyIds', 'topicIds'].includes(field)) return; const id = Number(e.currentTarget.dataset.id); const ids = this.data.form[field]; this.updateForm(Object.assign({}, this.data.form, { [field]: ids.includes(id) ? ids.filter((n) => n !== id) : ids.concat(id) })); },
   source(e) { if (this.editable()) this.updateForm(Object.assign({}, this.data.form, { sourceType: sourceTypes[Number(e.detail.value)] })); },
   linkInput(e) { if (!this.editable()) return; const index = Number(e.currentTarget.dataset.index); const field = e.currentTarget.dataset.field; if (!['label', 'url'].includes(field)) return; const links = this.data.form.sourceLinks.map((row) => Object.assign({}, row)); links[index][field] = e.detail.value; this.updateForm(Object.assign({}, this.data.form, { sourceLinks: links })); },
@@ -96,7 +128,6 @@ Page({
   toggleOrder() { this.setData({ orderVisible: !this.data.orderVisible }); },
   move(e) { if (!this.editable()) return; this.updateForm(Object.assign({}, this.data.form, { body: content.moveBlock(this.data.form.body, Number(e.currentTarget.dataset.index), Number(e.currentTarget.dataset.delta)) })); },
   removeBlock(e) { if (!this.editable()) return; const index = Number(e.currentTarget.dataset.index); wx.showModal({ title: '移除这一段？', content: '只移除草稿中的文字或图片引用，保存前可通过本机副本核对。', success: (r) => { if (r.confirm && this.editable()) this.updateForm(Object.assign({}, this.data.form, { body: content.removeBlock(this.data.form.body, index) })); } }); },
-  addText() { if (this.editable()) this.updateForm(Object.assign({}, this.data.form, { body: this.data.form.body + '\n\n新段落，请在正文中编辑。' })); },
   async chooseImages() {
     if (!this.editable() || this.data.uploading || this._choosingMedia) return;
     const epoch = this._epoch;
@@ -121,7 +152,14 @@ Page({
           this.setData({ [`uploads[${index}].state`]: 'done', [`uploads[${index}].image`]: image, [`uploads[${index}].error`]: '' });
           const body = this.data.form.body;
           const imageRef = `![图片](${image.url})`;
-          if (!body.includes('](' + image.url + ')')) this.updateForm(Object.assign({}, this.data.form, { body: body + '\n\n' + imageRef }));
+          if (!body.includes('](' + image.url + ')')) {
+            const position = Math.min(this._bodyCursor ?? body.length, body.length);
+            const before = body.slice(0, position);
+            const after = body.slice(position);
+            const inserted = `${before && !before.endsWith('\n\n') ? '\n\n' : ''}${imageRef}${after && !after.startsWith('\n\n') ? '\n\n' : ''}`;
+            this._bodyCursor = position + inserted.length;
+            this.updateForm(Object.assign({}, this.data.form, { body: before + inserted + after }));
+          }
         } catch (error) {
           if (epoch !== this._epoch) return;
           this.setData({ [`uploads[${index}].state`]: 'failed', [`uploads[${index}].error`]: access.errorText(error) });
@@ -147,7 +185,10 @@ Page({
   removeUpload(e) {
     if (!this.editable() || this.data.uploading) return;
     this.setData({ uploads: this.data.uploads.filter((_, i) => i !== Number(e.currentTarget.dataset.index)) });
-    if (!this.hasUnsavedChanges()) local.remove(`draft:${this.data.articleId}`, this._ownerId);
+    if (!this.hasUnsavedChanges()) {
+      local.remove(`draft:${this.data.articleId}`, this._ownerId);
+      this.setData({ localSaved: false });
+    }
     this.checkpoint();
     this.syncLeaveAlert();
   },
@@ -164,12 +205,18 @@ Page({
     try {
       const latest = await api.draft(this.data.articleId);
       if (epoch !== this._epoch) return;
-      this.setData({ conflict: { latest, serverRows: content.describe(content.formFromDraft(latest), this.data.catalog), localRows: content.describe(this.data.form, this.data.catalog) } }, () => {
+      const serverRows = content.describe(content.formFromDraft(latest), this.data.catalog);
+      const localRows = content.describe(this.data.form, this.data.catalog);
+      const changedRows = localRows.map(({ label, value }, index) => ({ label, local: value, cloud: serverRows[index].value }))
+        .filter((row) => row.local !== row.cloud);
+      this.setData({ conflict: { latest, serverRows, localRows, changedRows }, checkingPublish: false, showAllDifferences: false }, () => {
         if (wx.pageScrollTo) wx.pageScrollTo({ selector: '#draft-conflict', duration: 0 });
       });
+      this.syncNavigationTitle();
     } catch (e) { if (epoch === this._epoch) this.setData({ error: access.errorText(e) }); }
   },
-  recover() { const r = this.data.recovery; if (!r || this.data.readOnly) return; this.setData({ uploads: (r.uploads || []).map((f) => Object.assign({}, f, { state: f.state === 'uploading' ? 'failed' : f.state })), pendingPublish: r.pendingPublish || null, recovery: null }); const revision = this.data.revision; this.setData({ revision: r.baseRevision }); this.updateForm(r.form); if (revision !== r.baseRevision && !r.pendingPublish) this.readConflict(); },
+  toggleDifferences() { this.setData({ showAllDifferences: !this.data.showAllDifferences }); },
+  recover() { const r = this.data.recovery; if (!r || this.data.readOnly) return; this.setData({ uploads: (r.uploads || []).map((f) => Object.assign({}, f, { state: f.state === 'uploading' ? 'failed' : f.state })), pendingPublish: r.pendingPublish || null, recovery: null }); const revision = this.data.revision; this.setData({ revision: r.baseRevision }); this.updateForm(r.form); this.syncNavigationTitle(); if (revision !== r.baseRevision && !r.pendingPublish) this.readConflict(); },
   backup() { const recovery = local.read(`backup:${this.data.articleId}`); if (recovery) this.setData({ recovery }); },
   keepServer() {
     if (!this.data.recovery) return;
@@ -191,58 +238,122 @@ Page({
   copy() { if (this.data.form) wx.setClipboardData({ data: JSON.stringify(this.data.form, null, 2) }); },
   copyBody() { if (this.data.form) wx.setClipboardData({ data: this.data.form.body }); },
   copyRecovery() { if (this.data.recovery) wx.setClipboardData({ data: JSON.stringify(this.data.recovery.form, null, 2) }); },
-  showWriting() { if (this.data.preview && !this.data.complexSource) this.preview(); },
-  showPreview() { if (!this.data.preview) this.preview(); },
-  preview() {
-    if (!this.data.form || this.data.busy) return;
-    const preview = !this.data.preview;
-    const publishIssues = preview && !this.data.readOnly ? content.publishChecklist(this.data.form) : [];
-    if (preview && this.data.uploads.some((file) => file.state !== 'done')) publishIssues.push({ target: 'draft-images', label: '处理尚未上传成功的图片' });
-    this.setData({ preview, publishIssues }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
+  showWriting() {
+    if (this.data.complexSource) return;
+    this.showEditorMode(false);
   },
-  toggleDetails() { this.setData({ detailsOpen: !this.data.detailsOpen }); },
+  showPreview() { this.showEditorMode(true); },
+  showEditorMode(preview) {
+    if (!this.data.form || this.data.busy || (!this.data.detailsOpen && !this.data.checkingPublish && this.data.preview === preview)) return;
+    const scrollTop = (preview ? this._readingScroll : this._writingScroll) || 0;
+    this.setData({ preview, checkingPublish: false, detailsOpen: false, tocDrawerVisible: false, keyboardVisible: false }, () => wx.pageScrollTo({ scrollTop, duration: 0 }));
+    this.syncNavigationTitle();
+  },
+  checkPublish() {
+    if (!this.editable()) return;
+    const publishIssues = content.publishChecklist(this.data.form);
+    if (this.data.uploads.some((file) => file.state !== 'done')) publishIssues.push({ target: 'draft-images', label: '重试或移除尚未上传成功的图片' });
+    const publicationTags = this.data.tagGroups
+      .filter((group) => group.field === 'jobIds' || group.field === 'majorIds')
+      .flatMap((group) => group.items.filter((item) => item.selected).map((item) => item.name)).join(' · ');
+    this.setData({ checkingPublish: true, detailsOpen: false, publishIssues, publicationTags, keyboardVisible: false, tocDrawerVisible: false, error: '' }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
+    this.syncNavigationTitle();
+  },
+  showDetails() {
+    if (!this.editable()) return;
+    this.setData({ detailsOpen: true, keyboardVisible: false }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
+  },
+  toggleMoreDetails() { this.setData({ moreDetailsOpen: !this.data.moreDetailsOpen }); },
   completePublishDetails(event) {
     const target = event && event.currentTarget.dataset.target;
     if (!this.data.publishIssues.some((issue) => issue.target === target)) return;
-    const detailsOpen = this.data.detailsOpen || !['draft-title', 'draft-body', 'draft-images'].includes(target);
-    this.setData({ preview: false, detailsOpen }, () => wx.pageScrollTo({ selector: `#${target}`, duration: 0 }));
+    const detailsOpen = !['draft-title', 'draft-body', 'draft-images'].includes(target);
+    this.setData({ preview: false, checkingPublish: false, detailsOpen }, () => wx.pageScrollTo({ selector: `#${target}`, duration: 0 }));
+    this.syncNavigationTitle();
   },
   drawer(e) { this.setData({ tocDrawerVisible: e.detail.visible }); },
   previewSources() { wx.createSelectorQuery().select('#preview-sources').boundingClientRect((rect) => { if (rect) wx.createSelectorQuery().selectViewport().scrollOffset((view) => { if (view) wx.pageScrollTo({ scrollTop: view.scrollTop + rect.top - 20, duration: 200 }); }).exec(); }).exec(); },
   requestPublish() {
-    if (!this.editable() || this.data.uploading || this.data.confirmingPublish) return;
+    if (!this.editable() || !this.data.checkingPublish || this.data.uploading || this.data.confirmingPublish) return;
     const missing = content.publishErrors(this.data.form); if (missing.length) { this.setData({ error: `发布前请：${missing.join('、')}` }); return; }
     if (this.data.uploads.some((f) => f.state !== 'done')) { this.setData({ error: '仍有图片尚未上传成功，请重试或移除失败项' }); return; }
     const epoch = this._epoch;
     this.setData({ confirmingPublish: true });
     const release = () => { if (epoch === this._epoch) this.setData({ confirmingPublish: false }); };
-    wx.showModal({ title: '公开发布这篇经验？', content: '标题、正文、分类、来源及正文图片将可被游客免费阅读。请勿包含不愿公开的个人信息。', confirmText: '确认发布', fail: release, success: async (r) => {
+    wx.showModal({ title: '公开发布这篇经验？', content: '标题、正文、分类、来源及正文图片将可被游客免费阅读。请勿包含不愿公开的个人信息。', confirmText: '确认发布', confirmColor: '#0d6b57', fail: release, success: async (r) => {
       if (epoch !== this._epoch) return;
       release();
       if (!r.confirm || !this.editable() || this.data.uploading) return;
       if (this.data.dirty && !await this.save()) return;
+      if (epoch !== this._epoch || this.data.authStatus !== 'ready') return;
       const pendingPublish = { expectedRevision: this.data.revision, requestId: local.uuid() };
-      this.setData({ pendingPublish }); this.checkpoint(); this.syncLeaveAlert(); this.retryPublish();
+      this.setData({ pendingPublish, reconciled: null });
+      if (!this.checkpoint()) {
+        this.setData({ pendingPublish: null, error: '当前无法保存发布请求。草稿已保留，请稍后重试。' });
+        return;
+      }
+      this.syncLeaveAlert();
+      return this.retryPublish();
     } });
   },
   async retryPublish() {
     if (!this.data.pendingPublish || this.data.busy || this.data.authStatus !== 'ready') return; const epoch = this._epoch; this.setData({ busy: true, error: '', notice: '正在核对发布结果…' });
-    try { const receipt = await api.publish(this.data.articleId, this.data.pendingPublish); if (epoch !== this._epoch) return; this.setData({ pendingPublish: null, reconciled: null, publishRestricted: false, revision: receipt.revision, articleState: 'PUBLISHED', stateText: '已发布', notice: `发布成功 · 公开版本 ${receipt.versionId}`, dirty: false }); this.saved = JSON.stringify(this.data.form); this.checkpoint(); }
+    this.syncNavigationTitle();
+    try {
+      const receipt = await api.publish(this.data.articleId, this.data.pendingPublish);
+      if (epoch !== this._epoch) return;
+      if (receipt?.articleId !== this.data.articleId || !Number.isSafeInteger(receipt.versionId) || receipt.versionId <= 0 || !Number.isSafeInteger(receipt.revision) || receipt.revision < this.data.pendingPublish.expectedRevision) throw new Error('未收到有效的发布回执');
+      local.remove(`draft:${this.data.articleId}`, this._ownerId);
+      this.saved = JSON.stringify(this.data.form);
+      this.setData({ pendingPublish: null, reconciled: null, publishRestricted: false, revision: receipt.revision, articleState: 'PUBLISHED', stateText: '已发布', notice: '', dirty: false, localSaved: false, checkingPublish: false, publishReceipt: receipt }, () => {
+        if (wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+      });
+    }
     catch (error) {
       if (epoch !== this._epoch) return;
       if (error.code === 'BEHAVIOR_RESTRICTED') {
-        this.setData({ error: access.errorText(error), publishRestricted: true, pendingPublish: null, notice: '发布未受理，草稿已保留。' });
+        local.remove(`draft:${this.data.articleId}`, this._ownerId);
+        this.setData({ error: access.errorText(error), publishRestricted: true, pendingPublish: null, localSaved: false, checkingPublish: false, notice: '发布未受理，云端草稿已保留。' });
+      } else if (error.code === 'REVISION_CONFLICT') {
+        this.setData({ error: access.errorText(error), pendingPublish: null, checkingPublish: false, dirty: true, notice: '云端草稿有更新，请比较两个版本。' });
         this.checkpoint();
-      } else this.setData({ error: access.errorText(error), notice: '发布结果未确认。继续核对会沿用原请求，不会重新保存或新建公开版本。' });
+        await this.readConflict();
+      } else if (error.code === 'PUBLISH_INCOMPLETE') {
+        local.remove(`draft:${this.data.articleId}`, this._ownerId);
+        this.setData({ error: access.errorText(error), pendingPublish: null, localSaved: false, checkingPublish: false, preview: false, detailsOpen: true, notice: '' });
+      } else this.setData({ error: access.errorText(error), notice: '' });
     }
-    finally { if (epoch === this._epoch) { this.setData({ busy: false }); this.syncLeaveAlert(); } }
+    finally { if (epoch === this._epoch) { this.setData({ busy: false }); this.syncLeaveAlert(); this.syncNavigationTitle(); } }
   },
   async reconcile() { const epoch = this._epoch; try { const draft = await api.draft(this.data.articleId); if (epoch === this._epoch) this.setData({ reconciled: draft }); } catch (e) { if (epoch === this._epoch) this.setData({ error: access.errorText(e) }); } },
-  endPending() { if (!this.data.reconciled) return; wx.showModal({ title: '停止重试上次发布？', content: '上次请求可能已经成功。请先查看当前公开文章核对；停止后保留本机内容，再按云端修订处理差异。', success: (r) => { if (!r.confirm) return; this.setData({ pendingPublish: null }); this.readConflict(); this.checkpoint(); } }); },
+  endPending() {
+    if (!this.data.reconciled || this.data.busy) return;
+    const epoch = this._epoch;
+    wx.showModal({ title: '停止重试上次发布？', content: '请先核对云端状态。停止重试后，保留当前内容并比较云端修订。', success: (r) => {
+      if (!r.confirm || epoch !== this._epoch || this.data.busy) return;
+      const dirty = JSON.stringify(this.data.form) !== JSON.stringify(content.formFromDraft(this.data.reconciled));
+      this.setData({ pendingPublish: null, reconciled: null, checkingPublish: false, dirty });
+      if (dirty) this.checkpoint();
+      else local.remove(`draft:${this.data.articleId}`, this._ownerId);
+      this.syncNavigationTitle();
+      this.readConflict();
+    } });
+  },
   appeals() { wx.navigateTo({ url: '/pages/appeals/appeals?scope=PUBLISH' }); },
   copyWebEditor() {
     if (!config.webBaseUrl || this.data.authStatus !== 'ready' || !this.data.complexSource || this.data.articleState === 'ADMIN_HIDDEN') return;
     wx.setClipboardData({ data: `${config.webBaseUrl}/#/editor/${this.data.articleId}` });
   },
-  viewPublished() { wx.navigateTo({ url: `/pages/article-detail/article-detail?id=${this.data.articleId}` }); }
+  viewPublished() {
+    if (!this.data.publishReceipt && this.data.reconciled?.state !== 'PUBLISHED') return;
+    wx.navigateTo({ url: `/pages/article-detail/article-detail?id=${this.data.articleId}` });
+  },
+  returnToWorkspace() {
+    if (this.data.busy || (!this.data.publishReceipt && (!this.data.pendingPublish || !this.checkpoint()))) return;
+    const route = 'pages/workspace/workspace';
+    if (this.data.publishReceipt) getApp().globalData.workspaceFilter = 'PUBLISHED';
+    const pages = getCurrentPages();
+    if (pages[pages.length - 2]?.route === route) wx.navigateBack();
+    else wx.switchTab({ url: `/${route}` });
+  }
 });

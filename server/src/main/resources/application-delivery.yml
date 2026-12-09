@@ -1,0 +1,5 @@
+campushub:
+  db:
+    name: ${CAMPUSHUB_DB_NAME:campushub_delivery}
+  authoring:
+    allow-demo-content: false

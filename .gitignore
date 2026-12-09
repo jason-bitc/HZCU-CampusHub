@@ -27,6 +27,8 @@ server/src/main/resources/application-local.yaml
 .playwright-mcp/
 /tmp/
 /output/playwright/
+/web/dist-extension/
+/web/dist-delivery/
 __pycache__/
 *.py[cod]
 *.log

@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 @Configuration
 @EnableConfigurationProperties(DatabaseConfig.Settings.class)
@@ -27,16 +28,22 @@ public class DatabaseConfig {
         public void validate() {
             if (host == null || !host.matches("[a-zA-Z0-9.-]{1,253}") || port < 1 || port > 65535)
                 throw new IllegalArgumentException("Invalid CAMPUSHUB_DB_HOST or CAMPUSHUB_DB_PORT");
-            if (!"campushub_dev".equals(name) && !"campushub_test".equals(name))
-                throw new IllegalArgumentException("Database must be campushub_dev or campushub_test");
+            if (!"campushub_dev".equals(name) && !"campushub_test".equals(name)
+                    && !"campushub_delivery".equals(name))
+                throw new IllegalArgumentException("Database must be a dedicated CampusHub database");
             if (username == null || username.isBlank() || password == null || password.isBlank())
                 throw new IllegalArgumentException("CAMPUSHUB_DB_USERNAME and CAMPUSHUB_DB_PASSWORD are required");
         }
     }
 
     @Bean(destroyMethod = "close")
-    HikariDataSource dataSource(Settings settings) {
+    HikariDataSource dataSource(Settings settings, Environment environment) {
         settings.validate();
+        boolean deliveryDatabase = "campushub_delivery".equals(settings.getName());
+        if (environment.matchesProfiles("delivery") != deliveryDatabase
+                || (deliveryDatabase && environment.matchesProfiles("demo"))) {
+            throw new IllegalArgumentException("Delivery mode requires the dedicated delivery database and excludes the demo profile");
+        }
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl("jdbc:mysql://" + settings.getHost() + ":" + settings.getPort() + "/" + settings.getName()
                 + "?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8"

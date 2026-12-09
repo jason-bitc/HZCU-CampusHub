@@ -19,7 +19,7 @@ export function newPasswordError(password: string) {
 }
 
 const accountTargets =
-  /^\/(?:articles\/[0-9]+|authors\/[0-9]+|editor\/[0-9]+|workspace|favorites|me(?:\/(?:wallet|notifications|certification|appeals(?:\/[0-9]+)?|cases(?:\/(?:new|[0-9]+))?))?)?$/;
+  /^\/(?:articles\/[0-9]+|authors\/[0-9]+|editor\/[0-9]+|workspace|favorites|me(?:\/(?:profile|wallet|notifications|certification|appeals(?:\/[0-9]+)?|cases(?:\/(?:new|[0-9]+))?))?)?$/;
 
 export function accountTarget(raw: unknown) {
   if (typeof raw !== "string" || /[\\\x00-\x1F\x7F]/.test(raw)) return "/";

@@ -12,6 +12,7 @@ const route = useRoute();
 const router = useRouter();
 const actionBar = ref<HTMLElement>();
 const actionHeight = ref(0);
+const commentEditing = ref(false);
 watch(actionBar, (element, _, cleanup) => {
   if (!element) return;
   const observer = new ResizeObserver(() => {
@@ -67,7 +68,9 @@ async function load() {
       if (current === generation)
         requestAnimationFrame(() => {
           if (current !== generation) return;
-          if (/^section-\d+$/.test(bookmark)) markdown.value?.jump(bookmark);
+          if (bookmark === "comments" && !route.query.thread)
+            scrollTo("article-comments");
+          else if (/^section-\d+$/.test(bookmark)) markdown.value?.jump(bookmark);
           else if (/^\d{1,7}$/.test(bookmark))
             window.scrollTo(0, Number(bookmark));
         });
@@ -210,6 +213,9 @@ async function toggle(kind: Interaction) {
 function loginAtPosition() {
   const reading =
     markdown.value?.locateSection() || String(Math.round(window.scrollY));
+  loginAtBookmark(reading);
+}
+function loginAtBookmark(reading: string) {
   const next = router.resolve({
     path: route.path,
     query: { ...route.query, reading },
@@ -308,13 +314,14 @@ watch([() => session.epoch, () => session.status], () => {
           v-if="session.status === 'ready'"
           :key="`${articleId}:${session.epoch}:${route.query.thread || ''}:${route.query.comment || ''}`"
           :article-id="articleId"
+          @editing-change="commentEditing = $event"
           id="article-comments"
           class="article-comments"
         />
         <section v-else id="article-comments" class="article-comments guest-comments">
           <h2>评论</h2>
           <p class="hint">登录并认证后可查看评论与回复。</p>
-          <button class="text-button" @click="loginAtPosition">登录后查看评论</button>
+          <button class="text-button" @click="loginAtBookmark('comments')">登录后查看评论</button>
         </section>
       </article>
       <aside class="reading-sidebar">
@@ -383,6 +390,7 @@ watch([() => session.epoch, () => session.status], () => {
     </div>
     <div
       v-if="article && !busy"
+      v-show="!commentEditing"
       ref="actionBar"
       class="reading-bar"
       aria-label="文章互动"

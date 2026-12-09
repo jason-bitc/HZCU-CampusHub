@@ -5,12 +5,20 @@ const { formatDateTime } = require('../../utils/format');
 
 const states = { DRAFT: '草稿', PUBLISHED: '公开', AUTHOR_OFFLINE: '自主下架', ADMIN_HIDDEN: '管理员隐藏' };
 const filters = [
-  { id: 'ALL', label: '全部' }, { id: 'PUBLISHED', label: '公开' }, { id: 'DRAFT', label: '草稿' },
-  { id: 'AUTHOR_OFFLINE', label: '自主下架' }, { id: 'ADMIN_HIDDEN', label: '已隐藏' }
+  { id: 'ALL', label: '全部' }, { id: 'DRAFT', label: '草稿' }, { id: 'PUBLISHED', label: '已发布' },
+  { id: 'AUTHOR_OFFLINE', label: '已下架' }, { id: 'ADMIN_HIDDEN', label: '已隐藏' }
 ];
-const blank = { items: [], visibleItems: [], total: 0, page: 0, loaded: false, pendingCreate: false, notice: '', restricted: false };
+const pageSize = 20;
+const blank = { items: [], visibleItems: [], page: 0, hasMore: false, loaded: false, pendingCreate: false, notice: '', restricted: false };
+const actionLabels = { unpublish: '下架', restore: '恢复原公开版本', delete: '删除' };
+
 function visible(items, filter) {
   return items.filter((row) => row.state !== 'DELETED' && (filter === 'ALL' || (filter === 'EXPERIENCES' ? row.state !== 'DRAFT' : row.state === filter)));
+}
+
+function stateActions(row) {
+  const actions = { PUBLISHED: ['unpublish'], AUTHOR_OFFLINE: ['restore', 'delete'], DRAFT: ['delete'], ADMIN_HIDDEN: ['delete'] };
+  return (actions[row.state] || []).filter((action) => !row.allowedActions || row.allowedActions.includes(action.toUpperCase()));
 }
 Page({
   data: Object.assign({ authStatus: 'checking', busy: false, error: '', filter: 'ALL', filters }, blank),
@@ -33,7 +41,9 @@ Page({
   filter(e) {
     const filter = e.currentTarget.dataset.filter;
     if (this.data.busy || !filters.some((row) => row.id === filter)) return;
-    this.setData({ filter, visibleItems: visible(this.data.items, filter), notice: '' });
+    if (filter === this.data.filter) return;
+    this.setData({ filter, items: [], visibleItems: [], page: 0, hasMore: false, loaded: false, notice: '' });
+    return this.load(true);
   },
   async load(reset, preserveError = false) {
     if (this.data.authStatus !== 'ready' || this.data.busy) return;
@@ -41,23 +51,27 @@ Page({
     const page = reset ? 1 : this.data.page + 1;
     this.setData({ busy: true, error: preserveError ? this.data.error : '' });
     try {
-      const result = await api.owned(page);
+      const state = states[this.data.filter] ? this.data.filter : undefined;
+      const result = await api.owned(page, pageSize, state);
       if (epoch !== this._epoch) return;
       const rows = new Map((reset ? [] : this.data.items).map((row) => [row.articleId, row]));
       for (const row of result.items) {
         const local = row.state === 'DELETED' ? null : pending.read(`draft:${row.articleId}`);
         rows.set(row.articleId, Object.assign({}, row, {
           stateText: states[row.state] || '状态待核对', updatedText: formatDateTime(row.updatedAt),
+          canRead: row.state === 'PUBLISHED' && (!row.allowedActions || row.allowedActions.includes('VIEW_PUBLIC')),
+          menuActions: stateActions(row),
           localCopy: !!(local && (local.dirty || local.pendingPublish || local.baseRevision !== row.revision || (local.uploads || []).some((file) => file.state !== 'done')))
         }));
       }
       const items = [...rows.values()];
-      this.setData({ items, visibleItems: visible(items, this.data.filter), total: result.total, page: result.page, loaded: true });
+      const currentPage = result.page || page;
+      this.setData({ items, visibleItems: visible(items, this.data.filter), page: currentPage, hasMore: currentPage * (result.size || pageSize) < result.total, loaded: true, restricted: !!result.publishingRestricted || preserveError && this.data.restricted });
     } catch (error) { if (epoch === this._epoch) this.setData({ error: access.errorText(error) }); }
     finally { if (epoch === this._epoch) this.setData({ busy: false }); }
   },
   refresh() { return this.load(true); },
-  more() { if (this.data.items.length < this.data.total) return this.load(false); },
+  more() { if (this.data.hasMore) return this.load(false); },
   async create() {
     if (this.data.busy || this.data.authStatus !== 'ready') return;
     this.setData({ busy: true, error: '' });
@@ -77,11 +91,20 @@ Page({
   edit(e) { wx.navigateTo({ url: `/pages/editor/editor?id=${e.currentTarget.dataset.id}` }); },
   read(e) { wx.navigateTo({ url: `/pages/article-detail/article-detail?id=${e.currentTarget.dataset.id}` }); },
   appeals() { wx.navigateTo({ url: '/pages/appeals/appeals?scope=PUBLISH' }); },
-  state(e) {
-    const row = this.data.items.find((item) => item.articleId === Number(e.currentTarget.dataset.id));
-    const action = e.currentTarget.dataset.action;
-    const valid = row && (action === 'restore' && row.state === 'AUTHOR_OFFLINE' || action === 'unpublish' && row.state === 'PUBLISHED' || action === 'delete' && ['DRAFT', 'AUTHOR_OFFLINE', 'ADMIN_HIDDEN'].includes(row.state));
-    if (!valid || this.data.busy || this.data.authStatus !== 'ready') return;
+  openActions(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const row = this.data.items.find((item) => item.articleId === id);
+    if (!row || this.data.busy || this.data.authStatus !== 'ready') return;
+    const actions = stateActions(row);
+    if (!actions.length) return;
+    const epoch = this._epoch;
+    wx.showActionSheet({ itemList: actions.map((action) => actionLabels[action]), success: ({ tapIndex }) => {
+      if (epoch === this._epoch) this.changeState(id, actions[tapIndex]);
+    } });
+  },
+  changeState(id, action) {
+    const row = this.data.items.find((item) => item.articleId === id);
+    if (!row || !stateActions(row).includes(action) || this.data.busy || this.data.authStatus !== 'ready') return;
     const epoch = this._epoch;
     const messages = {
       restore: ['恢复原公开版本？', '恢复的是上次发布的内容。草稿中的新修改需再次发布才会公开。'],
@@ -98,7 +121,7 @@ Page({
           pending.remove(`draft:${row.articleId}`, this._ownerId);
           pending.remove(`backup:${row.articleId}`, this._ownerId);
         }
-        const items = this.data.items.map((item) => item.articleId === row.articleId ? Object.assign({}, item, { state: receipt.state, revision: receipt.revision, stateText: states[receipt.state] || '已删除' }) : item);
+        const items = this.data.items.map((item) => item.articleId === row.articleId ? Object.assign({}, item, { state: receipt.state, revision: receipt.revision, stateText: states[receipt.state] || '已删除', canRead: receipt.state === 'PUBLISHED', menuActions: [] }) : item);
         this.setData({ items, visibleItems: visible(items, this.data.filter), notice: action === 'delete' ? '已确认删除。' : action === 'restore' ? '上次公开版本已恢复。' : '已下架，草稿已保留。' });
       } catch (error) {
         if (epoch === this._epoch) this.setData({ error: access.errorText(error), restricted: error.code === 'BEHAVIOR_RESTRICTED' });

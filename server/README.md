@@ -23,7 +23,13 @@
 
 数据库迁移包含 V10 内容治理、V11 行为限制与申诉、V12 贡献失效、V13 站内通知、V14 校园邮箱重新认证、V15 管理员撤销校园认证、V16 校园认证申诉、V17 同义分类归并及 V18 案件关联审计。现有部署按 [运维维护流程](OPS_API.md) 升级数据库和执行器。
 
-## 本机准备
+## 正式环境
+
+1. 准备 Java 21、MySQL 8 和专用正式数据库 `campushub_delivery`。授权人可在本机使用 `./scripts/Initialize-Database.ps1 -Delivery` 创建空库。业务账号仅授予所需数据库范围的权限。数据库、邮件授权及摘要密钥在私密配置中保存。
+2. 执行 `mvn -Pdelivery package` 和 `./scripts/Start-Server.ps1 -Profile delivery -Mode Release`。交付 JAR 是 `target/campushub-server-delivery.jar`。首次启动执行正式迁移。示例数据库与正式环境隔离，交易及文章数据均通过正常业务进入。
+3. 启动后访问 `/actuator/health`，用私密配置指向同一正式库初始化社区管理员。使用社区管理创建并启用正式岗位和专业分类，核对普通与管理网页代理、小程序访问、邮件实收和媒体路径。部署材料见 [项目文档入口](../docs/project/README.md)。
+
+## 开发环境
 
 进入server目录，安装Java21、Maven和MySQL8。应用仅允许campushub_dev或campushub_test，不自动重建、清空或重设数据库。
 
@@ -34,11 +40,11 @@
 
 ```powershell
 mvn -B -ntp '-Dmaven.repo.local=.m2-cache' package
-./scripts/Start-Server.ps1 -Mode Release
+./scripts/Start-Server.ps1 -Profile demo -Mode Release
 # 需要详细代码位置诊断时换成 -Mode Debug
 ```
 
-健康检查为http://127.0.0.1:8080/actuator/health。HTTP200且data.status=UP表示业务服务及数据库检查通过，不表示真实邮件已送达。默认demo配置加载既有演示数据；不要修改已执行迁移或切换profile删除数据。
+健康检查为 http://127.0.0.1:8080/actuator/health。HTTP 200 且 `data.status=UP` 表示业务和数据库已就绪。邮件实收另行核对。显式 `demo` 配置只用于已规划的开发和隔离测试环境。
 
 校园用户、社区管理员、运维账号分别授权。社区账号由[scripts/Initialize-CommunityAdmin.ps1](scripts/Initialize-CommunityAdmin.ps1)隐藏输入初始化。独立运维的配置、账号、版本登记与启动遵循[OPS_API.md](OPS_API.md)；不要同时手工启动和由运维控制同一业务目标。
 

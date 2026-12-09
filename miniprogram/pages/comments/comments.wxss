@@ -1,6 +1,55 @@
 @import '../../styles/flow.wxss';
-.comment-body { display: block; margin-top: 16rpx; white-space: pre-wrap; overflow-wrap: anywhere; }
-.comment-author { color: var(--color-primary); text-align: left; min-height: 64rpx; }
 
-.comment-original { margin-bottom: 18rpx !important; }
-.flow-page .comment-original { margin: 0 !important; padding: 0; font-size: 26rpx; } .comment-compose { margin-top: 18rpx; } .comment-compose > .section-title { margin-top: 0; } .comment-compose .form-actions { margin-top: 16rpx; gap: 10rpx; } .comments-page .inline-actions .button-text { padding: 0; font-size: 26rpx; }
+.comment-source {
+  display: block;
+  width: 100% !important;
+  margin: 0 0 22rpx;
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  text-align: left;
+  white-space: normal;
+}
+.comment-source-action, .comment-source-title { display: block; }
+.comment-source-action { color: var(--color-primary-dark); font-size: 25rpx; font-weight: 650; }
+.comment-source-title { margin-top: 3rpx; font-size: 28rpx; overflow-wrap: anywhere; }
+.comment-heading, .comment-byline, .comment-compose-heading, .comment-compose-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10rpx;
+}
+.comment-heading { padding-bottom: 10rpx; border-bottom: 1rpx solid var(--color-border); }
+.comment-byline { flex-wrap: wrap; justify-content: flex-start; }
+.comment-meta { color: var(--color-text-secondary); font-size: 24rpx; }
+.comment-row { padding: 20rpx 8rpx 8rpx; border-bottom: 1rpx solid var(--color-border); scroll-margin-top: 16rpx; }
+.comment-located { background: var(--color-primary-soft); border-radius: var(--radius-sm); }
+.comment-location { display: block; padding: 12rpx 16rpx; margin-top: 10rpx; color: var(--color-primary-dark); background: var(--color-primary-soft); border-radius: var(--radius-sm); }
+.comment-person { display: flex; gap: 14rpx; align-items: flex-start; }
+.comment-avatar {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: 60rpx; height: 60rpx; border-radius: 50%;
+  background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: 26rpx; font-weight: 700;
+}
+.comment-main { flex: 1; min-width: 0; }
+.comment-name, .comment-author { font-size: 28rpx; font-weight: 650; overflow-wrap: anywhere; }
+.comment-author { color: var(--color-primary-dark); text-align: left; padding: 0 8rpx 0 0; white-space: normal; }
+.comment-target { display: block; margin: 4rpx 0; color: var(--color-primary-dark); font-size: 24rpx; }
+.comment-body { display: block; margin-top: 8rpx; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.comment-controls { display: flex; gap: 8rpx; flex-wrap: wrap; }
+.comment-controls .button-text { padding: 0 12rpx 0 0; min-height: var(--touch-target); font-size: 26rpx; }
+.comment-controls .secondary-comment-action { color: var(--color-text-secondary); }
+.reply-list { padding-left: 16rpx; margin-left: 28rpx; border-left: 3rpx solid var(--color-border); }
+.reply-list .comment-avatar { width: 52rpx; height: 52rpx; }
+.thread-entry { margin: 0 0 10rpx 72rpx !important; }
+.comment-images { margin-top: 8rpx; }
+.comment-dock {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 4;
+  padding: 10rpx var(--page-gutter) calc(12rpx + env(safe-area-inset-bottom));
+  background: var(--color-surface); border-top: 1rpx solid var(--color-border);
+}
+.comment-dock .button-primary { width: 100%; }
+.comment-compose { margin-top: 18rpx; scroll-margin-top: 12rpx; }
+.comment-compose .section-title { margin: 0; color: var(--color-primary-dark); }
+.comment-compose .field-textarea { margin: 10rpx 0; min-height: 144rpx; }
+.comment-compose-footer { margin-top: 12rpx; }
+.comment-attachment { display: flex; align-items: flex-start; gap: 14rpx; padding: 12rpx; margin-top: 8rpx; border-radius: var(--radius-sm); background: var(--color-primary-soft); }
+.comment-attachment-error { background: var(--color-danger-soft); }
+.comment-local-image { width: 124rpx; height: 100rpx; flex: none; border-radius: 8rpx; }

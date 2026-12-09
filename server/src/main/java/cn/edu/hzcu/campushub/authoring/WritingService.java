@@ -11,6 +11,7 @@ import cn.edu.hzcu.campushub.audit.BusinessAudit;
 import cn.edu.hzcu.campushub.audit.BusinessAudit.*;
 import java.time.*;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.*;
@@ -26,8 +27,11 @@ public class WritingService {
     private final Clock clock;
     private final BusinessAudit audit;
     private final TransactionTemplate write,read;
-    public WritingService(WritingRepository repository,MarkdownReferences markdown,MediaStore files,AuthService auth,Clock clock,PlatformTransactionManager manager,BusinessAudit audit){
+    private final boolean allowDemoContent;
+    public WritingService(WritingRepository repository,MarkdownReferences markdown,MediaStore files,AuthService auth,Clock clock,PlatformTransactionManager manager,BusinessAudit audit,
+                          @Value("${campushub.authoring.allow-demo-content:true}") boolean allowDemoContent){
         this.repository=repository;this.markdown=markdown;this.files=files;this.auth=auth;this.clock=clock;this.audit=audit;
+        this.allowDemoContent=allowDemoContent;
         write=new TransactionTemplate(manager);write.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         read=new TransactionTemplate(manager);read.setReadOnly(true);read.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
     }
@@ -99,13 +103,14 @@ public class WritingService {
         stage(STORAGE);
         for (ImageRow image : images) files.read(image.id(), image.size(), image.digest());
     }
-    private static List<String> missingFields(Content content, MarkdownReferences.References refs) {
+    private List<String> missingFields(Content content, MarkdownReferences.References refs) {
         var missing = new ArrayList<String>();
         if (content.title().isBlank()) missing.add("title");
         if (content.tags().jobIds().isEmpty()) missing.add("jobIds");
         if (content.tags().majorIds().isEmpty()) missing.add("majorIds");
         if (content.experienceStage().isBlank()) missing.add("experienceStage");
-        if (content.sourceType() == null) missing.add("sourceType");
+        if (content.sourceType() == null || (!allowDemoContent && "DEMO".equals(content.sourceType())))
+            missing.add("sourceType");
         if (refs.readableText().isBlank() && refs.imageIds().isEmpty()) missing.add("body或有效上传图片");
         if ("CURATED".equals(content.sourceType()) && content.sourceNote().isBlank()) missing.add("sourceNote");
         return List.copyOf(missing);

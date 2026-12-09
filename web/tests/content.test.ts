@@ -42,7 +42,7 @@ test("complex Markdown and source links survive editing projection verbatim", ()
       body,
       tags: { jobIds: [1], majorIds: [11], companyIds: [], topicIds: [] },
       experienceStage: "大三",
-      sourceType: "DEMO",
+      sourceType: "FIRST_HAND",
       sourceNote: "",
       sourceLinks: [{ label: "资料", url: "https://example.com" }],
     },
@@ -57,6 +57,8 @@ test("complex Markdown and source links survive editing projection verbatim", ()
   assert.equal(fromDraft(reactive(value)).body, body);
   form.sourceType = "CURATED";
   assert.ok(publishErrors(form).includes("补充来源说明"));
+  form.sourceType = "DEMO";
+  assert.deepEqual(publishErrors(form), ["确认内容来源"]);
 });
 
 test("publish checklist maps server-only body validation to the editor without duplicates", () => {

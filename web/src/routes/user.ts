@@ -17,6 +17,7 @@ export const routes: RouteRecordRaw[] = [
   },
   { path: "/favorites", component: () => import("../pages/FavoritesPage.vue") },
   { path: "/me", component: () => import("../pages/MePage.vue") },
+  { path: "/me/profile", component: () => import("../pages/ProfilePage.vue") },
   { path: "/me/wallet", component: () => import("../pages/WalletPage.vue") },
   {
     path: "/me/notifications",

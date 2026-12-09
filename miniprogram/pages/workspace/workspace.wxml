@@ -4,7 +4,7 @@
   <page-state wx:elif="{{authStatus === 'error'}}" status="error" title="会话核验失败" description="{{error}}" action-text="重试" bindaction="onShow" />
   <view wx:else>
     <view class="flow-heading">
-      <view><text class="form-title">我的经验</text><text class="flow-meta">{{filter === 'EXPERIENCES' ? '当前显示已发布过的经验。' : '查看作品状态或继续编辑草稿。'}}</text></view>
+      <view><text class="form-title">我的经验</text><text wx:if="{{filter === 'EXPERIENCES'}}" class="flow-meta">当前显示已发布过的经验。</text></view>
     </view>
     <view class="segmented flow-tabs workspace-filters" role="tablist" aria-label="文章状态">
       <button wx:for="{{filters}}" wx:key="id" class="{{filter === item.id ? 'selected' : ''}}" data-filter="{{item.id}}" role="tab" aria-selected="{{filter === item.id}}" bindtap="filter" disabled="{{busy}}">{{item.label}}</button>
@@ -15,26 +15,22 @@
     <button wx:if="{{restricted}}" class="button-secondary" bindtap="appeals">查看发布限制与申诉</button>
     <view wx:for="{{visibleItems}}" wx:key="articleId" class="flow-card workspace-article">
       <view class="workspace-article-heading">
-      <text class="row-title workspace-title">{{item.title || '未命名草稿'}}</text>
-      <text class="status-tag {{item.state === 'ADMIN_HIDDEN' ? 'danger' : item.state === 'AUTHOR_OFFLINE' ? 'warn' : ''}}">{{item.stateText}}</text>
+        <text class="status-tag {{item.state === 'ADMIN_HIDDEN' ? 'danger' : item.state === 'AUTHOR_OFFLINE' ? 'warn' : ''}}">{{item.stateText}}</text>
+        <text class="row-title workspace-title">{{item.title || '未命名草稿'}}</text>
       </view>
       <text class="hint">更新于 {{item.updatedText}} · 修订 {{item.revision}}</text>
       <text wx:if="{{item.localCopy}}" class="hint">有待核对的本机副本，可在编辑页查看。</text>
       <view class="inline-actions workspace-actions">
-        <button class="button-secondary" data-id="{{item.articleId}}" bindtap="edit" disabled="{{busy}}">{{item.state === 'ADMIN_HIDDEN' ? '查看草稿' : '继续编辑'}}</button>
-        <button wx:if="{{item.state === 'PUBLISHED'}}" class="button-secondary" data-id="{{item.articleId}}" bindtap="read" disabled="{{busy}}">查看公开文章</button>
-      </view>
-      <view wx:if="{{item.state === 'PUBLISHED' || item.state === 'AUTHOR_OFFLINE' || item.state === 'DRAFT' || item.state === 'ADMIN_HIDDEN'}}" class="inline-actions workspace-actions workspace-secondary">
-        <button wx:if="{{item.state === 'PUBLISHED'}}" class="button-text danger-action" data-id="{{item.articleId}}" data-action="unpublish" bindtap="state" disabled="{{busy}}">自主下架</button>
-        <button wx:if="{{item.state === 'AUTHOR_OFFLINE'}}" class="button-text" data-id="{{item.articleId}}" data-action="restore" bindtap="state" disabled="{{busy}}">恢复原公开版本</button>
-        <button wx:if="{{item.state !== 'PUBLISHED'}}" class="button-text danger-action" data-id="{{item.articleId}}" data-action="delete" bindtap="state" disabled="{{busy}}">{{item.state === 'DRAFT' ? '删除草稿' : '删除'}}</button>
+        <button wx:if="{{item.canRead}}" class="button-primary" data-id="{{item.articleId}}" bindtap="read" disabled="{{busy}}">查看公开文章</button>
+        <button class="{{item.canRead || item.state === 'ADMIN_HIDDEN' ? 'button-secondary' : 'button-primary'}}" data-id="{{item.articleId}}" bindtap="edit" disabled="{{busy}}">{{item.state === 'ADMIN_HIDDEN' ? '查看草稿' : '继续编辑'}}</button>
+        <button wx:if="{{item.menuActions.length}}" class="button-text workspace-more" data-id="{{item.articleId}}" bindtap="openActions" disabled="{{busy}}" aria-label="更多文章操作">···</button>
       </view>
       <text wx:if="{{item.state === 'ADMIN_HIDDEN'}}" class="hint">管理员隐藏的内容不能自行修改、发布或恢复。</text>
     </view>
-    <text wx:if="{{loaded && !visibleItems.length && !error}}" class="load-end">{{items.length < total ? '已加载的记录中暂无此状态，可继续加载。' : '当前没有符合条件的文章。'}}</text>
-    <text wx:if="{{busy}}" class="load-end">正在处理…</text>
-    <button wx:elif="{{items.length < total}}" class="button-secondary" bindtap="more">继续加载 · {{items.length}} / {{total}}</button>
-    <button wx:if="{{error}}" class="button-secondary" bindtap="refresh" disabled="{{busy}}">重新读取文章状态</button>
+    <text wx:if="{{loaded && !visibleItems.length && !busy && !error}}" class="load-end">{{hasMore ? '可继续加载查看后续作品。' : '当前没有符合条件的文章。'}}</text>
+    <text wx:if="{{busy}}" class="load-end" role="status">{{loaded ? '正在处理…' : '正在读取作品…'}}</text>
+    <button wx:elif="{{hasMore && !error}}" class="button-secondary" bindtap="more">继续加载</button>
+    <button wx:if="{{error}}" class="button-secondary" bindtap="refresh" disabled="{{busy}}">重新读取作品</button>
     <view class="workspace-create-bar">
       <button class="button-primary" bindtap="create" disabled="{{busy}}">{{pendingCreate ? '继续创建' : '写一篇经验'}}</button>
     </view>

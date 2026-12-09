@@ -9,12 +9,21 @@ function attach(page, blank, beforeClear) {
     page.setData(Object.assign({}, blank, { authStatus: 'guest', busy: false, error: reason === 'restricted' ? '当前账号或校园认证不可用。' : '请登录校园账号后继续。' }));
   });
 }
-async function enter(page, tab) {
+async function enter(page, tab, { retainReady = false } = {}) {
+  const sameAccount = retainReady && page.data.authStatus === 'ready' && !!session.token() && page._ownerId != null && page._ownerId === session.userId();
   page._epoch = (page._epoch || 0) + 1;
   const epoch = page._epoch;
   if (tab && page.getTabBar && page.getTabBar()) page.getTabBar().setData({ active: tab });
-  page.setData({ error: '', authStatus: 'checking' });
-  try { const me = await account.verify(); if (epoch !== page._epoch) return false; page._ownerId = me.userId; page.setData({ authStatus: 'ready' }); return true; }
+  if (sameAccount) page.setData({ error: '' });
+  else page.setData({ ...(retainReady ? page._privateBlank : {}), error: '', authStatus: 'checking' });
+  try {
+    const me = await account.verify();
+    if (epoch !== page._epoch) return false;
+    const changedAccount = sameAccount && page._ownerId !== me.userId;
+    page._ownerId = me.userId;
+    page.setData({ ...(changedAccount ? page._privateBlank : {}), authStatus: 'ready' });
+    return true;
+  }
   catch (error) { if (epoch === page._epoch) page.setData({ authStatus: session.token() ? 'error' : 'guest', error: errorText(error) }); return false; }
 }
 function leave(page) { page._epoch = (page._epoch || 0) + 1; if (page._unsubscribe) page._unsubscribe(); }
