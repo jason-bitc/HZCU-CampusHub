@@ -1,3 +1,4 @@
+import { browserSessionRequest } from "./browser-session-request.mjs";
 // Opt-in real local-backend checks. Restores original favorite states on exit.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -47,22 +48,9 @@ const report = {
   restoredOriginalFavoriteStates: false,
 };
 async function api(path, method = "GET") {
-  return page.evaluate(
-    async ({ path, method }) => {
-      const s = JSON.parse(
-        sessionStorage.getItem("campushub.web.session.v1") || "{}",
-      );
-      const r = await fetch(`/api/v1${path}`, {
-        method,
-        headers: { Authorization: `Bearer ${s.accessToken}` },
-        cache: "no-store",
-      });
-      const v = await r.json();
-      if (!r.ok) throw new Error(`${r.status} ${v.code}`);
-      return v.data;
-    },
-    { path, method },
-  );
+  const result = await browserSessionRequest(page, path, { method });
+  if (result.code !== "OK") throw new Error(result.status + " " + result.code);
+  return result.data;
 }
 async function shot(name, mobile = false) {
   await page.setViewportSize(
@@ -198,32 +186,16 @@ try {
   assertions.push(
     "explicit simulated 503 remains an error, retry uses real backend without empty-state fallback",
   );
-  const domain = await page.evaluate(async () => {
-    const s = JSON.parse(sessionStorage.getItem("campushub.web.session.v1"));
-    const a = await fetch("/api/v1/admin/me", {
-      headers: { Authorization: `Bearer ${s.accessToken}` },
-      cache: "no-store",
-    });
-    const m = await fetch("/api/v1/me", {
-      headers: { Authorization: `Bearer ${s.accessToken}` },
-      cache: "no-store",
-    });
-    return { admin: a.status, member: m.status };
-  });
-  assert.deepEqual(domain, { admin: 404, member: 200 });
+  const ordinary = await api("/me");
+  assert.ok(ordinary.userId);
+  const denied = await page.request.get(base + "/api/v1/admin/me");
+  assert.equal(denied.status(), 404);
   const adminBase = process.env.CAMPUSHUB_ADMIN_URL || "http://127.0.0.1:5174";
-  const campusToken = await page.evaluate(
-    () =>
-      JSON.parse(sessionStorage.getItem("campushub.web.session.v1"))
-        .accessToken,
-  );
-  const crossDomain = await fetch(`${adminBase}/api/v1/admin/me`, {
-    headers: { Authorization: `Bearer ${campusToken}` },
+  const crossDomain = await page.request.get(adminBase + "/api/v1/admin/me", {
+    headers: {"X-CampusHub-Session":"cookie","Sec-Fetch-Site":"same-origin"},
   });
   assert.equal(crossDomain.status(), 401);
-  assertions.push(
-    "public proxy rejects privileged route and community backend rejects campus Bearer while ordinary session remains valid",
-  );
+  assertions.push("ordinary browser session is isolated from community management");
   assert.equal(uncaught, 0);
   report.status = "PASS";
 } catch (error) {
@@ -253,7 +225,6 @@ try {
     }
     await api("/auth/logout", "POST");
     await page.evaluate(() => {
-      sessionStorage.removeItem("campushub.web.session.v1");
       Object.keys(sessionStorage)
         .filter((k) => k.startsWith("campushub.web.private:"))
         .forEach((k) => sessionStorage.removeItem(k));

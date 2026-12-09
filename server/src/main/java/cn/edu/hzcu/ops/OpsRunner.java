@@ -1,5 +1,6 @@
 package cn.edu.hzcu.ops;
 
+import com.mysql.cj.jdbc.MysqlDataSource;
 import java.io.*;
 import java.net.*;
 import java.net.http.*;
@@ -59,8 +60,11 @@ final class OpsRunner implements OpsJobs.Executor {
     }
     private Connection database()throws IOException,SQLException {
         var env=config.environment();String port=env.getOrDefault("CAMPUSHUB_DB_PORT","3306");if(!port.matches("[0-9]{1,5}"))throw failure("OPS_DATABASE_CONFIG_INVALID");
-        return DriverManager.getConnection("jdbc:mysql://127.0.0.1:"+port+"/"+config.databaseName()+"?connectTimeout=3000&socketTimeout=5000",
-                env.get("CAMPUSHUB_DB_USERNAME"),env.get("CAMPUSHUB_DB_PASSWORD"));
+        // The packaged launcher runs jobs on threads that may not discover nested JDBC drivers.
+        var source = new MysqlDataSource();
+        source.setUrl("jdbc:mysql://127.0.0.1:" + port + "/" + config.databaseName()
+                + "?connectTimeout=3000&socketTimeout=5000");
+        return source.getConnection(env.get("CAMPUSHUB_DB_USERNAME"), env.get("CAMPUSHUB_DB_PASSWORD"));
     }
     private String schema()throws Exception {
         try(var connection=database();var statement=connection.createStatement();var rows=statement.executeQuery("SELECT version,checksum FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank")){

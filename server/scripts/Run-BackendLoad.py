@@ -30,8 +30,10 @@ THINK_SECONDS = 0.2
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 PHASES = [
     ("normal-ramp", 30, 60, True), ("normal", 30, 600, False),
-    ("stress-10", 10, 120, False), ("stress-30", 30, 120, False),
-    ("stress-50", 50, 120, False), ("stress-100", 100, 120, False),
+    ("stress-10-ramp", 10, 30, True), ("stress-10", 10, 120, False),
+    ("stress-30-ramp", 30, 30, True), ("stress-30", 30, 120, False),
+    ("stress-50-ramp", 50, 30, True), ("stress-50", 50, 120, False),
+    ("stress-100-ramp", 100, 30, True), ("stress-100", 100, 120, False),
     ("after-stress", 10, 120, False), ("stability", 10, 1800, False),
 ]
 
@@ -110,6 +112,28 @@ class LocalDatabase:
                 pass
         stop(self.process)
 
+    def save_start_snapshot(self):
+        path = self.directory / "start-snapshot.sql"
+        environment = os.environ.copy()
+        environment.pop("MYSQL_PWD", None)
+        with path.open("wb") as snapshot:
+            subprocess.run(
+                [str(self.bin / "mysqldump.exe"), "--no-defaults", "--protocol=TCP",
+                 f"--host={HOST}", f"--port={self.port}", "--user=root",
+                 "--single-transaction", "--set-gtid-purged=OFF", "--no-tablespaces",
+                 "--default-character-set=utf8mb4", DB],
+                stdout=snapshot, env=environment, timeout=60, check=True, creationflags=HIDDEN,
+            )
+        with path.open("rb") as snapshot:
+            return hashlib.file_digest(snapshot, "sha256").hexdigest()
+
+    def engine_pid(self):
+        # On Windows mysqld can launch a separate server process.
+        pid_file = Path(self.root_sql("SELECT @@pid_file")).resolve(strict=True)
+        if pid_file.parent != self.data.resolve():
+            raise RuntimeError("MySQL PID file is outside the isolated data directory")
+        return int(pid_file.read_text(encoding="ascii").strip())
+
 
 def stop(process):
     if process is None or process.poll() is not None:
@@ -128,6 +152,8 @@ def insert(db, header, rows):
 
 
 def seed(db):
+    db.root_sql("INSERT INTO category(id,kind,name,display_order) VALUES "
+                "(1,'JOB','Synthetic backend role',1)", DB)
     token_list = [secrets.token_urlsafe(32) for _ in range(200)]
     users = range(USER_START, USER_START + len(token_list))
     insert(db, "INSERT INTO platform_user(id,email,password_hash,created_at,password_changed_at) VALUES ",
@@ -168,8 +194,7 @@ class Client:
         self.index = index
         self.token = tokens[index]
         self.articles = articles
-        self.revision = None
-        self.reward = {"requestId": str(uuid4())}
+        self.revision = 0
 
     def request(self, method, path, payload=None):
         headers = {"Authorization": f"Bearer {self.token}"}
@@ -192,31 +217,28 @@ class Client:
     def work(self, step):
         article = self.articles[(self.index * 17 + step) % len(self.articles)]
         kind = step % 10
-        if kind < 3:
-            return "read-list", self.request("GET", "/articles?size=20")
-        if kind < 6:
+        if kind < 4:
+            query = "/articles?page=1&size=20&jobId=1" if kind % 2 else "/articles?page=1&size=20"
+            return "read-list", self.request("GET", query)
+        if kind < 8:
             return "read-detail", self.request("GET", f"/articles/{article}")
-        if kind == 6:
-            return "read-comments", self.request("GET", f"/articles/{article}/comments")
-        if kind == 7:
+        if kind == 9:
             return "write-comment", self.request("POST", f"/articles/{article}/comments",
                                                  {"requestId": str(uuid4()), "body": "Synthetic comment",
                                                   "imageIds": [], "replyToCommentId": None})
-        if kind == 8:
-            path = f"/me/articles/{self.articles[self.index]}/draft"
-            if self.revision is None:
-                fetched = self.request("GET", path)
-                if fetched[2] == 200:
-                    self.revision = fetched[3]["data"]["revision"]
-                return "read-draft", fetched
-            payload = {"expectedRevision": self.revision, "title": "Synthetic draft", "summary": "",
-                       "body": f"## Load edit {step}\n\nSynthetic markdown.", "jobIds": [1], "majorIds": [],
-                       "companyIds": [], "topicIds": [], "experienceStage": "Load", "sourceType": "DEMO",
-                       "sourceNote": "Load fixture", "sourceLinks": []}
-            saved = self.request("PUT", path, payload)
-            self.revision = saved[3]["data"]["revision"] if saved[2] == 200 else None
-            return "write-draft", saved
-        return "write-reward", self.request("POST", "/me/rewards/login", self.reward)
+        path = f"/me/articles/{self.articles[self.index]}/draft"
+        if self.revision is None:
+            fetched = self.request("GET", path)
+            if fetched[2] == 200:
+                self.revision = fetched[3]["data"]["revision"]
+            return "read-draft-resync", fetched
+        payload = {"expectedRevision": self.revision, "title": "Synthetic draft", "summary": "",
+                   "body": f"## Load edit {step}\n\nSynthetic markdown.", "jobIds": [1], "majorIds": [],
+                   "companyIds": [], "topicIds": [], "experienceStage": "Load", "sourceType": "DEMO",
+                   "sourceNote": "Load fixture", "sourceLinks": []}
+        saved = self.request("PUT", path, payload)
+        self.revision = saved[3]["data"]["revision"] if saved[2] == 200 else None
+        return "write-draft", saved
 
 
 def percentile(values):
@@ -254,7 +276,14 @@ def phase_load(label, concurrency, duration, ramp, clients, writer):
             time.sleep(THINK_SECONDS)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
-        list(pool.map(worker, clients[:concurrency]))
+        active_clients = clients[:concurrency]
+        try:
+            list(pool.map(worker, active_clients))
+        finally:
+            # Reuse connections within one phase only. A user can be idle for
+            # several minutes before a later ramp brings it back into the load.
+            for client in active_clients:
+                client.connection.close()
     requests = sum(totals.values())
     return {"stage": label, "concurrency": concurrency, "plannedSeconds": duration,
             "durationSeconds": round(time.monotonic() - elapsed_begin, 2), "requests": requests,
@@ -281,18 +310,27 @@ def counters(db):
                     map(int, values.split("\t"))))
 
 
-def sample_resources(processes, stop_sampling, destination):
+def sample_resources(process_ids, db, stop_sampling, destination):
     ps = shutil.which("pwsh")
     if ps is None:
         return
     with destination.open("w",encoding="utf-8") as report:
         while not stop_sampling.is_set():
-            ids = ",".join(str(process.pid) for process in processes)
+            ids = ",".join(map(str, process_ids))
             command = f"Get-Process -Id {ids} | Select-Object Id,CPU,WorkingSet64 | ConvertTo-Json -Compress"
             result = subprocess.run([ps,"-NoProfile","-Command",command], capture_output=True, text=True,
                                     timeout=10, creationflags=HIDDEN)
             if result.returncode == 0:
-                report.write(json.dumps({"epoch": time.time(), "processes": json.loads(result.stdout)})+"\n")
+                try:
+                    status = db.root_sql("SHOW GLOBAL STATUS WHERE Variable_name IN "
+                                         "('Threads_connected','Threads_running','Innodb_data_reads',"
+                                         "'Innodb_data_writes','Innodb_os_log_written')")
+                    mysql_metrics = dict(line.split("\t", 1) for line in status.splitlines())
+                except (OSError, subprocess.SubprocessError):
+                    mysql_metrics = {}
+                report.write(json.dumps({"epoch": time.time(), "processes": json.loads(result.stdout),
+                                         "mysql": mysql_metrics,
+                                         "freeDiskBytes": shutil.disk_usage(destination.parent).free})+"\n")
                 report.flush()
             stop_sampling.wait(10)
 
@@ -322,7 +360,8 @@ def main():
                            CAMPUSHUB_RUNTIME_ENV="test", CAMPUSHUB_RUN_MODE="release",
                            CAMPUSHUB_LOG_ROOT=str(destination/"logs"), CAMPUSHUB_MEDIA_ROOT=str(destination/"media"))
         with (destination/"business-console.log").open("wb") as console:
-            business = subprocess.Popen(["java","-Xmx512m","-jar",str(jar)], cwd=destination,
+            business = subprocess.Popen(["java","-Xmx512m","-jar",str(jar),"--spring.profiles.active=load-test"],
+                                        cwd=destination,
                                         env=environment,stdout=console,stderr=subprocess.STDOUT,creationflags=HIDDEN)
 
         def healthy():
@@ -342,14 +381,22 @@ def main():
             raise RuntimeError("Prepared dataset does not match the SRS sample sizes")
         with jar.open("rb") as release:
             jar_sha256 = hashlib.file_digest(release,"sha256").hexdigest()
+        engine_pid = db.engine_pid()
         report = {"mode": "smoke" if args.smoke else "srs", "dataset": before, "thinkSeconds": THINK_SECONDS,
+                  "startSnapshotSha256": db.save_start_snapshot(),
+                  "appliedMigrations": db.root_sql(
+                      "SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank", DB
+                  ).splitlines(),
                   "jarSha256": jar_sha256,
                   "environment": {"os": platform.platform(), "logicalCpu": os.cpu_count(), "jvmHeapMaximumMiB": 512,
                                   "mysqlVersion": db.root_sql("SELECT VERSION()")},
-                  "applicationPid": business.pid, "mysqlPid": db.process.pid, "stages": []}
+                  "applicationPid": business.pid, "mysqlPid": engine_pid, "loadGeneratorPid": os.getpid(),
+                  "stages": []}
         clients = [Client(port, index, tokens, articles) for index in range(100)]
         sampler = threading.Thread(target=sample_resources,
-                                   args=([business,db.process],stop_sampling,destination/"resources.jsonl"),daemon=True)
+                                   args=([business.pid,engine_pid,os.getpid()],db,stop_sampling,
+                                         destination/"resources.jsonl"),
+                                   daemon=True)
         sampler.start()
         with (destination/"requests.jtl").open("w",encoding="utf-8",newline="") as samples:
             writer = csv.writer(samples)

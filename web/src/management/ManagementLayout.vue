@@ -110,6 +110,9 @@ function isActive(item: Item) {
     (path) => route.path === path || route.path.startsWith(`${path}/`),
   );
 }
+function navigationTarget(path: string) {
+  return preview.value ? { path, query: { preview: "1" } } : path;
+}
 const previewLink = computed(() => ({
   path: route.path,
   query: preview.value
@@ -176,7 +179,10 @@ watchEffect(() => {
   >
     <a class="skip-link" href="#console-main" @click.prevent="focusMain">跳到主要内容</a>
     <header class="console-topbar" :class="{ 'is-bare': login }">
-      <RouterLink class="console-brand" :to="ops ? '/ops/overview' : '/admin/cases'">
+      <RouterLink
+        class="console-brand"
+        :to="navigationTarget(ops ? '/ops/overview' : '/admin/cases')"
+      >
         <img src="/campushub-logo.png" alt="" width="30" height="30" />
         <span class="console-brand-text">
           <strong>城院帮</strong>
@@ -196,7 +202,9 @@ watchEffect(() => {
         <span class="sr-only">{{ menu ? "关闭菜单" : "打开菜单" }}</span>
       </button>
       <nav v-if="!login" class="console-breadcrumb" aria-label="面包屑">
-        <RouterLink :to="ops ? '/ops/overview' : '/admin/cases'">城院帮</RouterLink>
+        <RouterLink :to="navigationTarget(ops ? '/ops/overview' : '/admin/cases')">
+          城院帮
+        </RouterLink>
         <span class="console-breadcrumb-sep" aria-hidden="true">/</span>
         <span>{{ role.area }}</span>
         <span class="console-breadcrumb-sep" aria-hidden="true">/</span>
@@ -206,10 +214,10 @@ watchEffect(() => {
         <RouterLink class="console-mode" :to="previewLink">
           {{ preview ? "返回实际接入" : "查看原型示例" }}
         </RouterLink>
-        <span class="console-identity">{{ role.name }}</span>
-        <button class="console-exit" type="button" @click="signOut">
-          退出
-        </button>
+        <template v-if="preview || session.status === 'ready'">
+          <span class="console-identity">{{ role.name }}</span>
+          <button class="console-exit" type="button" @click="signOut">退出</button>
+        </template>
       </div>
     </header>
     <div class="console-body" :class="{ 'is-bare': login }">
@@ -231,7 +239,7 @@ watchEffect(() => {
               <RouterLink
                 v-for="item in group.items"
                 :key="item.to"
-                :to="item.to"
+                :to="navigationTarget(item.to)"
                 :class="{ active: isActive(item) }"
                 :aria-current="isActive(item) ? 'page' : undefined"
                 @click="closeMenu"
@@ -251,14 +259,18 @@ watchEffect(() => {
       </aside>
       <main id="console-main" class="console-main" tabindex="-1">
         <div class="console-main-inner">
+          <p v-if="preview" class="console-banner is-info console-preview-note" role="status">
+            原型示例 · 使用演示数据，操作不会提交。
+            <RouterLink v-if="login" :to="previewLink">返回实际接入</RouterLink>
+          </p>
           <p
-            v-if="notice"
+            v-else-if="notice"
             class="console-banner is-error console-global-notice"
             role="alert"
           >
             {{ notice }}
           </p>
-          <RouterView :key="route.path" />
+          <RouterView :key="`${route.path}:${preview}`" />
         </div>
       </main>
     </div>
