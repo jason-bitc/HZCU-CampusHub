@@ -35,6 +35,9 @@
   color: var(--ink);
   background: #cfe6dc;
 }
+:root:has(.account-dashboard, .account-profile) {
+  --page-background: #f3f6f4;
+}
 
 /* ---------- 基础排版 ---------- */
 #main h1,

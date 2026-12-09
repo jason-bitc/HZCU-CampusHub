@@ -46,7 +46,9 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [vue()],
     define: { __CAMPUSHUB_SURFACE__: JSON.stringify(surface) },
-    build: { outDir: `dist/${surface}` },
+    build: {
+      outDir: surface === "ops" ? "dist-extension/ops" : `dist-delivery/${surface}`,
+    },
     server: { port, strictPort: true, proxy },
     preview: { port: port - 1000, strictPort: true, proxy },
   };

@@ -87,6 +87,21 @@ const bodyInput = ref<HTMLTextAreaElement>();
 const uploadInput = ref<HTMLInputElement>();
 const publishedView = ref(false);
 const publishHeading = ref<HTMLElement>();
+const publishedHeading = ref<HTMLElement>();
+const conflictPanel = ref<HTMLElement>();
+const settings = ref<HTMLDetailsElement>();
+const backupStored = ref(false);
+const saveStatus = computed(() => {
+  if (saving.value) return "正在保存到云端…";
+  if (pendingPublish.value) return "发布结果待核对";
+  if (conflict.value) return "云端草稿有新版本";
+  if (dirty.value) {
+    return backupStored.value
+      ? "已保留在本标签页 · 尚未保存到云端"
+      : "修改尚未保存到云端";
+  }
+  return savedAt.value ? `已保存到云端 · ${savedAt.value}` : "已读取云端草稿";
+});
 let uploadFile: File | undefined;
 const dirty = computed(
   () => !!form.value && JSON.stringify(form.value) !== saved.value,
@@ -108,6 +123,14 @@ const tagGroups = [
   { group: "companies", field: "companyIds", label: "公司（可选）" },
   { group: "topics", field: "topicIds", label: "主题（可选）" },
 ] as const;
+const publicationTags = computed(() =>
+  tagGroups.flatMap(
+    ({ group, field }) =>
+      catalog.value?.[group].filter((tag) =>
+        form.value?.[field].includes(tag.id),
+      ) || [],
+  ),
+);
 const comparison = computed(() => {
   if (!form.value || !conflict.value) return [];
   const fields = (value: Form) => {
@@ -160,7 +183,9 @@ function checkpoint() {
       pendingPublish: pendingPublish.value,
       pendingUpload: pendingUpload.value,
     });
+    backupStored.value = true;
   } catch {
+    backupStored.value = false;
     error.value = "本机副本保存失败，请先下载副本并保持此页面。";
   }
 }
@@ -297,6 +322,12 @@ function prepareMerge() {
   pendingPublish.value = null;
   checkpoint();
   notice.value = "本机编辑已保留，请对照下载的服务器版本手动合并，再保存。";
+  void focusEditor();
+}
+async function focusEditor() {
+  await changeMode(false);
+  await nextTick();
+  bodyInput.value?.focus();
 }
 async function useServer() {
   if (
@@ -313,6 +344,7 @@ async function useServer() {
   conflict.value = undefined;
   pendingPublish.value = null;
   checkpoint();
+  await focusEditor();
 }
 async function showChecklist(fields: string[] = []) {
   serverMissing.value = fields;
@@ -321,17 +353,28 @@ async function showChecklist(fields: string[] = []) {
   checklist.value?.focus();
 }
 async function locateField(field: string) {
-  if (field === "body") await changeMode(false);
+  if (field === "body" || field === "title") await changeMode(false);
+  else openSettings();
   const group = document.getElementById("draft-" + field);
-  const target = group?.querySelector<HTMLElement>("input") || group;
+  const target =
+    group?.querySelector<HTMLElement>("input, textarea, select, button") ||
+    group;
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "center" });
 }
-function jumpToSection(id: string) {
-  const section = document.getElementById(id);
-  if (!section) return;
-  section.scrollIntoView({ block: "start" });
-  section.focus({ preventScroll: true });
+function openSettings() {
+  if (settings.value) settings.value.open = true;
+}
+async function showSettings() {
+  openSettings();
+  await nextTick();
+  settings.value?.querySelector("summary")?.focus();
+}
+function showWritingPrompts() {
+  const prompts = document.querySelector<HTMLDetailsElement>("#editor-prompts");
+  if (!prompts) return;
+  prompts.open = true;
+  prompts.querySelector("summary")?.focus();
 }
 async function publish() {
   if (pendingPublish.value) {
@@ -429,6 +472,11 @@ async function submitPublish() {
       text: `发布回执已确认，当前状态为${stateName[result.state]}。`,
     };
     checkpoint();
+    if (publishedView.value) {
+      await nextTick();
+      window.scrollTo({ top: 0 });
+      publishedHeading.value?.focus({ preventScroll: true });
+    }
   } catch (e) {
     publishFeedback.value = confirmed
       ? {
@@ -570,17 +618,28 @@ async function changeMode(show: boolean) {
     if (sourcePageScroll !== undefined) window.scrollTo(0, sourcePageScroll);
   }
 }
-function insert(before: string, after = "") {
+function insert(before: string, after = "", placeholder = "") {
   if (!form.value || locked.value) return;
   const input = bodyInput.value;
   const start = input?.selectionStart ?? form.value.body.length;
   const end = input?.selectionEnd ?? start;
+  const selection = form.value.body.slice(start, end);
+  const inserted = selection || placeholder;
   form.value.body =
     form.value.body.slice(0, start) +
     before +
-    form.value.body.slice(start, end) +
+    inserted +
     after +
     form.value.body.slice(end);
+  void nextTick(() => {
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    const textStart = start + before.length;
+    const textEnd = textStart + inserted.length;
+    const position = textEnd + after.length;
+    if (placeholder && !selection) input.setSelectionRange(textStart, textEnd);
+    else input.setSelectionRange(position, position);
+  });
 }
 function beforeUnload(e: BeforeUnloadEvent) {
   if (
@@ -609,7 +668,13 @@ watch(preview, async (value) => {
     // 发布前检查作为整页步骤呈现：回到页首并把焦点交给标题。
     window.scrollTo({ top: 0 });
     publishHeading.value?.focus({ preventScroll: true });
-  } else publishTrigger.value?.focus({ preventScroll: true });
+  } else if (!conflict.value)
+    publishTrigger.value?.focus({ preventScroll: true });
+});
+watch(conflict, async (value) => {
+  if (!value) return;
+  await nextTick();
+  conflictPanel.value?.focus();
 });
 watch(
   () => session.status,
@@ -650,438 +715,769 @@ onBeforeRouteLeave(() => {
 <template>
   <MemberGate title="登录后继续创作"
     ><ConfirmDialog ref="confirmation" />
-    <template v-if="publishedView && draft?.state === 'PUBLISHED'">
-      <div class="page-heading">
-        <div>
-          <h1>经验已公开</h1>
-          <p>发布回执已确认，读者现在可以阅读这篇经验。</p>
-        </div>
-      </div>
-      <p class="success" role="status">
-        文章已公开，当前为修订 {{ revision }}。
-      </p>
-      <section class="panel published-card" aria-label="发布回执">
-        <dl class="kv">
-          <div>
-            <dt>文章修订</dt>
-            <dd>第 {{ revision }} 版</dd>
+    <div class="author-editor">
+      <nav class="breadcrumb author-back" aria-label="作品导航">
+        <RouterLink to="/workspace">‹ 我的作品</RouterLink>
+      </nav>
+      <template v-if="publishedView && draft?.state === 'PUBLISHED'">
+        <section class="panel published-card" aria-label="发布回执">
+          <span class="publish-mark" aria-hidden="true">✓</span>
+          <h1 ref="publishedHeading" tabindex="-1">经验已公开</h1>
+          <p class="receipt-title">{{ form?.title }}</p>
+          <p class="hint" role="status">发布回执已确认 · 修订 {{ revision }}</p>
+          <div class="card-actions">
+            <RouterLink
+              class="button primary"
+              :to="`/articles/${draft.articleId}`"
+              >查看公开经验</RouterLink
+            ><RouterLink class="button" to="/workspace"
+              >返回作品列表</RouterLink
+            >
           </div>
+        </section>
+      </template>
+      <template v-else-if="preview && form">
+        <div class="page-heading editor-heading">
           <div>
-            <dt>当前状态</dt>
-            <dd>{{ stateName[draft.state] }}</dd>
+            <h1 ref="publishHeading" tabindex="-1">发布前检查</h1>
+            <p>{{ form.title }} · 修订 {{ revision }}</p>
           </div>
-        </dl>
-        <div class="card-actions">
-          <RouterLink class="button primary" :to="`/articles/${draft.articleId}`"
-            >查看公开经验</RouterLink
-          ><RouterLink class="button" to="/workspace"
-            >返回作品工作区</RouterLink
-          >
         </div>
-      </section>
-    </template>
-    <template v-else-if="preview && form">
-      <div class="page-heading editor-heading">
-        <div>
-          <h1 ref="publishHeading" tabindex="-1">发布前检查</h1>
-          <p>{{ form.title }} · 修订 {{ revision }}</p>
-        </div>
-      </div>
-      <p class="success" role="status">
-        发布前检查通过，正文、分类、来源说明和资料链接将一并公开。
-      </p>
-      <OperationFeedback
-        :feedback="publishFeedback"
-        :processing="publishing ? '正在核对发布…' : undefined"
-      />
-      <section class="panel publish-preview" aria-label="发布预览">
-        <h2>{{ form.title || "未命名草稿" }}</h2>
-        <p class="meta">
-          <span v-if="form.experienceStage">{{ form.experienceStage }}</span
-          ><span v-if="form.summary">{{ form.summary }}</span>
+        <p class="success" role="status">
+          发布前检查通过，正文、分类、来源说明和资料链接将一并公开。
         </p>
-        <p class="hint">
-          发布不会公开你的邮箱或已关闭的联系方式。图片将按当前正文引用开放读取。
-        </p>
-        <MarkdownView :body="form.body" private-images />
-      </section>
-      <div class="publish-actions">
-        <button
-          class="primary"
-          :disabled="busy || !!pendingPublish"
-          @click="confirmPublish"
-        >
-          {{ pendingPublish ? "核对上次发布" : "确认公开发布" }}
-        </button>
-        <button autofocus :disabled="busy" @click="preview = false">
-          返回编辑
-        </button>
-      </div>
-    </template>
-    <template v-else>
-      <div class="page-heading editor-heading">
-        <div>
-          <h1>编辑经验</h1>
-          <p role="status">
-            {{
-              conflict ? "云端草稿已更新，请比较后再保存。"
-                : saving ? "正在保存草稿…"
-                  : dirty ? "有修改尚未保存到云端。"
-                    : savedAt ? `已保存到云端 · ${savedAt}`
-                      : draft ? "已读取云端草稿。" : "正在读取草稿…"
-            }}
-            <span v-if="draft"> · 修订 {{ revision }}</span>
+        <OperationFeedback
+          :feedback="publishFeedback"
+          :processing="publishing ? '正在核对发布…' : undefined"
+        />
+        <section class="panel publish-preview" aria-label="发布预览">
+          <h2>{{ form.title || "未命名草稿" }}</h2>
+          <p class="meta">
+            <span v-if="form.experienceStage">{{ form.experienceStage }}</span
+            ><span v-if="form.summary">{{ form.summary }}</span>
           </p>
-        </div>
-        <div class="card-actions">
-          <button :disabled="locked || uploading || !dirty" @click="save">
-            保存草稿</button
-          ><button
-            type="button"
-            :aria-pressed="showReadingPreview"
-            @click="changeMode(!showReadingPreview)"
+          <p class="hint">
+            发布不会公开你的邮箱或已关闭的联系方式。图片将按当前正文引用开放读取。
+          </p>
+          <ul
+            v-if="publicationTags.length"
+            class="publication-tags"
+            aria-label="公开分类"
           >
-            {{ showReadingPreview ? "继续编辑" : "预览" }}</button
-          ><button
-            ref="publishTrigger"
+            <li v-for="(tag, index) in publicationTags" :key="index">
+              {{ tag.name }}
+            </li>
+          </ul>
+          <MarkdownView :body="form.body" private-images />
+          <div class="publication-source">
+            <h3>内容来源 · {{ sourceName[form.sourceType || ""] }}</h3>
+            <p v-if="form.sourceNote">{{ form.sourceNote }}</p>
+            <ul v-if="form.sourceLinks.length">
+              <li v-for="(link, index) in form.sourceLinks" :key="index">
+                {{ link.label }} · {{ link.url }}
+              </li>
+            </ul>
+          </div>
+        </section>
+        <div class="publish-actions">
+          <button
             class="primary"
-            :disabled="
-              busy ||
-              uploading ||
-              (readOnly && !pendingPublish) ||
-              !!conflict ||
-              !!recovery
-            "
-            @click="publish"
+            :disabled="busy || !!pendingPublish"
+            @click="confirmPublish"
           >
-            {{ pendingPublish ? "核对上次发布" : "发布检查" }}
+            {{ pendingPublish ? "核对上次发布" : "确认公开发布" }}
           </button>
+          <button :disabled="busy" @click="preview = false">返回编辑</button>
         </div>
-      </div>
-      <p v-if="error" class="error" role="alert">
-        {{ error }}
-        <button v-if="!form" class="text-button" @click="load">
-          重新读取草稿
-        </button>
-      </p>
-      <p v-if="notice" class="success" role="status">{{ notice }}</p>
-      <OperationFeedback
-        :feedback="saveFeedback"
-        :processing="saving ? '正在保存草稿…' : undefined"
-      />
-      <OperationFeedback
-        :feedback="publishFeedback"
-        :processing="publishing ? '正在核对发布…' : undefined"
-      />
-      <section
-        v-if="checkRequested && issues.length"
-        ref="checklist"
-        tabindex="-1"
-        class="panel publish-checklist"
-        aria-label="发布前检查"
-      >
-        <h2>发布前还需完成 {{ issues.length }} 项</h2>
-        <p>选择下方项目可直接修改。当前正文和图片会保留。</p>
-        <ul>
-          <li v-for="issue in issues" :key="issue.field">
-            <button class="text-button" @click="locateField(issue.field)">
-              {{ issue.label }}
-            </button>
-          </li>
-        </ul>
-      </section>
-      <section v-if="recovery" class="panel recovery-panel">
-        <h2>发现本标签页保存的副本</h2>
-        <p>
-          本机副本基于修订 {{ recovery.baseRevision }}，服务器为修订
-          {{ revision }}。请先核对，恢复不会自动覆盖云端。
+      </template>
+      <template v-else>
+        <div class="page-heading editor-heading">
+          <div>
+            <h1>{{ showReadingPreview ? "阅读预览" : "编辑经验" }}</h1>
+            <p role="status">
+              {{
+                draft ? saveStatus : error ? "未能读取草稿" : "正在读取草稿…"
+              }}
+              <span v-if="draft"> · 修订 {{ revision }}</span>
+            </p>
+          </div>
+        </div>
+        <p v-if="error" class="error" role="alert">
+          {{ error }}
+          <button v-if="!form" class="text-button" @click="load">
+            重新读取草稿
+          </button>
         </p>
-        <div class="card-actions">
-          <button @click="downloadBackup">下载本机副本</button
-          ><button class="primary" @click="restoreBackup">
-            恢复本机编辑与待确认请求</button
-          ><button @click="discardBackup">以服务器草稿继续</button>
-        </div>
-      </section>
-      <p v-if="readOnly && draft" class="notice">
-        当前文章为{{ stateName[draft.state] }}，不能编辑或发布。
-      </p>
-      <div v-if="form" class="editor-layout">
-        <fieldset :disabled="locked" class="editor-title">
-          <label class="sr-only" for="draft-title">标题</label>
-          <input
-            id="draft-title"
-            v-model="form.title"
-            maxlength="200"
-            placeholder="为这段经历起一个具体的标题"
-          />
-        </fieldset>
-        <div
-          class="editor-split"
-          :class="
-            showReadingPreview
-              ? 'writing-preview-only'
-              : 'writing-source-only'
-          "
+        <p v-if="notice" class="success" role="status">{{ notice }}</p>
+        <OperationFeedback
+          :feedback="saveFeedback"
+          :processing="saving ? '正在保存草稿…' : undefined"
+        />
+        <OperationFeedback
+          :feedback="publishFeedback"
+          :processing="publishing ? '正在核对发布…' : undefined"
+        />
+        <section
+          v-if="checkRequested && issues.length"
+          ref="checklist"
+          tabindex="-1"
+          class="panel publish-checklist"
+          aria-label="发布前检查"
         >
-          <section class="editor-source" aria-label="Markdown 正文">
-            <div class="editor-pane-head">
-              <h2>Markdown 正文</h2>
-              <div class="writing-switch segmented" aria-label="切换正文编辑和预览">
-                <button
-                  type="button"
-                  :aria-pressed="!showReadingPreview"
-                  @click="changeMode(false)"
-                >
-                  写正文
-                </button>
-                <button
-                  type="button"
-                  :aria-pressed="showReadingPreview"
-                  @click="changeMode(true)"
-                >
-                  看预览
-                </button>
-              </div>
-            </div>
-            <fieldset :disabled="locked" class="editor-tools-fieldset">
-              <div class="editor-tools" aria-label="Markdown 工具">
-                <button type="button" @click="insert('**', '**')">加粗</button
-                ><button type="button" @click="insert('## ')">标题</button
-                ><button
-                  type="button"
-                  @click="insert('[资料名称](', 'https://example.com)')"
-                >
-                  链接</button
-                ><button
-                  type="button"
-                  :disabled="uploading"
-                  @click="uploadInput?.click()"
-                >
-                  {{ pendingUpload ? "选择原图重试" : "插入图片" }}</button
-                ><button type="button" @click="insert('\n> ')">引用</button
-                ><button type="button" @click="insert('\n- ')">列表</button
-                ><button
-                  type="button"
-                  @click="insert('\n```\n', '\n```\n')"
-                >
-                  代码</button
-                ><input
-                  ref="uploadInput"
-                  class="sr-only"
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  aria-label="上传正文图片"
-                  @change="upload(($event.target as HTMLInputElement).files?.[0])"
-                />
-              </div>
-            </fieldset>
-            <OperationFeedback
-              :feedback="uploadFeedback"
-              :processing="
-                uploading ? '正在上传图片，可以继续编辑正文…' : undefined
-              "
+          <h2>发布前还需完成 {{ issues.length }} 项</h2>
+          <p>选择下方项目可直接修改。当前正文和图片会保留。</p>
+          <ul>
+            <li v-for="issue in issues" :key="issue.field">
+              <button class="text-button" @click="locateField(issue.field)">
+                {{ issue.label }}
+              </button>
+            </li>
+          </ul>
+        </section>
+        <section v-if="recovery" class="panel recovery-panel">
+          <h2>发现本标签页保存的副本</h2>
+          <p>
+            本机副本基于修订 {{ recovery.baseRevision }}，服务器为修订
+            {{ revision }}。请先核对，恢复不会自动覆盖云端。
+          </p>
+          <div class="card-actions">
+            <button @click="downloadBackup">下载本机副本</button
+            ><button class="primary" @click="restoreBackup">
+              恢复本机编辑与待确认请求</button
+            ><button @click="discardBackup">以服务器草稿继续</button>
+          </div>
+        </section>
+        <p v-if="readOnly && draft" class="notice">
+          当前文章为{{ stateName[draft.state] }}，不能编辑或发布。
+        </p>
+        <div v-if="form" class="editor-layout">
+          <fieldset
+            v-show="!showReadingPreview"
+            :disabled="locked"
+            class="editor-title"
+          >
+            <label for="draft-title">文章标题</label>
+            <input
+              id="draft-title"
+              v-model="form.title"
+              maxlength="200"
+              placeholder="为这段经历起一个具体的标题"
             />
-            <p v-if="pendingUpload && !uploading" class="notice editor-inline-note">
-              {{ pendingUpload.name }} 的上传结果待确认。重试需沿用原图和原请求。
-              <button
-                v-if="uploadFile"
-                class="text-button"
-                :disabled="locked"
-                @click="upload(uploadFile)"
-              >
-                重试这张图片
-              </button>
-            </p>
-            <label class="source-editor"
-              ><span class="sr-only">Markdown 编辑</span
-              ><textarea
-                id="draft-body"
-                ref="bodyInput"
-                v-model="form.body"
-                :disabled="locked"
-                spellcheck="false"
-                placeholder="从当时的起点写起，记录准备、投递、面试和复盘…"
-              ></textarea>
-            </label>
-          </section>
-          <section
-            ref="previewPanel"
-            class="preview-column"
-            aria-label="正文安全预览"
+          </fieldset>
+          <div
+            class="author-mode segmented"
+            role="group"
+            aria-label="切换正文编辑和预览"
           >
-            <div class="editor-pane-head"><h2>实时预览</h2></div>
-            <div class="preview-body">
-              <MarkdownView :body="form.body" private-images />
-            </div>
-          </section>
-        </div>
-        <nav class="editor-links" aria-label="编辑设置">
-          <a href="#editor-prompts" @click.prevent="jumpToSection('editor-prompts')">写作提示（可跳过）</a
-          ><a href="#editor-settings" @click.prevent="jumpToSection('editor-settings')">分类与来源设置</a
-          ><a href="#editor-links" @click.prevent="jumpToSection('editor-links')">资料链接</a
-          ><a v-if="conflict && form" href="#editor-conflict" @click.prevent="jumpToSection('editor-conflict')">查看冲突对比</a>
-        </nav>
-        <div class="editor-sections">
-          <section id="editor-prompts" class="panel" tabindex="-1">
-            <WritingPrompts v-if="!readOnly" />
-            <p class="hint">
-              支持完整 Markdown。HTML 按文字显示。图片为 JPEG / PNG，单张不超过
-              10MiB。
-            </p>
-          </section>
-          <section id="editor-settings" class="panel" tabindex="-1">
-            <h2>分类与来源设置</h2>
-            <fieldset :disabled="locked" class="editor-settings">
-              <label
-                >摘要<textarea
-                  v-model="form.summary"
-                  rows="2"
-                  maxlength="1000"
-                  placeholder="可选，让读者了解这篇经验适合什么起点"
-                ></textarea>
-              </label>
-              <label
-                >经历发生阶段<input
-                  id="draft-experienceStage"
-                  v-model="form.experienceStage"
-                  maxlength="64"
-                  placeholder="例如：大三暑假" /></label
-              ><label
-                >内容来源<select
-                  id="draft-sourceType"
-                  v-model="form.sourceType"
-                  aria-label="内容来源"
-                >
-                  <option :value="null">请选择来源</option>
-                  <option value="FIRST_HAND">亲历分享</option>
-                  <option value="CURATED">资料整理</option>
-                  <option value="DEMO">演示内容</option>
-                </select></label
-              >
-              <fieldset
-                v-for="group in tagGroups"
-                :key="group.field"
-                :id="'draft-' + group.field"
-                class="tag-fieldset"
-              >
-                <legend>{{ group.label }}</legend>
-                <div class="tag-choices">
-                  <label
-                    v-for="tag in catalog?.[group.group]"
-                    :key="tag.id"
-                    class="tag-choice"
-                    ><input
-                      v-model="form[group.field]"
-                      type="checkbox"
-                      :value="tag.id"
-                    />{{ tag.name }}</label
-                  >
-                </div>
-              </fieldset>
-              <label class="editor-settings-wide"
-                >来源说明<textarea
-                  id="draft-sourceNote"
-                  v-model="form.sourceNote"
-                  rows="3"
-                  maxlength="2000"
-                  placeholder="公开显示在文章末尾，说明资料出处与整理方式"
-                ></textarea>
-              </label>
-            </fieldset>
-          </section>
-          <section id="editor-links" class="panel" tabindex="-1">
-            <h2>资料链接</h2>
-            <fieldset :disabled="locked">
-              <div
-                v-for="(link, index) in form.sourceLinks"
-                :key="index"
-                class="source-link-fields"
-              >
-                <label
-                  >资料名称<input v-model="link.label" maxlength="200" /></label
-                ><label
-                  >HTTP / HTTPS 地址<input
-                    v-model="link.url"
-                    type="url"
-                    maxlength="2000" /></label
-                ><button
-                  type="button"
-                  class="text-button"
-                  @click="form.sourceLinks.splice(index, 1)"
-                >
-                  移除此资料链接
-                </button>
-              </div>
-              <button type="button" @click="form.sourceLinks.push({ label: '', url: '' })">
-                添加资料链接
-              </button>
-            </fieldset>
-          </section>
-          <section
-            v-if="conflict && form"
-            id="editor-conflict"
-            tabindex="-1"
-            class="panel conflict-panel"
-            role="alert"
-          >
-            <h2>草稿版本有冲突，请手动合并</h2>
-            <p>
-              本机修改基于修订 {{ revision }}，服务器已是修订
-              {{ conflict.revision }}。两份内容均未自动覆盖。
-            </p>
             <button
               type="button"
-              :aria-pressed="showAllDifferences"
-              @click="showAllDifferences = !showAllDifferences"
+              :aria-pressed="!showReadingPreview"
+              @click="changeMode(false)"
             >
-              {{ showAllDifferences ? "只看差异" : "查看全部字段" }}
+              写正文
             </button>
-            <p v-if="!comparedFields.length">
-              服务器修订已变化，两份可编辑字段内容相同。
-            </p>
-            <div v-if="comparedFields.length" class="compare-grid">
-              <div>
-                <h3>本机编辑 · 基于修订 {{ revision }}</h3>
-                <dl class="compare-fields">
-                  <template v-for="field in comparedFields" :key="field.label"
-                    ><dt>
-                      {{ field.label }}<span v-if="field.changed">有差异</span>
-                    </dt>
-                    <dd :class="{ changed: field.changed }">
-                      {{ field.local }}
-                    </dd></template
-                  >
-                </dl>
+            <button
+              type="button"
+              :aria-pressed="showReadingPreview"
+              @click="changeMode(true)"
+            >
+              看预览
+            </button>
+          </div>
+          <div
+            class="editor-split"
+            :class="
+              showReadingPreview
+                ? 'writing-preview-only'
+                : 'writing-source-only'
+            "
+          >
+            <section class="editor-source" aria-label="Markdown 正文">
+              <div class="editor-pane-head">
+                <h2>Markdown 正文</h2>
               </div>
-              <div>
-                <h3>服务器版本 · 修订 {{ conflict.revision }}</h3>
-                <dl class="compare-fields">
-                  <template v-for="field in comparedFields" :key="field.label"
-                    ><dt>
-                      {{ field.label }}<span v-if="field.changed">有差异</span>
-                    </dt>
-                    <dd :class="{ changed: field.changed }">
-                      {{ field.server }}
-                    </dd></template
+              <fieldset :disabled="locked" class="editor-tools-fieldset">
+                <div
+                  class="editor-tools"
+                  role="group"
+                  aria-label="Markdown 工具"
+                >
+                  <button type="button" @click="insert('## ')">标题</button>
+                  <button type="button" @click="insert('**', '**')">加粗</button
+                  ><button
+                    type="button"
+                    @click="insert('[', '](https://example.com)', '资料名称')"
                   >
-                </dl>
+                    链接</button
+                  ><button
+                    type="button"
+                    :disabled="uploading"
+                    @click="uploadInput?.click()"
+                  >
+                    {{ pendingUpload ? "选择原图重试" : "插入图片" }}
+                  </button>
+                  <details class="editor-more" v-if="!locked">
+                    <summary>更多</summary>
+                    <div class="editor-more-options">
+                      <button type="button" @click="insert('\n> ')">
+                        引用
+                      </button>
+                      <button type="button" @click="insert('\n- ')">
+                        列表
+                      </button>
+                      <button
+                        type="button"
+                        @click="insert('\n```\n', '\n```\n')"
+                      >
+                        代码
+                      </button>
+                    </div>
+                  </details>
+                  <input
+                    ref="uploadInput"
+                    hidden
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    aria-label="上传正文图片"
+                    @change="
+                      upload(($event.target as HTMLInputElement).files?.[0])
+                    "
+                  />
+                </div>
+              </fieldset>
+              <OperationFeedback
+                :feedback="uploadFeedback"
+                :processing="
+                  uploading ? '正在上传图片，可以继续编辑正文…' : undefined
+                "
+              />
+              <p
+                v-if="pendingUpload && !uploading"
+                class="notice editor-inline-note"
+              >
+                {{ pendingUpload.name }}
+                的上传结果待确认。重试需沿用原图和原请求。
+                <button
+                  v-if="uploadFile"
+                  class="text-button"
+                  :disabled="locked"
+                  @click="upload(uploadFile)"
+                >
+                  重试这张图片
+                </button>
+              </p>
+              <label class="source-editor"
+                ><span class="sr-only">Markdown 编辑</span
+                ><textarea
+                  id="draft-body"
+                  ref="bodyInput"
+                  v-model="form.body"
+                  :disabled="locked"
+                  spellcheck="false"
+                  placeholder="从当时的起点写起，记录准备、投递、面试和复盘…"
+                ></textarea>
+              </label>
+            </section>
+            <section
+              ref="previewPanel"
+              class="preview-column"
+              aria-label="正文安全预览"
+            >
+              <div v-if="!showReadingPreview" class="editor-pane-head">
+                <h2>实时预览</h2>
               </div>
-            </div>
-            <div class="card-actions">
-              <button @click="downloadBackup">下载本机副本</button
-              ><button @click="downloadServerBackup">下载服务器副本</button
-              ><button @click="useServer">使用服务器版本</button
-              ><button class="primary" @click="prepareMerge">
-                保留本机内容，按新修订手动合并
+              <div class="preview-body">
+                <h2 v-if="showReadingPreview" class="reading-preview-title">
+                  {{ form.title || "未命名草稿" }}
+                </h2>
+                <p
+                  v-if="showReadingPreview && form.summary"
+                  class="preview-summary"
+                >
+                  {{ form.summary }}
+                </p>
+                <MarkdownView
+                  v-if="form.body.trim()"
+                  :body="form.body"
+                  private-images
+                />
+                <p v-else class="hint">写下正文后，即可在这里预览。</p>
+              </div>
+            </section>
+          </div>
+          <div class="author-actions" role="group" aria-label="草稿操作">
+            <button
+              type="button"
+              :disabled="locked || uploading || !dirty"
+              @click="save"
+            >
+              保存草稿
+            </button>
+            <button type="button" @click="changeMode(!showReadingPreview)">
+              {{ showReadingPreview ? "继续编辑" : "阅读预览" }}
+            </button>
+            <button
+              type="button"
+              class="author-settings-shortcut"
+              @click="showSettings"
+            >
+              发布信息
+            </button>
+            <button
+              v-if="!readOnly"
+              type="button"
+              class="author-settings-shortcut"
+              @click="showWritingPrompts"
+            >
+              写作提示
+            </button>
+            <button
+              ref="publishTrigger"
+              type="button"
+              class="primary"
+              :disabled="
+                busy ||
+                uploading ||
+                (readOnly && !pendingPublish) ||
+                !!conflict ||
+                !!recovery
+              "
+              @click="publish"
+            >
+              {{ pendingPublish ? "核对上次发布" : "发布检查" }}
+            </button>
+          </div>
+          <div class="editor-sections">
+            <details
+              id="editor-settings"
+              ref="settings"
+              class="panel author-settings"
+            >
+              <summary>发布信息</summary>
+              <fieldset :disabled="locked" class="editor-settings">
+                <label
+                  >摘要<textarea
+                    v-model="form.summary"
+                    rows="2"
+                    maxlength="1000"
+                    placeholder="可选，让读者了解这篇经验适合什么起点"
+                  ></textarea>
+                </label>
+                <label
+                  >经历发生阶段<input
+                    id="draft-experienceStage"
+                    v-model="form.experienceStage"
+                    maxlength="64"
+                    placeholder="例如：大三暑假" /></label
+                ><label
+                  >内容来源<select
+                    id="draft-sourceType"
+                    v-model="form.sourceType"
+                    aria-label="内容来源"
+                  >
+                    <option :value="null">请选择来源</option>
+                    <option value="FIRST_HAND">亲历分享</option>
+                    <option value="CURATED">资料整理</option>
+                  </select></label
+                >
+                <fieldset
+                  v-for="group in tagGroups"
+                  :key="group.field"
+                  :id="'draft-' + group.field"
+                  tabindex="-1"
+                  class="tag-fieldset"
+                >
+                  <legend>{{ group.label }}</legend>
+                  <div class="tag-choices">
+                    <label
+                      v-for="tag in catalog?.[group.group]"
+                      :key="tag.id"
+                      class="tag-choice"
+                      ><input
+                        v-model="form[group.field]"
+                        type="checkbox"
+                        :value="tag.id"
+                      />{{ tag.name }}</label
+                    >
+                  </div>
+                </fieldset>
+                <label class="editor-settings-wide"
+                  >来源说明<textarea
+                    id="draft-sourceNote"
+                    v-model="form.sourceNote"
+                    rows="3"
+                    maxlength="2000"
+                    placeholder="公开显示在文章末尾，说明资料出处与整理方式"
+                  ></textarea>
+                </label>
+              </fieldset>
+              <details id="editor-links" class="author-source-links">
+                <summary>资料链接（可选）</summary>
+                <fieldset :disabled="locked">
+                  <div
+                    v-for="(link, index) in form.sourceLinks"
+                    :key="index"
+                    class="source-link-fields"
+                  >
+                    <label
+                      >资料名称<input
+                        v-model="link.label"
+                        maxlength="200" /></label
+                    ><label
+                      >HTTP / HTTPS 地址<input
+                        v-model="link.url"
+                        type="url"
+                        maxlength="2000" /></label
+                    ><button
+                      type="button"
+                      class="text-button"
+                      @click="form.sourceLinks.splice(index, 1)"
+                    >
+                      移除此资料链接
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    @click="form.sourceLinks.push({ label: '', url: '' })"
+                  >
+                    添加资料链接
+                  </button>
+                </fieldset>
+              </details>
+              <button
+                type="button"
+                class="primary settings-check"
+                :disabled="locked || uploading"
+                @click="publish"
+              >
+                检查发布信息
               </button>
-            </div>
-          </section>
+            </details>
+            <WritingPrompts v-if="!readOnly" id="editor-prompts" />
+            <section
+              v-if="conflict && form"
+              ref="conflictPanel"
+              id="editor-conflict"
+              tabindex="-1"
+              class="panel conflict-panel"
+              role="alert"
+            >
+              <h2>草稿版本有冲突，请手动合并</h2>
+              <p>
+                本机修改基于修订 {{ revision }}，服务器已是修订
+                {{ conflict.revision }}。两份内容均未自动覆盖。
+              </p>
+              <button
+                type="button"
+                :aria-pressed="showAllDifferences"
+                @click="showAllDifferences = !showAllDifferences"
+              >
+                {{ showAllDifferences ? "只看差异" : "查看全部字段" }}
+              </button>
+              <p v-if="!comparedFields.length">
+                服务器修订已变化，两份可编辑字段内容相同。
+              </p>
+              <div v-if="comparedFields.length" class="compare-grid">
+                <div>
+                  <h3>本机编辑 · 基于修订 {{ revision }}</h3>
+                  <dl class="compare-fields">
+                    <template v-for="field in comparedFields" :key="field.label"
+                      ><dt>
+                        {{ field.label
+                        }}<span v-if="field.changed">有差异</span>
+                      </dt>
+                      <dd :class="{ changed: field.changed }">
+                        {{ field.local }}
+                      </dd></template
+                    >
+                  </dl>
+                </div>
+                <div>
+                  <h3>服务器版本 · 修订 {{ conflict.revision }}</h3>
+                  <dl class="compare-fields">
+                    <template v-for="field in comparedFields" :key="field.label"
+                      ><dt>
+                        {{ field.label
+                        }}<span v-if="field.changed">有差异</span>
+                      </dt>
+                      <dd :class="{ changed: field.changed }">
+                        {{ field.server }}
+                      </dd></template
+                    >
+                  </dl>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button @click="downloadBackup">下载本机副本</button
+                ><button @click="downloadServerBackup">下载服务器副本</button
+                ><button @click="useServer">使用服务器版本</button
+                ><button class="primary" @click="prepareMerge">
+                  保留本机内容，按新修订手动合并
+                </button>
+              </div>
+            </section>
+          </div>
+          <button class="text-button editor-backup" @click="downloadBackup">
+            下载完整草稿副本
+          </button>
         </div>
-        <button class="text-button editor-backup" @click="downloadBackup">
-          下载完整草稿副本
-        </button>
-      </div>
-    </template>
+      </template>
+    </div>
   </MemberGate>
 </template>
+
+<style scoped>
+.author-editor {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+#main .author-back {
+  margin-bottom: 12px;
+}
+#main .author-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+#main .author-editor .editor-heading {
+  margin-bottom: 14px;
+}
+#main .editor-title {
+  padding: 14px 18px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: white;
+}
+#main .editor-title label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+#main .editor-title input {
+  padding: 4px 0;
+  border: 0;
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 650;
+}
+#main .author-mode {
+  display: none;
+  margin: 0 0 12px;
+}
+#main .author-mode button,
+#main .author-actions button,
+#main .publish-actions button,
+#main .published-card .button,
+#main .editor-tools button,
+.editor-more summary,
+.author-settings summary,
+.author-editor :deep(#editor-prompts summary) {
+  min-height: 44px;
+}
+#main .writing-preview-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+#main .writing-preview-only .editor-source {
+  display: none;
+}
+#main .writing-preview-only .preview-column {
+  border: 0;
+  min-height: 0;
+}
+#main .writing-preview-only .preview-body,
+#main .publish-preview {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: clamp(18px, 4vw, 42px);
+}
+#main .writing-preview-only .markdown {
+  font-size: 16px;
+  line-height: 1.85;
+}
+#main .preview-column .reading-preview-title {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 3vw, 30px);
+  overflow-wrap: anywhere;
+}
+.preview-summary {
+  color: var(--ink-2);
+}
+.editor-more summary {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.editor-more-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 4px;
+}
+.editor-source :deep(.operation-feedback) {
+  margin: 10px 16px 0;
+}
+.author-actions,
+#main .publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: white;
+}
+.author-actions .primary {
+  margin-left: auto;
+}
+#main .publish-actions {
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+#main .author-editor .success {
+  line-height: 1.55;
+}
+.author-editor :is(.publish-checklist, .conflict-panel) {
+  scroll-margin-top: calc(var(--member-header-height, 65px) + 12px);
+}
+.author-settings {
+  margin: 0;
+}
+.author-settings summary,
+.author-editor :deep(#editor-prompts summary) {
+  padding-block: 10px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  scroll-margin-top: calc(var(--member-header-height, 65px) + 12px);
+}
+.author-settings .settings-check {
+  min-height: 44px;
+  margin-top: 12px;
+}
+.author-source-links {
+  border-top: 1px solid var(--line);
+}
+.publication-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.publication-tags li {
+  padding: 4px 10px;
+  border-radius: 6px;
+  color: var(--brand);
+  background: var(--soft);
+}
+.publication-source {
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--line);
+}
+#main .published-card {
+  max-width: 760px;
+  padding: clamp(20px, 4vw, 44px);
+}
+.published-card h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(24px, 3.5vw, 32px);
+}
+.publish-mark {
+  color: var(--brand);
+  font-size: 24px;
+  font-weight: 700;
+}
+.receipt-title {
+  overflow-wrap: anywhere;
+}
+#main .published-card .card-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+@media (min-width: 1025px) {
+  #main .writing-source-only > section {
+    height: clamp(360px, 46vh, 620px);
+    min-height: 0;
+    overflow-y: auto;
+  }
+  #main .writing-source-only .source-editor textarea {
+    min-height: 240px;
+  }
+}
+@media (max-width: 1024px) {
+  #main .author-mode {
+    display: inline-flex;
+  }
+  #main .editor-split > section {
+    min-height: auto;
+  }
+  #main .source-editor textarea {
+    min-height: 260px;
+    font-size: 16px;
+  }
+  #main .writing-preview-only .preview-column {
+    border-top: 0;
+  }
+}
+@media (max-width: 640px) {
+  #main .author-mode {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #main .editor-split .editor-pane-head,
+  #main .editor-tools,
+  #main .source-editor {
+    padding-inline: 12px;
+  }
+  #main .editor-tools {
+    gap: 4px;
+  }
+  #main .editor-tools button,
+  .editor-more summary {
+    min-width: 44px;
+    padding-inline: 6px;
+  }
+  .author-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 8px 6px max(8px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #main .publish-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  #main .publish-actions .primary {
+    flex: 1;
+    min-width: 0;
+  }
+  .author-actions button {
+    padding-inline: 4px;
+    line-height: 1.35;
+  }
+  .author-actions .primary {
+    margin: 0;
+  }
+  .author-settings-shortcut {
+    display: none;
+  }
+  #main .published-card .card-actions > a {
+    flex: 1 1 100%;
+  }
+}
+</style>
