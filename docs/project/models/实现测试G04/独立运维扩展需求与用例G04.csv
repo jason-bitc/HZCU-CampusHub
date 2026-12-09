@@ -1,0 +1,11 @@
+﻿需求,名称,验收场景,系统入口,通过的MySQL场景,其他取证
+FR-O01,服务状态与错误日志,TC-O01,独立状态与日志,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+FR-O02,受控操作与确认,TC-O02,确认与任务创建,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+FR-O03,网页实际执行部署,TC-O03,部署,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+FR-O04,网页实际重启业务,TC-O04,重启,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+FR-O05,一致性备份,TC-O05,一致性备份,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,日备与离机留存按课堂运行记录补证
+FR-O06,备份校验与恢复,TC-O06,受控恢复,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+FR-O07,任务互斥与持久记录,TC-O07,互斥与持久任务,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+FR-O08,恢复回退与运维交接,TC-O08,失败回退,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,另一名成员独立执行交接待签认
+NFR08,运维独立可达,TC-NFR08,独立运维可用性,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
+NFR09,备份与可恢复性,TC-NFR09,备份存储、可验证恢复和离机副本,OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,保留 7 份与离机副本的持续运行记录另取证

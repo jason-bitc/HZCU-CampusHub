@@ -17669,7 +17669,7 @@
       <UID>251</UID>
       <GUID>07218E37-85BD-F111-8B3F-1CCE51133E32</GUID>
       <ID>262</ID>
-      <Name>7.1.1 整理安装、用户及管理操作说明</Name>
+      <Name>7.1.1 整理正式程序与用户和管理手册</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -17768,7 +17768,7 @@
       <UID>252</UID>
       <GUID>08218E37-85BD-F111-8B3F-1CCE51133E32</GUID>
       <ID>263</ID>
-      <Name>7.1.2 整理运维、恢复与故障维护规程</Name>
+      <Name>7.1.2 整理业务部署、日志及基础维护说明</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -17959,7 +17959,7 @@
       <UID>254</UID>
       <GUID>0A218E37-85BD-F111-8B3F-1CCE51133E32</GUID>
       <ID>265</ID>
-      <Name>7.2.1 在干净配置核对冷启动</Name>
+      <Name>7.2.1 核对干净配置与业务冷启动</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -18058,7 +18058,7 @@
       <UID>255</UID>
       <GUID>0B218E37-85BD-F111-8B3F-1CCE51133E32</GUID>
       <ID>266</ID>
-      <Name>7.2.2 核对演示数据、认证与外网失败回退</Name>
+      <Name>7.2.2 核对正式内容、邮件实收与目标终端</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -18538,7 +18538,7 @@
       <UID>260</UID>
       <GUID>10218E37-85BD-F111-8B3F-1CCE51133E32</GUID>
       <ID>271</ID>
-      <Name>7.4.1 核对备份、配置与维护资料</Name>
+      <Name>7.4.1 核对业务数据、媒体副本与部署配置</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -18637,7 +18637,7 @@
       <UID>261</UID>
       <GUID>11218E37-85BD-F111-8B3F-1CCE51133E32</GUID>
       <ID>272</ID>
-      <Name>7.4.2 双方练习操作并确认交接</Name>
+      <Name>7.4.2 核对交付入口与部署交接</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
