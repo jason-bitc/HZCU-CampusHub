@@ -229,7 +229,7 @@ function autoCreate() {
     <div class="page-heading workspace-heading">
       <div>
         <h1>我的作品</h1>
-        <p>草稿与已公开的经验都在这里管理。</p>
+        <p>继续编辑已有草稿，或查看与管理已公开的经验。</p>
       </div>
       <button class="primary" :disabled="creating" @click="create">
         {{ pending ? "继续上次创建" : "写一篇经验" }}
@@ -384,7 +384,10 @@ function autoCreate() {
         class="workspace-empty"
       >
         <h2>还没有此状态的文章</h2>
-        <p>可以切换状态或写下第一篇经验。</p>
+        <p>{{ filter === "ALL" ? "点击「写一篇经验」创建第一份草稿。" : "切换到「全部」可查看其他状态的作品。" }}</p>
+        <button v-if="filter !== 'ALL'" type="button" @click="chooseFilter('ALL')">
+          查看全部作品
+        </button>
       </section>
       <div v-if="result" class="workspace-foot">
         <span aria-live="polite">当前 {{ result.total }} 条作品</span>
