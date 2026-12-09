@@ -1,0 +1,23 @@
+<view class="member-page notice-detail">
+  <block wx:if="{{notice}}">
+    <view class="detail-card">
+      <view class="notification-type">
+        <view class="detail-icon"><app-icon name="{{notice.icon}}" size="40" /></view>
+        <text>{{notice.category}} · {{notice.time}}</text>
+      </view>
+      <text class="detail-title" role="heading">{{notice.message}}</text>
+      <text wx:if="{{notice.outcome}}" class="detail-meta">处理结果 · {{notice.outcome}}</text>
+      <button wx:if="{{notice.url && notice.action}}" class="detail-primary" bindtap="open" loading="{{opening}}" disabled="{{opening}}">{{notice.action}}</button>
+      <text wx:else class="detail-meta">相关内容暂不可查看。</text>
+      <text wx:if="{{openError}}" role="alert" class="detail-error">{{openError}}</text>
+    </view>
+    <view wx:if="{{readError}}" class="detail-card detail-read-error">
+      <text class="detail-error" role="alert">已读状态未更新。{{readError}}</text>
+      <text class="detail-meta">通知内容可以继续查看。</text>
+      <button class="detail-secondary" bindtap="read">重试标记已读</button>
+    </view>
+    <text wx:elif="{{reading}}" role="status" class="detail-meta detail-progress">正在更新已读状态…</text>
+  </block>
+  <page-state wx:elif="{{authStatus === 'guest'}}" status="permission" title="登录后查看通知" action-text="返回通知" bindaction="back" />
+  <page-state wx:else status="empty" title="通知详情暂不可用" description="请从通知列表重新打开。" action-text="返回通知" bindaction="back" />
+</view>

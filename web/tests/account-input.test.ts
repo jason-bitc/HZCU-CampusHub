@@ -40,6 +40,8 @@ test("account destinations retain known route context and fall back to discovery
     "/articles/1001?reading=section-4",
     "/favorites?page=2",
     "/workspace?state=DRAFT",
+    "/me/profile",
+    "/me/wallet?section=rewards",
     "/editor/25",
   ])
     assert.equal(accountTarget(target), target);

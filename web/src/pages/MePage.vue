@@ -1,321 +1,483 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { get, message, send } from "../lib/api";
-import { clearSession, session } from "../lib/session";
-import { notifyBrowserSessionChange } from "../lib/browser-session";
-import type { Catalog, Contact, Profile, Wallet } from "../types";
-import MemberGate from "../components/MemberGate.vue";
-import ConfirmDialog from "../components/ConfirmDialog.vue";
-import OperationFeedback from "../components/OperationFeedback.vue";
-import { operationFailure, type Feedback } from "../lib/feedback";
 import AuthorHonor from "../components/AuthorHonor.vue";
+import MemberGate from "../components/MemberGate.vue";
+import MemberShortcut from "../components/MemberShortcut.vue";
+import { get, message, send } from "../lib/api";
+import { notifyBrowserSessionChange } from "../lib/browser-session";
+import { clearSession, session } from "../lib/session";
+import type { Catalog, Profile, Rewards, Wallet } from "../types";
+
 const router = useRouter();
+const limited = computed(() => session.status === "limited");
 const profile = ref<Profile>();
-const contact = ref<Contact>();
-const catalog = ref<Catalog>();
+const majors = ref<Catalog["majors"]>();
 const wallet = ref<Wallet>();
-const stageName: Record<string, string> = {
-  UNSET: "暂未设置",
-  ENROLLED: "在读",
-  GRADUATED: "已毕业",
-};
-const contactType: Record<string, string> = {
-  WECHAT: "微信",
-  QQ: "QQ",
-  WEB: "网页",
-};
-const majorName = computed(() =>
-  catalog.value?.majors.find((m) => m.id === profile.value?.majorId)?.name,
+const rewards = ref<Rewards>();
+const unread = ref<number>();
+const loggingOut = ref(false);
+const logoutError = ref("");
+
+type Summary = "profile" | "wallet" | "rewards" | "notifications";
+const pending = reactive<Partial<Record<Summary, boolean>>>({});
+const failures = reactive<Partial<Record<Summary, string>>>({});
+const name = computed(() =>
+  limited.value ? "我的校园账号" : profile.value?.nickname || "我的校园账号",
 );
-type Section = "profile" | "contact" | "wallet";
-const busy = ref(false);
-const error = ref("");
-const confirmation = ref<InstanceType<typeof ConfirmDialog>>();
-const saving = ref<Partial<Record<Section, boolean>>>({});
-const loading = ref<Partial<Record<Section, boolean>>>({});
-const feedback = ref<Partial<Record<Section, Feedback>>>({});
-const snapshots: Partial<Record<Section, string>> = {};
-const labels = { profile: "个人资料", contact: "联系设置", wallet: "我的硬币" };
-const paths = {
-  profile: "/me/profile",
-  contact: "/me/contact-settings",
-  wallet: "/me/coins",
+const identity = computed(() => {
+  const major = majors.value?.find(
+    (item) => item.id === profile.value?.majorId,
+  )?.name;
+  const stage = profile.value?.currentStage;
+  return [
+    major,
+    stage === "ENROLLED" ? "在读" : stage === "GRADUATED" ? "已毕业" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+});
+const rewardAvailable = computed(() => {
+  const task = rewards.value;
+  return (
+    !!task &&
+    ((task.login.eligible &&
+      !task.login.claimed &&
+      task.remainingDailyReward >= task.rules.loginReward) ||
+      (task.reading.eligible &&
+        !task.reading.claimed &&
+        task.remainingDailyReward >= task.rules.readingReward))
+  );
+});
+const rewardDescription = computed(() => {
+  const task = rewards.value;
+  if (!task) return "查看登录和阅读任务";
+  if (task.login.claimed && task.reading.claimed) return "今日奖励已领完";
+  if (task.remainingDailyReward === 0) return "今日已达领取上限";
+  return rewardAvailable.value ? "有奖励可领取" : "查看登录和阅读任务";
+});
+
+const requests: Record<Summary, () => Promise<void>> = {
+  async profile() {
+    profile.value = await get<Profile>("/me/profile", true);
+    if (profile.value.majorId !== null) {
+      try {
+        majors.value = (await get<Catalog>("/catalog")).majors;
+      } catch {
+        // An unavailable catalog does not prevent displaying the saved nickname.
+        majors.value = undefined;
+      }
+    }
+  },
+  async wallet() {
+    wallet.value = await get<Wallet>("/me/coins", true);
+  },
+  async rewards() {
+    rewards.value = await get<Rewards>("/me/rewards", true);
+  },
+  async notifications() {
+    unread.value = (
+      await get<{ unreadCount: number }>(
+        "/me/notifications?page=1&size=1",
+        true,
+      )
+    ).unreadCount;
+  },
 };
-async function readSection(kind: Section, explicit = false) {
-  if (session.status !== "ready" || loading.value[kind] || saving.value[kind])
-    return;
-  const previous =
-    kind === "profile"
-      ? profile.value
-      : kind === "contact"
-        ? contact.value
-        : undefined;
+
+async function load(kind: Summary) {
   if (
-    explicit &&
-    previous &&
-    JSON.stringify(previous) !== snapshots[kind] &&
-    !(await confirmation.value?.ask({
-      title: "重新读取" + labels[kind] + "？",
-      detail: "服务器记录将覆盖这块表单中的未保存输入。",
-      action: "读取服务器版本",
-    }))
+    pending[kind] ||
+    (session.status !== "ready" && !(limited.value && kind === "notifications"))
   )
     return;
-  loading.value[kind] = true;
-  delete feedback.value[kind];
+  pending[kind] = true;
+  delete failures[kind];
   try {
-    if (kind === "profile") {
-      const [data, categories] = await Promise.all([
-        get<Profile>(paths.profile, true),
-        get<Catalog>("/catalog"),
-      ]);
-      profile.value = data;
-      catalog.value = categories;
-      snapshots.profile = JSON.stringify(data);
-    } else if (kind === "contact") {
-      contact.value = await get<Contact>(paths.contact, true);
-      snapshots.contact = JSON.stringify(contact.value);
-    } else wallet.value = await get<Wallet>(paths.wallet, true);
-    if (explicit)
-      feedback.value[kind] = {
-        kind: "success",
-        text: "已重新读取" + labels[kind] + "。",
-      };
-  } catch (e) {
-    feedback.value[kind] = operationFailure(e);
+    await requests[kind]();
+  } catch (error) {
+    failures[kind] = message(error);
   } finally {
-    loading.value[kind] = false;
+    pending[kind] = false;
   }
 }
-function load() {
-  void readSection("profile");
-  void readSection("contact");
-  void readSection("wallet");
-}
-async function save(kind: "profile" | "contact") {
-  const current = kind === "profile" ? profile.value : contact.value;
-  if (!current || saving.value[kind] || loading.value[kind]) return;
-  saving.value[kind] = true;
-  delete feedback.value[kind];
-  try {
-    const { revision, ...data } = current;
-    if ("type" in data && !data.type && !data.value) {
-      data.type = null;
-      data.value = null;
-    }
-    const receipt = await send<{ revision: number }>(paths[kind], "PUT", {
-      ...data,
-      expectedRevision: revision,
-    });
-    current.revision = receipt.revision;
-    snapshots[kind] = JSON.stringify(current);
-    feedback.value[kind] = { kind: "success", text: labels[kind] + "已保存。" };
-  } catch (e) {
-    feedback.value[kind] = operationFailure(e, "保存结果待确认。");
-    feedback.value[kind]!.text += " 当前输入已保留。";
-  } finally {
-    saving.value[kind] = false;
-  }
-}
+
 async function logout() {
-  busy.value = true;
-  error.value = "";
+  loggingOut.value = true;
+  logoutError.value = "";
   try {
     await send("/auth/logout", "POST");
     clearSession();
     notifyBrowserSessionChange("user");
     await router.replace("/");
-  } catch (e) {
-    error.value = message(e);
+  } catch (error) {
+    logoutError.value = message(error);
   } finally {
-    busy.value = false;
+    loggingOut.value = false;
   }
 }
-onMounted(load);
-watch(() => session.status, load);
+
+watch(
+  () => session.status,
+  (status) => {
+    if (status === "ready" || status === "limited") void load("notifications");
+    if (status === "ready") {
+      void load("profile");
+      void load("rewards");
+      void load("wallet");
+    }
+  },
+  { immediate: true },
+);
 </script>
+
 <template>
-  <MemberGate title="登录后查看个人资料"
-    ><ConfirmDialog ref="confirmation" />
-    <div class="page-heading service-page-heading">
-      <div>
-        <h1>个人资料与联系设置</h1>
-        <p>{{ session.me?.email }}</p>
-      </div>
-      <button :disabled="busy" @click="logout">退出当前账号</button>
-    </div>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <section class="panel service-card" aria-label="个人资料与联系设置">
-      <dl class="kv">
-        <div>
-          <dt>本人认证</dt>
-          <dd>
-            <span>校园邮箱认证</span
-            ><RouterLink to="/me/certification">查看认证状态</RouterLink>
-          </dd>
+  <MemberGate title="登录后查看个人中心" allow-limited>
+    <div class="account-dashboard">
+      <h1>我的</h1>
+      <section
+        class="account-identity"
+        :class="{ limited }"
+        aria-label="账号概况"
+      >
+        <span v-if="!limited" class="account-avatar" aria-hidden="true">{{
+          [...name][0]
+        }}</span>
+        <div class="identity-text">
+          <h2>{{ name }}</h2>
+          <p v-if="!limited && identity">{{ identity }}</p>
+          <span class="account-tag" :class="{ warning: limited }">
+            {{ limited ? "认证或账号受限" : "校园邮箱已验证" }}
+          </span>
         </div>
-        <div>
-          <dt>个人资料</dt>
-          <dd>
-            <span v-if="profile"
-              >{{ profile.nickname }}<template v-if="majorName">
-                · {{ majorName }}</template
-              ><template v-if="profile.currentStage !== 'UNSET'">
-                · {{ stageName[profile.currentStage] }}</template
-              ></span
+        <RouterLink v-if="!limited" class="button primary" to="/me/profile"
+          >编辑资料</RouterLink
+        >
+        <RouterLink v-else class="button" to="/me/certification"
+          >查看认证状态</RouterLink
+        >
+        <div v-if="!limited && failures.profile" class="identity-error">
+          <span role="alert">个人资料读取失败。{{ failures.profile }}</span>
+          <button type="button" class="text-button" @click="load('profile')">
+            重试个人资料
+          </button>
+        </div>
+      </section>
+
+      <div class="account-columns" :class="{ limited }">
+        <section>
+          <h2>待处理</h2>
+          <div class="shortcut-group">
+            <MemberShortcut
+              to="/me/notifications"
+              label="站内通知"
+              description="查看回复和处理进度"
+              icon="bell"
             >
-            <span v-else class="hint">正在读取个人资料…</span>
-            <form class="kv-form" @submit.prevent="save('profile')">
-              <fieldset v-if="profile" :disabled="saving.profile || loading.profile">
-                <div class="form-row">
-                  <label
-                    >昵称<input
-                      v-model="profile.nickname"
-                      required
-                      maxlength="40" /></label
-                  ><label
-                    >本人专业<select v-model="profile.majorId">
-                      <option :value="null">暂不设置</option>
-                      <option
-                        v-for="m in catalog?.majors"
-                        :key="m.id"
-                        :value="m.id"
-                      >
-                        {{ m.name }}
-                      </option>
-                    </select></label
-                  >
-                </div>
-                <div class="form-row">
-                  <label
-                    >当前阶段<select v-model="profile.currentStage">
-                      <option value="UNSET">暂不设置</option>
-                      <option value="ENROLLED">在读</option>
-                      <option value="GRADUATED">已毕业</option>
-                    </select></label
-                  >
-                </div>
-                <label
-                  >个人简介<textarea
-                    v-model="profile.bio"
-                    rows="3"
-                    maxlength="1000"
-                  ></textarea>
-                </label>
-                <OperationFeedback
-                  :feedback="feedback.profile"
-                  :processing="
-                    saving.profile
-                      ? '正在保存个人资料…'
-                      : loading.profile
-                        ? '正在读取个人资料…'
-                        : undefined
-                  "
-                />
-                <div class="form-actions">
-                  <button class="primary" type="submit">保存个人资料</button
-                  ><button
-                    type="button"
-                    :disabled="saving.profile || loading.profile"
-                    @click="readSection('profile', true)"
-                  >
-                    重新读取
-                  </button>
-                </div>
-              </fieldset>
-            </form>
-          </dd>
-        </div>
-        <div>
-          <dt>联系设置</dt>
-          <dd>
-            <span v-if="contact">{{
-              contact.enabled
-                ? `公开${contact.type ? ` · ${contactType[contact.type]}` : ""}`
-                : "公开已关闭"
-            }}</span>
-            <span v-else class="hint">正在读取联系设置…</span>
-            <form class="kv-form" @submit.prevent="save('contact')">
-              <fieldset v-if="contact" :disabled="saving.contact || loading.contact">
-                <label class="checkbox"
-                  ><input
-                    v-model="contact.enabled"
-                    type="checkbox"
-                  />向已认证用户开放联系入口</label
+              <span
+                v-if="pending.notifications"
+                class="shortcut-status"
+                role="status"
+                >读取中</span
+              >
+              <span
+                v-else-if="!failures.notifications && unread !== undefined"
+                class="account-tag"
+                :class="{ unread: unread > 0 }"
+              >
+                {{ unread ? unread + " 条未读" : "暂无未读" }}
+              </span>
+            </MemberShortcut>
+            <div v-if="failures.notifications" class="shortcut-error">
+              <span role="alert"
+                >通知摘要读取失败。{{ failures.notifications }}</span
+              >
+              <button
+                type="button"
+                class="text-button"
+                @click="load('notifications')"
+              >
+                重试通知
+              </button>
+            </div>
+            <template v-if="!limited">
+              <MemberShortcut
+                :to="{ path: '/me/wallet', query: { section: 'rewards' } }"
+                label="今日奖励"
+                :description="rewardDescription"
+                icon="coin"
+              >
+                <span
+                  v-if="pending.rewards"
+                  class="shortcut-status"
+                  role="status"
+                  >读取中</span
                 >
-                <div class="form-row">
-                  <label
-                    >联系方式类型<select v-model="contact.type">
-                      <option :value="null">不设置</option>
-                      <option value="WECHAT">微信</option>
-                      <option value="QQ">QQ</option>
-                      <option value="WEB">网页</option>
-                    </select></label
-                  ><label
-                    >联系信息<input v-model="contact.value" maxlength="2000"
-                  /></label>
-                </div>
-                <p class="hint">
-                  {{
-                    contact.enabled
-                      ? "开启后，已认证读者可通过联系入口读取已保存的联系方式。"
-                      : "关闭后读者无法查看联系方式。下次打开开关时，可以继续使用已保存的信息。"
-                  }}
-                </p>
-                <OperationFeedback
-                  :feedback="feedback.contact"
-                  :processing="
-                    saving.contact
-                      ? '正在保存联系设置…'
-                      : loading.contact
-                        ? '正在读取联系设置…'
-                        : undefined
-                  "
-                />
-                <div class="form-actions">
-                  <button type="submit">保存联系设置</button
-                  ><button
-                    type="button"
-                    :disabled="saving.contact || loading.contact"
-                    @click="readSection('contact', true)"
-                  >
-                    重新读取
-                  </button>
-                </div>
-              </fieldset>
-            </form>
-          </dd>
-        </div>
-        <div>
-          <dt>我的通知</dt>
-          <dd><RouterLink to="/me/notifications">查看通知</RouterLink></dd>
-        </div>
-        <div>
-          <dt>我的硬币与奖励</dt>
-          <dd>
-            <span v-if="wallet">{{ wallet.balance }} 硬币可用</span>
-            <span v-else class="hint">正在读取硬币…</span>
-            <RouterLink to="/me/wallet">查看账本</RouterLink>
-            <template v-if="wallet?.honor">
-              <small
-                >作者荣誉 · <AuthorHonor :honor="wallet.honor"
-              /></small>
+                <span
+                  v-else-if="!failures.rewards && rewardAvailable"
+                  class="account-tag warning"
+                  >可领取</span
+                >
+              </MemberShortcut>
+              <div v-if="failures.rewards" class="shortcut-error">
+                <span role="alert"
+                  >奖励状态读取失败。{{ failures.rewards }}</span
+                >
+                <button
+                  type="button"
+                  class="text-button"
+                  @click="load('rewards')"
+                >
+                  重试奖励
+                </button>
+              </div>
             </template>
-            <OperationFeedback
-              :feedback="feedback.wallet"
-              :processing="loading.wallet ? '正在读取硬币…' : undefined"
+          </div>
+        </section>
+        <section v-if="!limited">
+          <h2>常用入口</h2>
+          <div class="shortcut-group">
+            <MemberShortcut
+              to="/favorites"
+              label="我的收藏"
+              description="回到想继续读的经验"
+              icon="favorite"
             />
-          </dd>
+            <MemberShortcut
+              to="/workspace"
+              label="创作工作区"
+              description="查看和管理已写的经验"
+              icon="create"
+            />
+            <MemberShortcut
+              :to="{ path: '/workspace', query: { state: 'DRAFT' } }"
+              label="草稿"
+              description="继续之前的创作"
+              icon="draft"
+            />
+          </div>
+        </section>
+      </div>
+
+      <section
+        v-if="!limited"
+        class="shortcut-group wallet-shortcut"
+        aria-label="硬币与荣誉"
+      >
+        <MemberShortcut
+          to="/me/wallet"
+          label="硬币与荣誉"
+          :description="
+            wallet && !failures.wallet
+              ? '可用硬币 ' +
+                wallet.balance +
+                ' · 累计有效贡献 ' +
+                wallet.receivedContribution
+              : undefined
+          "
+          icon="coin"
+        >
+          <span v-if="pending.wallet" class="shortcut-status" role="status"
+            >读取中</span
+          >
+          <AuthorHonor
+            v-else-if="!failures.wallet && wallet?.honor"
+            :honor="wallet.honor"
+          />
+        </MemberShortcut>
+        <div v-if="failures.wallet" class="shortcut-error">
+          <span role="alert">钱包摘要读取失败。{{ failures.wallet }}</span>
+          <button type="button" class="text-button" @click="load('wallet')">
+            重试钱包
+          </button>
         </div>
-        <div>
-          <dt>反馈与申诉</dt>
-          <dd>
-            <RouterLink to="/me/cases">查看本人记录</RouterLink
-            ><RouterLink to="/me/appeals">限制与申诉</RouterLink>
-          </dd>
+      </section>
+
+      <section>
+        <h2>账号与帮助</h2>
+        <div class="shortcut-group">
+          <MemberShortcut
+            to="/me/certification"
+            label="校园认证"
+            description="查看校园邮箱验证状态"
+            icon="shield"
+          />
+          <MemberShortcut
+            v-if="!limited"
+            to="/me/cases"
+            label="反馈与举报进度"
+            description="查看本人提交的记录"
+            icon="cases"
+          />
+          <MemberShortcut
+            :to="limited ? '/me/certification' : '/me/appeals'"
+            label="限制与申诉"
+            :description="
+              limited ? '查看认证状态和复核入口' : '查看本人处理记录'
+            "
+            icon="lock"
+          />
         </div>
-      </dl>
-    </section></MemberGate
-  >
+      </section>
+      <p v-if="logoutError" class="error" role="alert">{{ logoutError }}</p>
+      <div class="account-exit">
+        <button
+          type="button"
+          class="text-button"
+          :disabled="loggingOut"
+          @click="logout"
+        >
+          退出当前账号
+        </button>
+      </div>
+    </div>
+  </MemberGate>
 </template>
+
+<style scoped>
+.account-dashboard {
+  width: min(100%, 1060px);
+  margin-inline: auto;
+}
+#main .account-dashboard > h1 {
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+#main .account-dashboard section > h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.account-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 112px;
+  margin-bottom: 20px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--soft);
+}
+.account-identity.limited {
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--warning-bg);
+}
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 61px;
+  height: 61px;
+  background: var(--surface);
+  border-radius: 16px;
+  color: var(--brand);
+  font-size: 24px;
+  font-weight: 700;
+}
+.identity-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#main .identity-text :is(h2, p) {
+  margin: 0;
+}
+#main .identity-text h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+.identity-text > p {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.identity-text .account-tag {
+  margin-top: 4px;
+  background: var(--surface);
+}
+.account-tag {
+  display: inline-block;
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+.account-tag.warning {
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+}
+.account-tag.unread {
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+.account-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.account-columns.limited {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shortcut-group {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.shortcut-group > * + * {
+  border-top: 1px solid var(--line-soft);
+}
+.wallet-shortcut {
+  margin-bottom: 16px;
+}
+.shortcut-status {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.shortcut-error,
+.identity-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 4px 14px;
+  color: var(--danger-ink);
+  font-size: 13px;
+}
+.identity-error {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+.account-exit {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+@media (max-width: 730px) {
+  .account-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .account-identity {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px;
+    gap: 12px;
+  }
+  .account-identity > .button {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .account-avatar {
+    width: 49px;
+    height: 49px;
+    border-radius: 13px;
+    font-size: 20px;
+  }
+}
+</style>

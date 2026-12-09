@@ -24,7 +24,7 @@ function publishChecklist(form) {
   if (!form.jobIds.length) add('draft-tags-jobIds', '选择岗位');
   if (!form.majorIds.length) add('draft-tags-majorIds', '选择文章适用专业');
   if (!form.experienceStage.trim()) add('draft-stage', '填写经历发生时的阶段');
-  if (!['FIRST_HAND', 'CURATED', 'DEMO'].includes(form.sourceType)) add('draft-source', '确认内容来源');
+  if (!['FIRST_HAND', 'CURATED'].includes(form.sourceType)) add('draft-source', '确认内容来源');
   if (form.sourceType === 'CURATED' && !form.sourceNote.trim()) add('draft-source-note', '补充整理内容的来源说明');
   return errors;
 }

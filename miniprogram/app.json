@@ -16,6 +16,7 @@
     "pages/appeals/appeals",
     "pages/settings/settings",
     "pages/notifications/notifications",
+    "pages/notification-detail/notification-detail",
     "pages/certification/certification"
   ],
   "window": {

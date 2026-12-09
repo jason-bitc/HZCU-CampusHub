@@ -671,8 +671,10 @@ try {
     const contact = await api("/me/contact-settings", reader);
     try {
       await signIn(page, fixture.readerEmail, "/me");
+      await page.getByRole("link", { name: "编辑资料" }).click();
+      await page.waitForURL(base + "/me/profile");
       await page.getByLabel("昵称").fill("第三轮验收读者");
-      const profileSave = button(page, "保存资料");
+      const profileSave = button(page, "保存个人资料");
       const contactSave = button(page, "保存联系设置");
       await profileSave.click();
       await page.getByText("个人资料已保存。", { exact: true }).waitFor();
@@ -692,10 +694,12 @@ try {
       assert.equal(await page.getByLabel("联系信息").inputValue(), "12345678");
       assert.equal((await api("/me/contact-settings", reader)).enabled, false);
       assert.deepEqual(
-        await page.locator(".profile-vertical h2").allTextContents(),
-        ["个人资料", "联系设置", "我的硬币"],
+        await page.locator(".account-profile h2:visible").allTextContents(),
+        ["个人资料", "联系设置"],
       );
       await shot(page, "after-profile-1440");
+      await page.getByRole("link", { name: "返回我的" }).click();
+      await page.getByRole("heading", { name: "第三轮验收读者" }).waitFor();
     } finally {
       for (const [path, snapshot] of [
         ["/me/profile", profile],
