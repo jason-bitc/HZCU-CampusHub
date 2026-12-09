@@ -65,6 +65,21 @@ export interface Wallet {
   receivedContribution: number;
   honor?: Honor;
 }
+export interface Rewards {
+  businessDate: string;
+  serverTime: string;
+  rewardedToday: number;
+  remainingDailyReward: number;
+  rules: {
+    loginReward: number;
+    readingReward: number;
+    readingSeconds: number;
+    dailyMaximum: number;
+  };
+  login: { eligible: boolean; claimed: boolean };
+  reading: { eligible: boolean; claimed: boolean };
+  readingSessions: { sessionId: string; articleId: number; claimableAt: string }[];
+}
 export interface AuthorSummary {
   authorId: number;
   nickname: string;

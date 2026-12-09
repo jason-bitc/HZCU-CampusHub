@@ -211,10 +211,13 @@ function permits(
 ) {
   return item.allowedActions?.includes(action) ?? fallback;
 }
-watch(() => session.status, () => {
-  void load();
-  autoCreate();
-});
+watch(
+  () => session.status,
+  () => {
+    void load();
+    autoCreate();
+  },
+);
 // 顶栏“写经验”带 ?new=1 进入时直接创建新草稿。
 function autoCreate() {
   if (route.query.new !== "1" || session.status !== "ready" || creating.value)
@@ -229,7 +232,7 @@ function autoCreate() {
     <div class="page-heading workspace-heading">
       <div>
         <h1>我的作品</h1>
-        <p>草稿与已公开的经验都在这里管理。</p>
+        <p>继续编辑已有草稿，或查看与管理已公开的经验。</p>
       </div>
       <button class="primary" :disabled="creating" @click="create">
         {{ pending ? "继续上次创建" : "写一篇经验" }}
@@ -251,7 +254,13 @@ function autoCreate() {
           :disabled="busy"
           @click="chooseFilter(state)"
         >
-          {{ state === "ALL" ? "全部" : stateName[state] }}
+          {{
+            state === "ALL"
+              ? "全部"
+              : state === "AUTHOR_OFFLINE"
+                ? "已下架"
+                : stateName[state]
+          }}
         </button>
       </div>
       <p v-if="error" class="error workspace-inline-note" role="alert">
@@ -265,126 +274,129 @@ function autoCreate() {
           >限制与申诉</RouterLink
         >。
       </p>
-      <table v-if="result?.items.length" class="workspace-table">
-        <thead>
-          <tr>
-            <th scope="col">作品</th>
-            <th scope="col">状态</th>
-            <th scope="col">最近修订</th>
-            <th scope="col">可用操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <template v-for="item in result.items" :key="item.articleId">
-            <tr>
-              <td>
-                <h2 :id="'work-title-' + item.articleId" tabindex="-1">
-                  <RouterLink
-                    v-if="permits(item, 'VIEW_DRAFT', item.state !== 'DELETED')"
-                    :to="`/editor/${item.articleId}`"
-                    >{{ item.title || "未命名草稿" }}</RouterLink
-                  >
-                  <RouterLink
-                    v-else-if="permits(item, 'VIEW_PUBLIC', false)"
-                    :to="`/articles/${item.articleId}`"
-                    >{{ item.title }}</RouterLink
-                  >
-                  <span v-else>{{ item.title }}</span>
-                </h2>
-              </td>
-              <td>
-                <p class="state-label" :data-state="item.state">
-                  {{ stateName[item.state] }}
-                </p>
-              </td>
-              <td>
-                <time :datetime="item.updatedAt">{{
-                  dateText(item.updatedAt)
-                }}</time
-                ><span class="workspace-revision"
-                  >修订 {{ item.revision }}</span
-                >
-              </td>
-              <td>
-                <div class="workspace-row-actions">
-                  <RouterLink
-                    v-if="
-                      item.allowedActions?.includes('VIEW_DRAFT') ??
-                      item.state !== 'DELETED'
-                    "
-                    :to="`/editor/${item.articleId}`"
-                    >{{
-                      item.state === "ADMIN_HIDDEN" ? "查看草稿" : "编辑草稿"
-                    }}</RouterLink
-                  ><RouterLink
-                    v-if="
-                      item.allowedActions?.includes('VIEW_PUBLIC') ??
-                      item.state === 'PUBLISHED'
-                    "
-                    :to="`/articles/${item.articleId}`"
-                    >查看公开文章</RouterLink
-                  >
-                  <button
-                    v-if="
-                      item.allowedActions?.includes('UNPUBLISH') ??
-                      item.state === 'PUBLISHED'
-                    "
-                    class="text-button workspace-danger"
-                    :disabled="busy || working[item.articleId]"
-                    @click="transition(item, 'unpublish', $event)"
-                  >
-                    下架</button
-                  ><button
-                    v-if="
-                      item.allowedActions?.includes('RESTORE') ??
-                      item.state === 'AUTHOR_OFFLINE'
-                    "
-                    class="text-button"
-                    :disabled="busy || working[item.articleId]"
-                    @click="transition(item, 'restore', $event)"
-                  >
-                    恢复上次公开版本
-                  </button>
-                  <button
-                    v-if="item.allowedActions?.includes('DELETE')"
-                    class="text-button workspace-danger"
-                    :disabled="busy || working[item.articleId]"
-                    @click="transition(item, 'delete', $event)"
-                  >
-                    删除
-                  </button>
-                </div>
-                <OperationFeedback
-                  :feedback="rowFeedback[item.articleId]"
-                  :processing="
-                    working[item.articleId] ? '正在处理文章状态…' : undefined
-                  "
-                />
-                <button
-                  v-if="
-                    rowFeedback[item.articleId] &&
-                    rowFeedback[item.articleId]?.kind !== 'success'
-                  "
-                  class="text-button"
-                  :disabled="busy"
-                  @click="load"
-                >
-                  重新读取状态
-                </button>
-                <p v-if="item.state === 'ADMIN_HIDDEN'" class="hint">
-                  管理员隐藏的文章不能自行修改、发布或恢复。
-                </p>
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
-      <section
-        v-else-if="!busy && result"
-        class="workspace-empty"
-      >
+      <ul v-if="result?.items.length" class="work-list" aria-label="作品">
+        <li
+          v-for="item in result.items"
+          :key="item.articleId"
+          class="work-item"
+        >
+          <div class="work-item-info">
+            <p class="state-label" :data-state="item.state">
+              {{ stateName[item.state] }}
+            </p>
+            <h2 :id="'work-title-' + item.articleId" tabindex="-1">
+              <RouterLink
+                v-if="permits(item, 'VIEW_DRAFT', item.state !== 'DELETED')"
+                :to="`/editor/${item.articleId}`"
+                >{{ item.title || "未命名草稿" }}</RouterLink
+              >
+              <RouterLink
+                v-else-if="permits(item, 'VIEW_PUBLIC', false)"
+                :to="`/articles/${item.articleId}`"
+                >{{ item.title }}</RouterLink
+              >
+              <span v-else>{{ item.title }}</span>
+            </h2>
+
+            <p class="work-item-meta">
+              <time :datetime="item.updatedAt">{{
+                dateText(item.updatedAt)
+              }}</time>
+              <span>修订 {{ item.revision }}</span>
+            </p>
+          </div>
+          <div class="work-item-controls">
+            <div class="workspace-row-actions">
+              <RouterLink
+                v-if="
+                  item.allowedActions?.includes('VIEW_DRAFT') ??
+                  item.state !== 'DELETED'
+                "
+                :class="{
+                  button: item.state === 'DRAFT',
+                  primary: item.state === 'DRAFT',
+                }"
+                :to="`/editor/${item.articleId}`"
+                >{{
+                  item.state === "ADMIN_HIDDEN" ? "查看草稿" : "继续编辑"
+                }}</RouterLink
+              ><RouterLink
+                v-if="
+                  item.allowedActions?.includes('VIEW_PUBLIC') ??
+                  item.state === 'PUBLISHED'
+                "
+                :to="`/articles/${item.articleId}`"
+                >查看公开文章</RouterLink
+              >
+              <button
+                v-if="
+                  item.allowedActions?.includes('UNPUBLISH') ??
+                  item.state === 'PUBLISHED'
+                "
+                class="text-button workspace-danger"
+                :disabled="busy || working[item.articleId]"
+                @click="transition(item, 'unpublish', $event)"
+              >
+                下架</button
+              ><button
+                v-if="
+                  item.allowedActions?.includes('RESTORE') ??
+                  item.state === 'AUTHOR_OFFLINE'
+                "
+                class="text-button"
+                :disabled="busy || working[item.articleId]"
+                @click="transition(item, 'restore', $event)"
+              >
+                恢复上次公开版本
+              </button>
+              <button
+                v-if="item.allowedActions?.includes('DELETE')"
+                class="text-button workspace-danger"
+                :disabled="busy || working[item.articleId]"
+                @click="transition(item, 'delete', $event)"
+              >
+                删除
+              </button>
+            </div>
+            <OperationFeedback
+              :feedback="rowFeedback[item.articleId]"
+              :processing="
+                working[item.articleId] ? '正在处理文章状态…' : undefined
+              "
+            />
+            <button
+              v-if="
+                rowFeedback[item.articleId] &&
+                rowFeedback[item.articleId]?.kind !== 'success'
+              "
+              class="text-button"
+              :disabled="busy"
+              @click="load"
+            >
+              重新读取状态
+            </button>
+            <p v-if="item.state === 'ADMIN_HIDDEN'" class="hint">
+              管理员隐藏的文章不能自行修改、发布或恢复。
+            </p>
+          </div>
+        </li>
+      </ul>
+      <section v-else-if="!busy && result" class="workspace-empty">
         <h2>还没有此状态的文章</h2>
-        <p>可以切换状态或写下第一篇经验。</p>
+        <p>
+          {{
+            filter === "ALL"
+              ? "点击「写一篇经验」创建第一份草稿。"
+              : "切换到「全部」可查看其他状态的作品。"
+          }}
+        </p>
+        <button
+          v-if="filter !== 'ALL'"
+          type="button"
+          @click="chooseFilter('ALL')"
+        >
+          查看全部作品
+        </button>
       </section>
       <div v-if="result" class="workspace-foot">
         <span aria-live="polite">当前 {{ result.total }} 条作品</span>
@@ -418,3 +430,118 @@ function autoCreate() {
     </section></MemberGate
   >
 </template>
+
+<style scoped>
+#main .workspace-card {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#main .workspace-card,
+#main .workspace-heading {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+#main .workspace-tabs {
+  padding: 0;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+}
+#main .workspace-tabs button {
+  min-height: 44px;
+  min-width: 44px;
+  margin-bottom: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+#main .workspace-tabs button[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: white;
+}
+.work-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-item,
+.workspace-empty {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.work-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 28px;
+}
+.work-item-info h2 {
+  margin: 6px 0 2px;
+  color: var(--ink);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.work-item-info h2 a {
+  color: inherit;
+}
+.work-item-info h2 a:hover {
+  color: var(--brand);
+}
+.work-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.work-item-info .state-label {
+  margin: 0;
+}
+.workspace-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 14px;
+}
+.workspace-row-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.workspace-row-actions .workspace-danger {
+  color: var(--danger-ink);
+}
+.work-item-controls > :last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  .workspace-heading > button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .work-item {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+    gap: 8px;
+  }
+  .workspace-row-actions {
+    justify-content: flex-start;
+  }
+  .workspace-row-actions .primary {
+    width: 100%;
+    justify-content: center;
+  }
+}
+</style>
