@@ -1,3 +1,4 @@
+import { browserSessionRequest } from "./browser-session-request.mjs";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -140,15 +141,7 @@ async function operation(path, reference) {
     packaged ? "执行失败" : "执行成功",
     await page.locator(".ops-task-result").innerText(),
   );
-  const job = await page.evaluate(async (jobId) => {
-    const token = JSON.parse(
-      sessionStorage.getItem("campushub.web.ops.session.v1"),
-    ).accessToken;
-    const response = await fetch(`/api/v1/ops/jobs/${jobId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    return (await response.json()).data;
-  }, id);
+  const { data: job } = await browserSessionRequest(page, "/ops/jobs/" + id, { domain: "/ops" });
   assert.equal(job.state, packaged ? "FAILED" : "SUCCEEDED");
   if (packaged) {
     assert.equal(job.errorCode, "OPS_EXECUTION_FAILED");

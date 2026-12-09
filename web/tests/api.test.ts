@@ -13,11 +13,11 @@ Object.defineProperty(globalThis, "sessionStorage", {
   configurable: true,
 });
 function login() {
-  session.token = "unit-test-token";
+  session.binding = "unit-test-token";
   session.expiresAt = new Date(Date.now() + 60000).toISOString();
   session.status = "ready";
 }
-test("interaction requests omit the body and attach Bearer only to private calls", async () => {
+test("interaction requests omit the body and attach a session binding only to private calls", async () => {
   const original = globalThis.fetch;
   const calls: RequestInit[] = [];
   login();
@@ -30,7 +30,7 @@ test("interaction requests omit the body and attach Bearer only to private calls
     await request("/articles/1");
     assert.equal(calls[0]?.body, undefined);
     assert.deepEqual(calls[0]?.headers, {
-      Authorization: "Bearer unit-test-token",
+      "X-CampusHub-Session": "unit-test-token",
     });
     assert.deepEqual(calls[1]?.headers, {});
   } finally {
@@ -77,7 +77,7 @@ test("401 clears authentication and does not retry the mutation", async () => {
       { status: 401 },
     );
     assert.equal(count, 1);
-    assert.equal(session.token, "");
+    assert.equal(session.binding, "");
     assert.equal(session.status, "guest");
   } finally {
     globalThis.fetch = original;
@@ -94,8 +94,8 @@ test("restricted sessions discard old private responses and keep the inbox avail
     const path = String(url);
     calls.push(path);
     assert.equal(
-      (init?.headers as Record<string, string>).Authorization,
-      "Bearer unit-test-token",
+      (init?.headers as Record<string, string>)["X-CampusHub-Session"],
+      "unit-test-token",
     );
     if (path === "/api/v1/me/profile") return profile;
     if (path === "/api/v1/me")
@@ -149,7 +149,7 @@ test("an empty 401 response still clears a private session", async () => {
       status: 401,
       code: "HTTP_401",
     });
-    assert.equal(session.token, "");
+    assert.equal(session.binding, "");
     assert.equal(session.status, "guest");
   } finally {
     globalThis.fetch = original;

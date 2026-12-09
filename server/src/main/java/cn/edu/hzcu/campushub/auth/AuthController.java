@@ -5,6 +5,7 @@ import static cn.edu.hzcu.campushub.auth.AuthModels.*;
 import cn.edu.hzcu.campushub.common.ApiResponse;
 import cn.edu.hzcu.campushub.common.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -21,9 +22,17 @@ public class AuthController {
     @PostMapping("/auth/register") @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<Me> register(@RequestBody JsonNode body){fields(body,"email","password","challengeId","code");return ApiResponse.success(service.register(value(body,"email"),value(body,"password"),value(body,"challengeId"),value(body,"code")));}
     @PostMapping("/auth/login")
-    public ApiResponse<Login> login(@RequestBody JsonNode body){fields(body,"email","password");return ApiResponse.success(service.login(value(body,"email"),value(body,"password")));}
+    public ApiResponse<Object> login(@RequestBody JsonNode body,HttpServletRequest request,HttpServletResponse response){
+        fields(body,"email","password");
+        var login=service.login(value(body,"email"),value(body,"password"));
+        return ApiResponse.success(BrowserSessionFilter.login(BrowserSession.USER,request,response,login.accessToken(),login.expiresAt(),login));
+    }
     @PostMapping("/auth/logout")
-    public ApiResponse<Map<String,Boolean>> logout(@RequestAttribute("campushub.identity") Identity identity){service.logout(identity);return ApiResponse.success(Map.of("loggedOut",true));}
+    public ApiResponse<Map<String,Boolean>> logout(@RequestAttribute("campushub.identity") Identity identity,HttpServletRequest request,HttpServletResponse response){
+        service.logout(identity);
+        BrowserSessionFilter.logout(BrowserSession.USER,request,response);
+        return ApiResponse.success(Map.of("loggedOut",true));
+    }
     @GetMapping("/me")
     public ApiResponse<Me> me(@RequestAttribute("campushub.identity") Identity identity){return ApiResponse.success(service.me(identity));}
     @GetMapping("/me/certification")
