@@ -13,6 +13,11 @@
 |[presentations](presentations)|需求汇报PPT、PDF、讲稿及豆包调整提示词|
 |[演示文章调研计划](meetings-research/演示文章/README.md)|首批完整求职文章选题、豆包提示词、收录格式及双端演示场景|
 
+## 测试用例
+
+- [单元与白盒测试用例 V1.1](reports/城院帮单元与白盒测试用例G04.pdf) 与 [单元用例 CSV](models/实现测试G04/单元测试用例G04.csv)
+- [集成与系统测试用例 V1.1](reports/城院帮集成与系统测试用例G04.pdf)、[用例与需求追踪](models/实现测试G04/集成系统用例与需求追踪G04.csv) 与 [结果登记](models/实现测试G04/候选版本测试结果登记G04.csv)
+
 ## 更新约定
 
 - 直接编辑本目录文件，不再把修改只留在本机`deliverables`或重新上传一个ZIP。
