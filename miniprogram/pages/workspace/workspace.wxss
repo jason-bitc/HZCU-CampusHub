@@ -1,8 +1,10 @@
 @import '../../styles/sections.wxss';
 @import '../../styles/flow.wxss';
 .member-page.workspace-page { padding-bottom: calc(var(--tab-bar-height) + 132rpx + env(safe-area-inset-bottom)); }
-.workspace-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 24rpx; }
-.workspace-filters button { padding: 6rpx 4rpx; min-width: 0; white-space: normal; }
+.workspace-filters.flow-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8rpx; margin-bottom: 20rpx; background: transparent; }
+.workspace-filters button { display: flex; align-items: center; justify-content: center; padding: 6rpx 4rpx; min-width: 0; white-space: normal; border-radius: var(--radius-sm); background: var(--color-primary-soft); }
+.workspace-filters button.selected { background: var(--color-primary); color: #fff; }
+.workspace-filters button.selected::before { display: none; }
 .workspace-page .flow-meta { display: block; margin-top: 6rpx; }
 .workspace-create-bar {
   position: fixed;
@@ -15,10 +17,10 @@
   background: var(--color-surface);
 }
 .workspace-create-bar button { width: 100% !important; }
-.workspace-article-heading { display: flex; flex-wrap: wrap; align-items: start; gap: 8rpx 12rpx; }
-.workspace-title { flex: 1 1 68%; min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.workspace-article-heading .status-tag { flex: none; }
-.workspace-actions { gap: 6rpx 16rpx; margin-top: 12rpx; }
-.workspace-actions .button-secondary { flex: none; font-size: 26rpx; }
-.workspace-secondary { margin-top: 0; }
-.workspace-secondary .button-text { padding: 0; font-size: 26rpx; }
+.workspace-article-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 6rpx; }
+.workspace-title { width: 100%; margin: 0; overflow-wrap: anywhere; }
+.workspace-actions { gap: 6rpx 12rpx; margin-top: 12rpx; }
+.workspace-actions button { flex: none; min-height: 44px; padding: 0 18rpx; font-size: 26rpx; }
+.workspace-actions .button-primary, .workspace-actions .button-secondary { flex: 0 1 auto; }
+.workspace-actions .button-primary { min-width: 216rpx; }
+.workspace-actions .workspace-more { margin-left: auto !important; min-width: 44px; padding: 0; font-size: 40rpx; }

@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | 普通用户 | `npm run dev` | `http://127.0.0.1:5173/` | 业务 8080，普通 API |
 | 社区管理 | `npm run dev:admin` | `http://127.0.0.1:5174/#/admin/login` | 业务 8080，社区管理 API |
-| 独立运维 | `npm run dev:ops` | `http://127.0.0.1:5175/#/ops/login` | 独立运维 8091 |
+| 独立运维扩展 | `npm run dev:ops` | `http://127.0.0.1:5175/#/ops/login` | 独立运维 8091 |
 
 三端在构建时选择各自路由与产物，并在对应端口单独登录。完整功能要求业务后端应用至 V18 数据库迁移。运维按 `server/OPS_API.md` 初始化，配置 `allowedOrigin` 为 `http://127.0.0.1:5175`。运维只能管理自身登记并启动的业务目标。
 
@@ -21,7 +21,7 @@ npm test
 npm run build
 ```
 
-构建输出分别在 `dist/user`、`dist/admin`、`dist/ops`。本机可用 `npm run preview`、`npm run preview:admin`、`npm run preview:ops` 查看，对应端口 4173、4174、4175。使用 4175 预览运维时，服务端 `allowedOrigin` 同步设为 `http://127.0.0.1:4175`。静态部署分别发布三份构建并配置同源代理，管理和运维访问受对应网络及后台授权控制。
+正式构建输出到 `dist-delivery/user` 与 `dist-delivery/admin`。本机可用 `npm run preview` 和 `npm run preview:admin` 查看。正式访问保留真实登录和业务页面，原型预览参数由路由清理。独立运维扩展使用 `npm run build:ops-extension` 单独生成 `dist-extension/ops`。
 
 ## 已开放的真实功能
 

@@ -7,7 +7,8 @@ const account = require('../../services/account');
 const session = require('../../services/session');
 const access = require('../../utils/member-page');
 const pending = require('../../utils/operation');
-const privateBlank = { authenticated: false, interaction: null, author: null, coinState: null, wallet: null, memberError: '', actionNotice: '', pendingCoin: null, busyAction: '', coinChoosing: false, privateLoading: false };
+const { mapComment } = require('../../utils/comment-view');
+const privateBlank = { authenticated: false, interaction: null, author: null, coinState: null, wallet: null, memberError: '', actionNotice: '', pendingCoin: null, busyAction: '', coinChoosing: false, privateLoading: false, commentPreview: null, commentPreviewError: '' };
 
 Page({
   data: {
@@ -54,10 +55,18 @@ Page({
 
   async onShow() {
     await this.refreshMember();
-    if (!this._loginBookmark || this.data.status !== 'ready') return;
+    if (this.data.status !== 'ready') return;
+    const openDiscussion = this._openDiscussion;
+    this._openDiscussion = false;
+    if (!this._loginBookmark && !openDiscussion) return;
     const bookmark = this._loginBookmark;
     this._loginBookmark = null;
     wx.nextTick(() => {
+      if (openDiscussion && this.data.authenticated) {
+        wx.pageScrollTo({ selector: '#article-discussion', duration: 0 });
+        return;
+      }
+      if (!bookmark) return;
       const reader = this.selectComponent('#article-reader');
       if (reader) reader.restorePosition(bookmark);
       else wx.pageScrollTo({ scrollTop: bookmark.scrollTop, duration: 0 });
@@ -73,6 +82,7 @@ Page({
       this.setData({ authenticated: true });
       if (this.data.status !== 'ready') return;
       const id = this.data.articleId;
+      void this.loadCommentPreview();
       const state = await Promise.allSettled([
         member.interaction(id),
         member.articleAuthor(id).catch((e) => { if (e.status === 404) return null; throw e; }),
@@ -94,12 +104,27 @@ Page({
       }
     }
   },
+  async loadCommentPreview() {
+    if (!this.data.authenticated || this.data.status !== 'ready' || this.data.demoMode) return;
+    const round = this.memberRound;
+    const request = this._previewRequest = (this._previewRequest || 0) + 1;
+    this.setData({ commentPreviewError: '' });
+    try {
+      const result = await member.comments(this.data.articleId, 1, 3);
+      if (round !== this.memberRound || request !== this._previewRequest) return;
+      this.setData({ commentPreview: { items: result.items.slice(0, 3).map(mapComment).filter((row) => row.available), total: result.total } });
+    } catch (_) {
+      if (round === this.memberRound && request === this._previewRequest) {
+        this.setData({ commentPreview: null, commentPreviewError: '暂时无法读取评论预览' });
+      }
+    }
+  },
   login() {
     if (this._loginBookmark) return;
     const scrollTop = this._scrollTop || 0;
     const reader = this.selectComponent('#article-reader');
     this._loginBookmark = reader ? reader.capturePosition(scrollTop) : { scrollTop };
-    access.login.call(this, () => { this._loginBookmark = null; });
+    access.login.call(this, () => { this._loginBookmark = null; this._openDiscussion = false; });
   },
   async toggleInteraction(e) {
     if (!this.data.authenticated) { this.login(); return; }
@@ -132,7 +157,12 @@ Page({
     if (this.data.demoMode || this.data.status !== 'ready') return;
     wx.navigateTo({ url: `/pages/feedback-form/feedback-form?type=ARTICLE&id=${this.data.articleId}` });
   },
-  comments() { if (!this.data.authenticated) { this.login(); return; } wx.navigateTo({ url: `/pages/comments/comments?id=${this.data.articleId}` }); },
+  comments() {
+    if (this.data.demoMode || this.data.status !== 'ready') return;
+    if (!this.data.authenticated) { this._openDiscussion = true; this.login(); return; }
+    wx.navigateTo({ url: `/pages/comments/comments?id=${this.data.articleId}` });
+  },
+  goToDiscussion() { wx.pageScrollTo({ selector: '#article-discussion', duration: 250 }); },
   author() { if (this.data.author) wx.navigateTo({ url: `/pages/author/author?id=${this.data.author.authorId}` }); },
   coins() {
     if (!this.data.authenticated) { this.login(); return; }
