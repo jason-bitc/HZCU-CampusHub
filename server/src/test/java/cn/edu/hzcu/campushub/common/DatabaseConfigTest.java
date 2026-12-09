@@ -17,25 +17,28 @@ class DatabaseConfigTest {
         var s = new DatabaseConfig.Settings(); s.setHost("127.0.0.1"); s.setPort(3306); s.setName("campushub_dev");
         assertThatThrownBy(s::validate).hasMessage("CAMPUSHUB_DB_USERNAME and CAMPUSHUB_DB_PASSWORD are required");
     }
-
-    @Test void deliveryDatabaseIsAcceptedOnlyByDeliveryProfile() {
+    @Test void deliveryProfileAndDatabaseCannotBeMixedWithDevelopment() {
         var settings = new DatabaseConfig.Settings();
         settings.setHost("127.0.0.1");
         settings.setPort(3306);
         settings.setUsername("test");
         settings.setPassword("sensitive-test-sentinel");
         settings.setName("campushub_delivery");
-        settings.validate();
+        assertThatCode(settings::validate).doesNotThrowAnyException();
 
-        var environment = new MockEnvironment();
-        var config = new DatabaseConfig();
-        environment.setActiveProfiles("demo");
-        assertThatThrownBy(() -> config.dataSource(settings, environment))
-                .hasMessageContaining("requires the dedicated delivery database");
+        var database = new DatabaseConfig();
+        var profiles = new MockEnvironment();
+        profiles.setActiveProfiles("demo");
+        assertThatThrownBy(() -> database.dataSource(settings, profiles))
+                .hasMessageContaining("dedicated delivery database");
 
-        settings.setName("campushub_test");
-        environment.setActiveProfiles("delivery");
-        assertThatThrownBy(() -> config.dataSource(settings, environment))
-                .hasMessageContaining("requires the dedicated delivery database");
+        profiles.setActiveProfiles("delivery", "demo");
+        assertThatThrownBy(() -> database.dataSource(settings, profiles))
+                .hasMessageContaining("excludes the demo profile");
+
+        profiles.setActiveProfiles("delivery");
+        settings.setName("campushub_dev");
+        assertThatThrownBy(() -> database.dataSource(settings, profiles))
+                .hasMessageContaining("dedicated delivery database");
     }
 }
