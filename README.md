@@ -15,7 +15,16 @@ G04，浙大城市学院软件工程课程项目。校园实习与求职经验�
 
 正式材料及其版本以docs/project中的当前文件为准。资料含计划目标与尚待验证项目，不表示应用已整体验收。
 
-2026年11月6日本任务从main的c5b57e7建立集成分支`codex/wc-admin-ops-integration`，引入399dcbb的后端模块，补齐社区治理、限制申诉和独立运维接口。原生小程序与网页沿用主分支现有工程，仅补充运维代理配置。集成分支经复核合并后main才包含这些后端更新；不按分支Ahead数判断是否已合并。
+`main` 包含 `web/` 网页与社区管理端、`miniprogram/` 微信小程序、`server/` Java 后端及 Flyway 迁移。三个工程都在同一仓库中。
+
+首次接入时克隆主分支：
+
+```powershell
+git clone --branch main https://github.com/jason-bitc/HZCU-CampusHub.git
+cd HZCU-CampusHub
+```
+
+已有本地副本时，确认当前工作已保存，再执行 `git switch main` 和 `git pull --ff-only origin main`。运行本机环境时需要 Java 21、Maven、MySQL 8、Node.js 22.18+ 和微信开发者工具。后端连接信息与小程序 AppID 按各端说明配置在本机。
 
 ## 日常文档更新
 
@@ -33,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Sync-ProjectDocs.ps1 -Commit 
 脚本限定文档相关路径，不执行全仓库暂存、强推、自动合并或应用测试。GitHub Actions检查文件完整性和配套文件存在性；文档内容、排版和实际验收事实仍由两人复核。
 # 最终交付
 
-城院帮面向浙大城市学院用户，提供原生微信小程序、普通用户网页和社区管理网页。交付入口、需求、计划及测试记录见 [G04 最终交付入口](docs/project/最终交付入口G04.md)。
+城院帮面向浙大城市学院用户，提供原生微信小程序、普通用户网页和社区管理网页。需求、计划和测试记录见 [正式项目文档](docs/project/README.md)。
 
 1. 在 `server` 执行 `mvn -Pdelivery package`，取得 `target/campushub-server-delivery.jar`。在独立的 `campushub_delivery` 库运行 `./scripts/Start-Server.ps1 -Profile delivery -Mode Release`。业务配置准备方式见 [后端说明](server/README.md)。
 2. 在 `web` 执行 `npm ci` 和 `npm run build`。分别发布 `dist-delivery/user` 与 `dist-delivery/admin`，为两个站点配置独立的 HTTPS 地址和对应的同源业务代理。普通入口仅转发用户业务 API，社区管理入口仅转发社区管理 API。
