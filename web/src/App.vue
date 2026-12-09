@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, RouterView, useRoute } from "vue-router";
-import { clearSession, restoreSession, session } from "./lib/session";
-import { get, message } from "./lib/api";
+import { removeLegacySession, session } from "./lib/session";
+import { ApiError, get, message } from "./lib/api";
+import { onBrowserSessionChange } from "./lib/browser-session";
 import type { Me } from "./types";
 import { surface } from "./surface";
 import BackToTop from "./components/BackToTop.vue";
@@ -17,20 +18,31 @@ function focusMain() {
 async function initializeMember() {
   if (consoleRoute || memberInitialized) return;
   memberInitialized = true;
-  restoreSession();
-  if (session.token) {
-    try {
-      session.me = await get<Me>("/me", true);
-      session.status = "ready";
-    } catch (error) {
-      if (session.token && session.status !== "limited") {
-        session.status = "error";
-        session.message = message(error);
-      }
+  removeLegacySession();
+  try {
+    session.me = await get<Me>("/me", true);
+    session.status = "ready";
+  } catch (error) {
+    if (session.status !== "limited" && !(error instanceof ApiError
+      && (error.status === 401 || error.code === "SESSION_CHANGED"))) {
+      session.status = "error";
+      session.message = message(error);
     }
   }
 }
 onMounted(initializeMember);
+let stopSessionListener: (() => void) | undefined;
+function reloadRestoredPage(event: PageTransitionEvent) {
+  if (event.persisted) window.location.reload();
+}
+onMounted(() => {
+  stopSessionListener = onBrowserSessionChange(surface, () => window.location.reload());
+  window.addEventListener("pageshow", reloadRestoredPage);
+});
+onBeforeUnmount(() => {
+  stopSessionListener?.();
+  window.removeEventListener("pageshow", reloadRestoredPage);
+});
 onMounted(() => {
   const header = siteHeader.value;
   if (!header) return;
@@ -131,12 +143,8 @@ onBeforeUnmount(() => headerObserver?.disconnect());
       >
     </div>
     <div v-if="session.status === 'error'" class="global-notice">
+      <RouterLink to="/account">重新登录</RouterLink>
       <button
-        class="text-button"
-        @click="clearSession('已清除本机会话，请重新登录。')"
-      >
-        清除会话并重新登录</button
-      ><button
         class="text-button"
         @click="
           get<Me>('/me', true)

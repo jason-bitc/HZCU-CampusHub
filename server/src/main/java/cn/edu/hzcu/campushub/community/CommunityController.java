@@ -6,6 +6,7 @@ import cn.edu.hzcu.campushub.authoring.*;
 import cn.edu.hzcu.campushub.coin.CoinInput;
 import cn.edu.hzcu.campushub.common.*;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.*;
 import org.springframework.http.*;
@@ -26,8 +27,18 @@ public class CommunityController {
     @GetMapping("/me/cases/{id}") public ApiResponse<Map<String,Object>> ownDetail(@RequestAttribute("campushub.identity") AuthModels.Identity me,@PathVariable String id,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r)throws IOException{empty(p,r);return ApiResponse.success(service.detail(me.me().userId(),ArticleQuery.requiredId(id),false));}
     @PostMapping(value="/me/case-images",consumes=MediaType.MULTIPART_FORM_DATA_VALUE) public ApiResponse<Map<String,Object>> upload(@RequestAttribute("campushub.identity") AuthModels.Identity me,@RequestParam String requestId,@RequestPart("file") MultipartFile file,HttpServletRequest r)throws Exception{if(!r.getParameterMap().keySet().equals(Set.of("requestId"))||r.getParameterValues("requestId").length!=1||r.getParts().size()!=2)throw ApiException.invalid();return ApiResponse.success(service.upload(me.me().userId(),WritingInput.requestId(requestId),file));}
     @GetMapping("/media/case-images/{id}") public ResponseEntity<byte[]> image(@RequestAttribute("campushub.identity") AuthModels.Identity me,@PathVariable String id,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r)throws IOException{empty(p,r);return binary(service.image(me.me().userId(),id));}
-    @PostMapping(value="/admin/auth/login",consumes="application/json") public ApiResponse<AdminAuthService.Login> login(@RequestParam MultiValueMap<String,String> p,@RequestBody String raw){params(p);var n=CoinInput.parse(raw,"login","password");return ApiResponse.success(auth.login(WritingInput.text(n,"login",64),WritingInput.text(n,"password",64)));}
-    @PostMapping("/admin/auth/logout") public ApiResponse<Map<String,Boolean>> logout(@RequestAttribute("campushub.admin") AdminAuthService.Identity me,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r)throws IOException{empty(p,r);auth.logout(me);return ApiResponse.success(Map.of("loggedOut",true));}
+    @PostMapping(value="/admin/auth/login",consumes="application/json") public ApiResponse<Object> login(@RequestParam MultiValueMap<String,String> p,@RequestBody String raw,HttpServletRequest request,HttpServletResponse response){
+        params(p);
+        var n=CoinInput.parse(raw,"login","password");
+        var login=auth.login(WritingInput.text(n,"login",64),WritingInput.text(n,"password",64));
+        return ApiResponse.success(BrowserSessionFilter.login(BrowserSession.ADMIN,request,response,login.accessToken(),login.expiresAt(),login));
+    }
+    @PostMapping("/admin/auth/logout") public ApiResponse<Map<String,Boolean>> logout(@RequestAttribute("campushub.admin") AdminAuthService.Identity me,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r,HttpServletResponse response)throws IOException{
+        empty(p,r);
+        auth.logout(me);
+        BrowserSessionFilter.logout(BrowserSession.ADMIN,r,response);
+        return ApiResponse.success(Map.of("loggedOut",true));
+    }
     @GetMapping("/admin/me") public ApiResponse<Map<String,Object>> me(@RequestAttribute("campushub.admin") AdminAuthService.Identity me,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r)throws IOException{empty(p,r);return ApiResponse.success(Map.of("adminId",me.adminId(),"actorDomain","COMMUNITY_ADMIN","capabilities",List.of("CASE_READ","CASE_HANDLE","CONTENT_MODERATE","CATEGORY_MANAGE","GOVERNANCE_READ","USER_RESTRICT","CERTIFICATION_REVOKE","APPEAL_HANDLE","CONTRIBUTION_INVALIDATE")));}
     @GetMapping("/admin/cases") public ApiResponse<CommunityModels.Page> cases(@RequestAttribute("campushub.admin") AdminAuthService.Identity me,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r)throws IOException{if(r.getInputStream().read()!=-1)throw ApiException.invalid();return ApiResponse.success(service.page(me.adminId(),true,CommunityPage.parse(p,true)));}
     @GetMapping("/admin/cases/{id}") public ApiResponse<Map<String,Object>> detail(@RequestAttribute("campushub.admin") AdminAuthService.Identity me,@PathVariable String id,@RequestParam MultiValueMap<String,String> p,HttpServletRequest r)throws IOException{empty(p,r);return ApiResponse.success(service.detail(me.adminId(),ArticleQuery.requiredId(id),true));}

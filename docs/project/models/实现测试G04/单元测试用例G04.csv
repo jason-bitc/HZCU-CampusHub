@@ -1,9 +1,15 @@
-﻿编号,需求简称,对象,数据,预期断言,已有测试类,负责人
-UT01,A02,校园邮箱规范化,合成校园邮箱、大小写和空白；不同域后缀,匹配校园域后规范化，其他域拒绝,AuthInputTest,王晨
-UT02,R02、R04,检索解析及排序参数,分类 ID、合法页码和错误参数,返回查询对象；错误参数返回校验失败,ArticleQueryTest,王晨
-UT03,C02、C04,正文与图片引用,含图片和代码的合成 Markdown，附无效引用,解析有效引用，失败项有可解释结果,MarkdownReferencesTest、MediaStoreTest,刘景浩
-UT04,I01,评论输入,正文、图片和回复对象组合,合规字段入模，非法字段返回明确拒绝,CommentInputTest,刘景浩
-UT05,G02、G03,投币请求输入,缺少字段、类型错误、合法请求键与金额,合法输入被解析，其他输入由校验拒绝,CoinInputTest,王晨
-UT06,M01,反馈和举报入参,合成反馈、举报与关联对象,仅符合契约的类型与字段进入处理,CommunityInputTest,刘景浩
-UT07,O02、O07,任务确认与状态互斥,隔离任务状态和两个会话，比较确认绑定,会话和动作一致时才可受理，持久状态可查,OpsControlTest,刘景浩
-UT08,NFR10、NFR11,诊断与关联标识,debug／release 两种设置、合成隐私值,诊断信息按模式写出且私密字段保持脱敏,RunModeTest、RequestTraceTest、SafeFileLogsTest,王晨
+﻿编号,需求简称,对象,数据,预期断言,已有测试类,负责人,工具,实测结论,实测依据,联调代码
+UT01,A02,校园邮箱规范化,合成校园邮箱、大小写和空白；不同域后缀,匹配校园域后规范化，其他域拒绝,AuthInputTest,王晨,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT02,R02、R04,检索解析及排序参数,分类 ID、合法页码和错误参数,返回查询对象；错误参数返回校验失败,ArticleQueryTest,王晨,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT03,C02、C04,正文与图片引用,含图片和代码的合成 Markdown，附无效引用,解析有效引用，失败项有可解释结果,MarkdownReferencesTest、MediaStoreTest,刘景浩,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT04,I01,评论输入,正文、图片和回复对象组合,合规字段入模，非法字段返回明确拒绝,CommentInputTest,刘景浩,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT05,G02、G03,投币请求输入,缺少字段、类型错误、合法请求键与金额,合法输入被解析，其他输入由校验拒绝,CoinInputTest,王晨,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT06,M01,反馈和举报入参,合成反馈、举报与关联对象,仅符合契约的类型与字段进入处理,CommunityInputTest,刘景浩,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT07,O02、O07,任务确认与状态互斥,隔离任务状态和两个会话，比较确认绑定,会话和动作一致时才可受理，持久状态可查,OpsControlTest,刘景浩,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT08,NFR10、NFR11,诊断与关联标识,debug／release 两种设置、合成隐私值,诊断信息按模式写出且私密字段保持脱敏,RunModeTest、RequestTraceTest、SafeFileLogsTest,王晨,Maven Surefire,对应测试类在 81 项单元执行中全部通过,G04-STR-20261202-01，§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT09,NFR09,恢复目标边界与计时,分别输入 RPO 24 小时、RTO 10 分钟的精确值和超界 1 ms，模拟墙钟偏移,等于上限时通过，超界标为超标。恢复用时采用单调计时,OpsRecoveryEvidenceTest.bothTargetsIncludeTheirExactThreshold、elapsedDurationUsesTheMonotonicMeasurementEvenIfTheWallClockChanges,刘景浩,Maven Surefire,对应断言已有通过记录,G04-STR-20261202-01，§1.1、§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT10,NFR09,缺失与未来快照时点,使用旧格式无快照时间与未来时点样本,RPO 状态为 UNAVAILABLE，RTO 可根据独立计时计算,OpsRecoveryEvidenceTest.missingAndFutureSnapshotTimesDoNotInventRpoMeasurements,刘景浩,Maven Surefire,对应断言已有通过记录,G04-STR-20261202-01，§1.1、§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT11,O05、NFR09,备份保留与离机导出校验,9 份有效备份和一份不完整清单，另准备摘要异常与重复导出目标,列表排除不完整清单并按创建时间标记最近 7 份。导出可独立校验摘要，重复目标或错误摘要被拒,OpsBackupExportTest.retentionUsesCreationTimeAndExcludesIncompleteManifests、exportIsVerifiableWithoutDatabaseAndNeverOverwritesACompletedCopy,刘景浩,Maven Surefire,对应断言已有通过记录,G04-STR-20261202-01，§1.1、§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT12,NFR10、NFR11,轮转日志与可见范围,轮转日志、未完成行、可查询状态及受限范围,只返回允许字段与完整行，错误筛选和记录范围按查询限制生效,OpsLogReaderTest.combinesRotationsWithoutReturningRawContextOrPartialLines、boundsBytesAndReportsUnavailableFiles,刘景浩,Maven Surefire,对应断言已有通过记录,G04-STR-20261202-01，§1.1、§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT13,A01、NFR11,退出与迟到私有响应,先请求私有数据再退出，另模拟认证请求返回 401,迟到响应被丢弃，401 清除会话且不自动重试写操作,web/tests/api.test.ts 内 a delayed private JSON response cannot survive logout、401 clears authentication and does not retry the mutation,刘景浩,Node 测试运行器,对应断言已有通过记录,G04-STR-20261202-01，§1.1、§2.1,10364577232a5f470dd60ece1579f7f92a530755
+UT14,A06、NFR01,独立运维旧会话响应,旧运维会话请求并延迟 401，建立新的运维会话；另发普通或社区请求,旧 401 不清除新会话，运维会话标识不用于其他入口,"web/tests/ops.test.ts 内 old ops 401 cannot clear a new session、ops uses its own session binding, bodyless logout, and rejects other domains",刘景浩,Node 测试运行器,对应断言已有通过记录,G04-STR-20261202-01，§1.1、§2.1,10364577232a5f470dd60ece1579f7f92a530755
