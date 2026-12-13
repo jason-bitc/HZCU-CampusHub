@@ -1,6 +1,6 @@
 <page-meta page-style="{{filterVisible ? 'overflow: hidden;' : ''}}" />
 <view class="discover-page">
-  <view wx:if="{{demoMode}}" class="demo-banner">演示模式 · 本地示例，未连接真实后端</view>
+  <view wx:if="{{demoMode}}" class="demo-banner">本地预览内容</view>
 
   <view class="page-content">
     <view class="discover-controls">

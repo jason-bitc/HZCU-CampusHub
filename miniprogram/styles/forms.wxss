@@ -12,10 +12,10 @@
 .success-note { display: block; margin: 20rpx 0; color: var(--color-success); font-size: 28rpx; white-space: pre-wrap; }
 .form-actions { display: flex; flex-direction: column; gap: 20rpx; margin-top: 40rpx; }
 .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16rpx; margin-top: 18rpx; }
-.inline-actions .button-secondary, .inline-actions .button-primary { flex: 1; }
+.inline-actions .button-secondary, .inline-actions .button-primary { flex: 1 1 200rpx; }
 .code-row { display: flex; gap: 16rpx; align-items: stretch; }
 .code-row .field-input { flex: 1; min-width: 0; }
-.code-row .button-secondary { flex: none; padding: 0 20rpx; font-size: 28rpx; }
+.code-row .button-secondary { flex: 0 0 auto; max-width: 48%; padding: 10rpx 20rpx; font-size: 28rpx; }
 .section-title { display: block; margin: 32rpx 0 16rpx; font-size: 34rpx; font-weight: 650; }
 .list-row { margin: 22rpx 0; padding: 26rpx; border: 1rpx solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card); overflow-wrap: anywhere; }
 .row-title { display: block; font-size: 32rpx; font-weight: 650; line-height: 1.5; text-align: left; }

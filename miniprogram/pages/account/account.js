@@ -1,4 +1,3 @@
-const config = require('../../config/env');
 const account = require('../../services/account');
 const session = require('../../services/session');
 const check = require('../../utils/validation');
@@ -6,7 +5,7 @@ const { errorText } = require('../../utils/member-page');
 const tabs = ['/pages/discover/discover', '/pages/favorites/favorites', '/pages/workspace/workspace', '/pages/me/me'];
 const returns = tabs.concat(['/pages/editor/editor', '/pages/profile/profile', '/pages/wallet/wallet', '/pages/article-detail/article-detail', '/pages/comments/comments', '/pages/author/author', '/pages/feedback-form/feedback-form', '/pages/feedback/feedback', '/pages/appeals/appeals', '/pages/settings/settings', '/pages/notifications/notifications', '/pages/certification/certification']);
 Page({
-  data: { mode: 'login', title: '登录城院帮', email: '', password: '', confirmation: '', code: '', challenge: null, wait: 0, expired: false, busy: false, sending: false, error: '', errors: {}, notice: '', demoMode: config.demoMode },
+  data: { mode: 'login', title: '登录城院帮', email: '', password: '', confirmation: '', code: '', challenge: null, wait: 0, expired: false, busy: false, sending: false, error: '', errors: {}, notice: '' },
   onLoad(options) { this.challenges = {}; try { this.returnTo = options.returnTo ? decodeURIComponent(options.returnTo) : '/pages/me/me'; } catch (_) { this.returnTo = '/pages/me/me'; } this.changeMode(options.mode || 'login'); this.offSession = session.subscribe(({ reason }) => { if (reason === 'logout') { this.challenges = {}; this.setData({ email: '', password: '', confirmation: '', code: '', challenge: null }); } }); },
   onShow() { this.tick(); clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 1000); },
   onHide() { clearInterval(this.timer); this.setData({ password: '', confirmation: '', code: '' }); },
@@ -21,7 +20,7 @@ Page({
     const email = check.email(this.data.email); if (!email) { this.setData({ errors: { email: '请输入有效的 stu.hzcu.edu.cn 校园邮箱' } }); return; }
     const mode = this.data.mode; this.setData({ sending: true, error: '', notice: '' });
     try { const result = await account.sendCode(mode, email); if (this.destroyed) return; this.challenges[`${mode}:${email}`] = result;
-      if (mode === this.data.mode && email === check.email(this.data.email)) { this.setData({ challenge: result, notice: `${result.notice || '发送请求已受理，请查看邮箱。'}\n有效期至 ${new Date(result.expiresAt).toLocaleTimeString()}。受理不代表邮件已经送达。` }); this.tick(); }
+      if (mode === this.data.mode && email === check.email(this.data.email)) { this.setData({ challenge: result, notice: `${mode === 'register' ? '请查看校园邮箱的收件箱和垃圾邮件。' : '如果该邮箱可用于重置密码，你将收到验证码。'}\n有效期至 ${new Date(result.expiresAt).toLocaleTimeString()}。` }); this.tick(); }
     } catch (error) { if (!this.destroyed) this.setData({ error: errorText(error) }); } finally { if (!this.destroyed) this.setData({ sending: false }); }
   },
   async submit() {

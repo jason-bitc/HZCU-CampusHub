@@ -14,7 +14,7 @@
 .account-form .field-label { margin: 0; }
 .account-form .field-input { min-width: 0; padding: 0; border: 0; background: transparent; }
 .account-form .code-row { min-width: 0; gap: 6rpx; }
-.account-form .code-row .button-secondary { padding: 0 8rpx; font-size: var(--font-xs); }
+.account-form .code-row .button-secondary { padding: 8rpx 12rpx; font-size: var(--font-xs); }
 .account-form .hint, .account-form .field-error { grid-column: 1 / -1; }
 .account-form .success-note, .account-form .field-error { padding-bottom: 8rpx; }
 .account-page .form-actions button { width: 100% !important; }

@@ -188,7 +188,7 @@ class ArticleMySqlIT {
                 .hasRootCauseInstanceOf(IllegalArgumentException.class);
         // Deliberately different checksum, validation only; no alteration of the database or tracked migration.
         java.nio.file.Files.writeString(directory.resolve("V1__article_reading_schema.sql"),"-- deliberately mismatched checksum\nSELECT 1;\n");
-        assertThatThrownBy(() -> application().run("--server.port=0", "--campushub.db.host=127.0.0.1",
+        assertThatThrownBy(() -> application().run("--spring.profiles.active=demo", "--server.port=0", "--campushub.db.host=127.0.0.1",
                 "--campushub.db.port="+proxy.port(),"--campushub.db.name=campushub_test",
                 "--spring.flyway.locations=filesystem:"+directory.toString().replace('\\','/')+",classpath:db/demo"))
                 .hasRootCauseInstanceOf(org.flywaydb.core.api.exception.FlywayValidateException.class);
