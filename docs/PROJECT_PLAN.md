@@ -1,5 +1,7 @@
 # 项目计划入口
 
+[系统测试阶段提交材料](project/系统测试阶段提交材料G04.md)。
+
 [实现阶段执行补记](project/reports/城院帮项目计划实现阶段执行补记G04.pdf)记录 12 月评审的实际进度、偏差和后续节点。
 
 当前采用 [G04 最终交付范围](project/最终交付入口G04.md)。[项目计划](project/reports/城院帮项目计划G04.pdf)和[可行性分析](project/reports/城院帮可行性分析报告G04.pdf)保留原阶段文档及 12 月 8 日范围修订。[当前收尾 WBS 与甘特图](project/schedule/最终交付甘特图G04.pdf)与[任务及人时台账](project/schedule/最终交付任务G04.csv)共同使用。

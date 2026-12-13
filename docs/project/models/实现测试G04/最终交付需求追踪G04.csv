@@ -1,6 +1,6 @@
 ﻿需求,名称,验收场景,系统入口,通过的MySQL场景,其他取证
 FR-A01,统一账号登录与退出,TC-A01,普通网页和小程序账号入口,Auth/registrationPasswordStorageSessionsAndLogout,
-FR-A02,校园邮箱自动认证,TC-A02,校园邮箱认证,Auth/wrongAttemptsExpiryAndPurposeCannotBeBypassed;Auth/registrationPasswordStorageSessionsAndLogout,受控邮件可验证，校园邮箱本轮实收另取证
+FR-A02,校园邮箱自动认证,TC-A02,校园邮箱认证,Auth/wrongAttemptsExpiryAndPurposeCannotBeBypassed;Auth/registrationPasswordStorageSessionsAndLogout,受控邮件可验证，校园邮箱本轮实收另取证；当前执行见 TC-FINAL03B（系统测试首版用例执行对照G04.csv）
 FR-A04,认证失效与权限变化,TC-A04,认证状态与操作权限,Governance/campusRevocationIsAuthorizedIdempotentAuditedAndRecoverable;Auth/reverificationRestoresOnlyTheOriginalAccountAndRevokesOldSessions,
 FR-A05,资料与隐私设置,TC-A05,个人资料与隐私设置,Authoring/profilesArePrivateAndVersionedWithoutModifyingIdentity,
 FR-A06,管理账号分权,TC-A06,三类登录入口,Community/userAndAdminRealmsAreIsolatedEvenForEqualNumericIdentities;OpsExecution/realDeployRestartBackupRestoreAndDamageRejectionThroughHttp,
@@ -44,10 +44,10 @@ FR-P03,规则说明与无结果提示,TC-P03,规则及无结果,Coins/sharedGuid
 NFR01,权限与私有数据,TC-NFR01,权限和隐私,Community/userAndAdminRealmsAreIsolatedEvenForEqualNumericIdentities;Article/currentPublicVersionOnlyAndNoRestrictedFields,
 NFR02,数据与账本一致性,TC-NFR02,事务与并发,Coins/walletEventReadingAndAuditFailuresRollBackAndSameKeyCanRetry;Community/sameManagementKeyAndCompetingActionsHaveOneCommittedHistory,
 NFR03,内容与文件安全,TC-NFR03,内容和文件,Comments/requestBoundsLiteralTextAndManyImagesAreRealHttpContracts;Authoring/invalidImagesInputBoundsAndNoPhantomReferences,
-NFR04,正常负载响应,TC-NFR04,30 并发正常负载,,
+NFR04,正常负载响应,TC-NFR04,30 并发正常负载,,当前执行见 TC-REG11（系统测试首版用例执行对照G04.csv）
 NFR05,压力与稳定性,TC-NFR05,压力阶梯、恢复及稳定性,,
-NFR06,双端兼容与可用性,TC-NFR06,双端目标设备,,真机、模拟器和用户走查分开登记
-NFR07,故障与编辑恢复,TC-NFR07,编辑与故障恢复,Authoring/partialUploadAndBrokenNewImageCannotReplaceReadablePublicVersion;Authoring/independentIncompleteDraftsCreationRetriesAndConcurrentSaves,
+NFR06,双端兼容与可用性,TC-NFR06,双端目标设备,,真机、模拟器和用户走查分开登记；当前执行见 TC-REG14、TC-REG15（系统测试首版用例执行对照G04.csv）
+NFR07,故障与编辑恢复,TC-NFR07,编辑与故障恢复,Authoring/partialUploadAndBrokenNewImageCannotReplaceReadablePublicVersion;Authoring/independentIncompleteDraftsCreationRetriesAndConcurrentSaves,当前执行见 TC-REG17、TC-REG18（系统测试首版用例执行对照G04.csv）
 NFR10,可维护与可追溯,TC-NFR10,运行模式和追踪号,LoggingModes/actualJarScriptsModePriorityAndEnvironmentRestoration;LoggingModes/committedAuditAndConcurrentRequestsKeepTheirOwnTrace,
 NFR11,隐私与数据保留,TC-NFR11,隐私和保留策略,LoggingModes/releaseRetainsHistoryAndExportsOnlyScannedEvidence;Community/expiryDomainsAndOriginalDataAreProtectedAndSecretsNeverEnterFiles,课程收尾后清理登记由实际操作产生
-NFR12,环境与课堂交付,TC-NFR12,课堂启动、演示和关停,,WSL2 冷启动和课程现场另取证
+NFR12,环境与课堂交付,TC-NFR12,课堂启动、演示和关停,,WSL2 冷启动和课程现场另取证；当前执行见 TC-FINAL03A（系统测试首版用例执行对照G04.csv）
