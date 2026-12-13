@@ -1,0 +1,8 @@
+﻿项目,工具,结果
+后端单元,JUnit／Maven Surefire,82 项通过，0 失败、0 错误、0 跳过
+后端集成,Maven Failsafe／MySQL 8.4.13,ArticleMySqlIT、AuthMySqlIT、AuthoringMySqlIT 共 35 项通过，0 失败、0 错误、0 跳过
+网页自动检查,Node.js node:test,29 项通过
+小程序自动检查,Node.js／assert,工程及服务 10 项、阅读交互 17 项、会员行为 47 项全部通过
+本机运行复验,WSL2 Ubuntu、Edge、Playwright,登录与跨标签会话、全文阅读、草稿保存与发布、举报与结案通过；刷新后可查结案记录
+窄屏及模拟器,浏览器四档宽度、微信开发者工具,32 组布局测量无横向溢出；发现、注册取码按钮、文章详情通过
+待实际验证,Android 手机、真实用户、校园邮箱,真机、走查反馈和校园邮件实收待复测或签认
