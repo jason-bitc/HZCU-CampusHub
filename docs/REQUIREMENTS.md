@@ -1,5 +1,7 @@
 # 需求阶段唯一主文档
 
+[最终发布需求边界](project/最终交付入口G04.md)已纳入当前 SRS。独立运维编号 FR-O01–FR-O08、NFR08、NFR09 按扩展追溯。正式要求与 [验收用例](project/models/实现测试G04/最终交付用例G04.csv)一并查阅。
+
 当前为[统一 SRS V1.5.5 PDF](project/reports/城院帮软件需求规格说明书G04.pdf)、[Word](project/reports/城院帮软件需求规格说明书G04.docx)和[Markdown](project/reports/城院帮软件需求规格说明书G04.md)。第2.1节列用户类别代码，第2.4节列代表代号和邀约联系人，第5.11–5.13节展示四类界面和走查入口。第6章（PDF 第43页起）使用 PowerDesigner LDM 分区图。[原生 CDM、LDM 和候选 PDM](project/models/PowerDesigner/README.md)可单独查阅。
 
 目录显示真实页码并提供跳转；评审第9项见第3、13章，第10项见第6、8章。[11项材料定位](project/models/统一SRS评审条目定位G04.csv)。

@@ -1,0 +1,22 @@
+﻿批次,日期,源码,环境,工具,测试类,执行,失败,错误,跳过
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.article.ArticleQueryTest,9,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.audit.LocalDiagnosticsTest,3,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.audit.RunModeTest,3,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.audit.SafeFileLogsTest,4,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.auth.AuthInputTest,11,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.author.ContactInputTest,4,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.authoring.MarkdownReferencesTest,4,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.authoring.MediaStoreTest,2,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.coin.CoinInputTest,5,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.comment.CommentInputTest,4,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.common.DatabaseConfigTest,3,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.common.ExceptionHandlerAdviceTest,1,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.common.RequestTraceTest,3,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.campushub.community.CommunityInputTest,8,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.ops.OpsBackupExportTest,4,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.ops.OpsControlTest,8,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.ops.OpsLogReaderTest,3,0,0,0
+STR-1213-UNIT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Surefire / JUnit,cn.edu.hzcu.ops.OpsRecoveryEvidenceTest,3,0,0,0
+STR-1213-IT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Failsafe / JUnit / MySQL 8.4.13,cn.edu.hzcu.campushub.article.ArticleMySqlIT,11,0,0,0
+STR-1213-IT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Failsafe / JUnit / MySQL 8.4.13,cn.edu.hzcu.campushub.auth.AuthMySqlIT,9,0,0,0
+STR-1213-IT,2026-12-13,dfcf1c69d7dc7ef60cd7692a3c85956fc3b41ba5,WSL2 Ubuntu 26.04 / Java 21,Maven Failsafe / JUnit / MySQL 8.4.13,cn.edu.hzcu.campushub.authoring.AuthoringMySqlIT,15,0,0,0

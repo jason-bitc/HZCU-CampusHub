@@ -4,6 +4,7 @@ G04，浙大城市学院软件工程课程项目。校园实习与求职经验�
 
 ## 当前团队入口
 
+- [最终交付入口](docs/project/最终交付入口G04.md) · [本地配置](docs/LOCAL_SETUP.md) · [界面原型](docs/project/prototypes/当前界面原型G04.md)
 - [正式项目文档](docs/project/README.md)：项目计划、可行性、SRS、模型、原型、会议记录、PPT与原生MPP。
 - [GitHub与SourceTree详细协作步骤](docs/GITHUB_COLLABORATION.md)。
 - [前端技术变更](docs/FRONTEND_TECH_STACK.md)：原生微信小程序；独立Vue 3、TypeScript、Vite网页；Java/Spring Boot与MySQL后端。

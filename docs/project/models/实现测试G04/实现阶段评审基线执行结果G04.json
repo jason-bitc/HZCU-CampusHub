@@ -1,0 +1,165 @@
+{
+  "codeCommit": "ea92d67d9e91648aca52d7de1d4b74323c11efc6",
+  "date": "2026-12-13",
+  "unitSurefire": {
+    "tests": 82,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 82,
+    "failed": []
+  },
+  "webTests": {
+    "passed": 29,
+    "total": 29,
+    "userAndAdminBuild": "passed"
+  },
+  "miniProgramChecks": {
+    "passed": 74,
+    "total": 74,
+    "groups": [
+      10,
+      17,
+      47
+    ]
+  },
+  "mysqlIntegration": {
+    "tests": 132,
+    "failures": 3,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 129,
+    "failed": [
+      {
+        "class": "cn.edu.hzcu.campushub.article.ArticleMySqlIT",
+        "method": "invalidConfigurationAndChangedMigrationPreventStartup(Path)",
+        "kind": "failure"
+      },
+      {
+        "class": "cn.edu.hzcu.campushub.article.ArticleMySqlIT",
+        "method": "actualConnectionFailureIs503AndRecoveryRestoresReading",
+        "kind": "failure"
+      },
+      {
+        "class": "cn.edu.hzcu.ops.OpsExecutionMySqlIT",
+        "method": "realDeployRestartBackupRestoreAndDamageRejectionThroughHttp",
+        "kind": "failure"
+      }
+    ],
+    "cleanInstanceCompleted": true
+  },
+  "initialMySqlRun": {
+    "tests": 122,
+    "passed": 120,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0
+  },
+  "initialMySqlFindings": [
+    {
+      "id": "IR-01",
+      "test": "ArticleMySqlIT.start",
+      "actual": "article count 19, expected 10"
+    },
+    {
+      "id": "IR-02",
+      "test": "OpsExecutionMySqlIT",
+      "actual": "OPS_MEDIA_REFERENCE_MISMATCH, rollback verified, extension"
+    }
+  ],
+  "freshMySqlFindings": [
+    {
+      "id": "IR-03",
+      "actual": "Delivery profile guard rejects the test schema before Flyway validation"
+    },
+    {
+      "id": "IR-04",
+      "actual": "first public read still returned HTTP 503 after connection restore"
+    },
+    {
+      "id": "IR-02",
+      "actual": "Ops extension reports OPS_MANUAL_RECOVERY_REQUIRED"
+    }
+  ],
+  "deliverySmoke": {
+    "health": "UP",
+    "jarSha256": "a8c396164a72740fd101551c398436d5b713a9a040582d477bc900a76009a04d",
+    "migrations": [
+      "1",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18"
+    ],
+    "nonSyntheticArticleCount": 0,
+    "production": {
+      "static": "HTTP 200",
+      "apiStatus": 200,
+      "browserScreenshot": "production.png"
+    },
+    "admin": {
+      "static": "HTTP 200",
+      "apiStatus": 401,
+      "browserScreenshot": "admin.png"
+    },
+    "miniProgramApi": {
+      "catalog": 200,
+      "articles": 200
+    }
+  },
+  "normalLoad": {
+    "actual": {
+      "stage": "normal",
+      "concurrency": 30,
+      "plannedSeconds": 600,
+      "durationSeconds": 600.25,
+      "requests": 77062,
+      "readP95Ms": 63.0,
+      "writeP95Ms": 94.0,
+      "errorRate": 0.0,
+      "requestsPerSecond": 128.38,
+      "operations": {
+        "read-list": 30824,
+        "read-detail": 30824,
+        "write-draft": 7707,
+        "write-comment": 7707
+      },
+      "operationP95Ms": {
+        "read-list": 78.0,
+        "read-detail": 47.0,
+        "write-draft": 63.0,
+        "write-comment": 109.0
+      },
+      "errors": {}
+    },
+    "meetsThresholds": true,
+    "readP95MaxMs": 1000,
+    "writeP95MaxMs": 2000,
+    "unexpectedErrorRateMaxExclusive": 0.01,
+    "dataset": {
+      "users": 200,
+      "articles": 2000,
+      "comments": 5000,
+      "coinEvents": 0,
+      "walletMismatches": 0,
+      "brokenPublicVersions": 0
+    },
+    "startSnapshotSha256": "4a189e5e4a88a50d000e843bf21ddf1189eb76ce579f23426b12356d8943c1fb",
+    "tool": "Run-BackendLoad.py"
+  },
+  "actualUsers": "pending",
+  "realWechatDevice": "pending",
+  "campusMailActualReceipt": "pending"
+}
