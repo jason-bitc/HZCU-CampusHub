@@ -1,1 +1,5 @@
 ﻿审查项,文件及行,版本,问题,处理人,修订提交,复核人,结论
+CR-01,server/src/main/java/cn/edu/hzcu/campushub/auth/AuthController.java#L24-L39,ea92d67,初查覆盖登录、跨标签共享会话和注销；以网页自动化与后端单测佐证,王晨,,,待成员复核
+CR-02,server/src/main/java/cn/edu/hzcu/campushub/DeliveryDataCheck.java#L12-L31,ea92d67,交付构建拒绝演示数据；核对独立库和运行结果,王晨,,,待成员复核
+CR-03,server/src/main/resources/db/migration/V18__case_linked_moderation.sql#L1-L14,ea92d67,阅读 V18 案件关联外键、修订约束和索引，旧附件字段不全,王晨,见 PR #77 后续文档提交,,附件已校正，待成员复核
+CR-04,web/vite.config.ts，miniprogram/config/local.example.js,ea92d67,运行配置样例与普通、管理入口；待进一步核对实际终端,刘景浩（拟复核）,,,待成员复核
