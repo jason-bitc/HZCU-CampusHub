@@ -34,8 +34,13 @@ button::after {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--touch-target);
-  padding: 0 32rpx;
+  padding: 12rpx 32rpx;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
   font-size: var(--font-md);
   font-weight: 600;

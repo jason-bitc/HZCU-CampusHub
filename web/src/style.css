@@ -181,8 +181,12 @@ button,
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   padding: 9px 18px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   border: 1px solid #9cafa4;
   border-radius: 7px;
   background: white;

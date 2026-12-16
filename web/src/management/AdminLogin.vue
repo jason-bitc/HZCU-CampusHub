@@ -80,7 +80,7 @@ async function submit() {
         {{ error }}
       </p>
       <p class="console-login-extra">
-        仅限已授权的社区管理账号。普通校园账号不能获得管理权限；社区身份不能执行部署或恢复。
+        请使用已授权的社区管理账号登录。
       </p>
     </form>
   </div>
