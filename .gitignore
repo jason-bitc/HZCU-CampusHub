@@ -29,6 +29,8 @@ server/src/main/resources/application-local.yaml
 /output/playwright/
 /web/dist-extension/
 /web/dist-delivery/
+/web/dist-pages/
+/_site/
 __pycache__/
 *.py[cod]
 *.log

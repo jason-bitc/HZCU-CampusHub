@@ -2407,3 +2407,12 @@ a {
     flex: 1 1 126px;
   }
 }
+.static-demo-banner {
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #0b5344;
+  background: #e4f3ec;
+  border-bottom: 1px solid #c5e0d4;
+}

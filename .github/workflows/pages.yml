@@ -1,0 +1,87 @@
+name: Deploy web to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "docs/project/models/用户手册G04/UM12-admin-case.png"
+      - "docs/project/models/用户手册G04/UM13-ops-backup.png"
+      - "docs/project/models/实现测试G04/实现评审证据20261213/首批正式内容-网页列表G04.png"
+      - "docs/project/models/实现测试G04/实现评审证据20261213/作者保存草稿.png"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Build user site (static demo) for Pages
+        working-directory: web
+        env:
+          CAMPUSHUB_PUBLIC_BASE: /HZCU-CampusHub/app/
+          CAMPUSHUB_STATIC_DEMO: "1"
+        run: npm run typecheck && npx vite build --outDir dist-pages/app
+
+      - name: Build admin site for Pages
+        working-directory: web
+        env:
+          CAMPUSHUB_PUBLIC_BASE: /HZCU-CampusHub/admin/
+          CAMPUSHUB_STATIC_DEMO: "1"
+        run: npx vite build --mode admin --outDir dist-pages/admin
+
+      - name: Assemble Pages site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/app _site/admin _site/assets
+          cp -R web/dist-pages/app/. _site/app/
+          cp -R web/dist-pages/admin/. _site/admin/
+          cp web/github-pages/index.html _site/index.html
+          cp web/public/campushub-logo.png _site/assets/campushub-logo.png
+          cp "docs/project/models/实现测试G04/实现评审证据20261213/首批正式内容-网页列表G04.png" _site/assets/screenshot-discover.png
+          cp "docs/project/models/实现测试G04/实现评审证据20261213/作者保存草稿.png" _site/assets/screenshot-editor.png
+          cp "docs/project/models/用户手册G04/UM12-admin-case.png" _site/assets/screenshot-admin.png
+          cp "docs/project/models/用户手册G04/UM13-ops-backup.png" _site/assets/screenshot-ops.png
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -10,6 +10,7 @@ import { opsSession, initializeOps, logoutOps } from "./ops-client";
 import { message } from "../lib/api";
 import ConsoleIcon from "./ConsoleIcon.vue";
 import "./management.css";
+const logoSrc = `${import.meta.env.BASE_URL}campushub-logo.png`;
 type Icon =
   | "queue"
   | "content"
@@ -184,7 +185,7 @@ watchEffect(() => {
         class="console-brand"
         :to="navigationTarget(ops ? '/ops/overview' : '/admin/cases')"
       >
-        <img src="/campushub-logo.png" alt="" width="30" height="30" />
+        <img :src="logoSrc" alt="" width="30" height="30" />
         <span class="console-brand-text">
           <strong>城院帮</strong>
           <span>{{ role.area }}</span>

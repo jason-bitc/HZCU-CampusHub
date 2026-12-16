@@ -6,6 +6,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const surface = mode === "admin" ? "admin" : mode === "ops" ? "ops" : "user";
   const port = { user: 5173, admin: 5174, ops: 5175 }[surface];
+  // Sub-path hosting (for example GitHub Pages project sites) sets this to
+  // "/<repo>/app/" or "/<repo>/admin/". Local builds keep the default "/".
+  const base = env.CAMPUSHUB_PUBLIC_BASE || "/";
+  const staticDemo = env.CAMPUSHUB_STATIC_DEMO === "1";
   const proxy = {
     "/api/v1/ops": {
       target: env.CAMPUSHUB_OPS_TARGET || "http://127.0.0.1:8091",
@@ -36,6 +40,7 @@ export default defineConfig(({ mode }) => {
     },
   };
   return {
+    base,
     cacheDir: `node_modules/.vite-${surface}`,
     resolve: {
       alias: {
@@ -45,7 +50,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [vue()],
-    define: { __CAMPUSHUB_SURFACE__: JSON.stringify(surface) },
+    define: {
+      __CAMPUSHUB_SURFACE__: JSON.stringify(surface),
+      __CAMPUSHUB_STATIC_DEMO__: JSON.stringify(staticDemo),
+    },
     build: {
       outDir: surface === "ops" ? "dist-extension/ops" : `dist-delivery/${surface}`,
     },
