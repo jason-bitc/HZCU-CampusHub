@@ -1,0 +1,6 @@
+﻿文章编号,文章ID,公开版本ID,首次发布,复执行,环境
+G04-R01,1,1,published,existing,隔离 Linux MySQL
+G04-R02,2,2,published,existing,隔离 Linux MySQL
+G04-R03,3,3,published,existing,隔离 Linux MySQL
+G04-R04,4,4,published,existing,隔离 Linux MySQL
+G04-R05,5,5,published,existing,隔离 Linux MySQL
