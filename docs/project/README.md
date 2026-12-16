@@ -1,5 +1,7 @@
 # 城院帮正式项目文档
 
+**实现阶段评审** [30 分钟 PPT、讲稿、20 项证据与现场操作](实现阶段评审现场查阅指南G04.md) · [离线证据册](reports/实现阶段评审离线证据册G04.pdf)。
+
 [系统测试阶段提交材料](系统测试阶段提交材料G04.md)。
 
 [实现阶段评审材料与 20 项证据索引](实现阶段评审材料入口G04.md)。
@@ -14,7 +16,7 @@
 |[models](models)|ER、DFD、STD、IPO、功能层次、字典、正则、追踪及可编辑draw.io/dot|
 |[schedule](schedule)|WBS、原生MPP、甘特图、工程网络、任务日期及人时预算|
 |[prototypes](prototypes)|11月23日界面证据、11月24日三端 Pixso 交互原型及全需求覆盖资料|
-|[meetings-research](meetings-research)|10月31日、11月5日、11月15日和11月22日周会，成员评价、反馈记录与网络调研来源|
+|[周会议与进度记录索引](meetings-research/周会议与进度记录索引G04.md)|第 1–10 周记录。七周会议纪要以及第 3、8、9 周回顾。|
 |[11月15日详细设计与实现衔接纪要](meetings-research/20261115详细设计与实现衔接周会议纪要G04.pdf)|第6周WBS进度、会后推送、次周安排和成员履责证据|
 |[presentations](presentations)|需求汇报PPT、PDF、讲稿及豆包调整提示词|
 |[演示文章调研计划](meetings-research/演示文章/README.md)|首批完整求职文章选题、豆包提示词、收录格式及双端演示场景|
