@@ -23,6 +23,8 @@ npm run build
 
 正式构建输出到 `dist-delivery/user` 与 `dist-delivery/admin`。本机可用 `npm run preview` 和 `npm run preview:admin` 查看。正式访问保留真实登录和业务页面，原型预览参数由路由清理。独立运维扩展使用 `npm run build:ops-extension` 单独生成 `dist-extension/ops`。
 
+GitHub Pages 静态展示（项目主页、`/app/` 示例数据演示、`/admin/` 登录入口）由 `.github/workflows/pages.yml` 自动构建发布，说明见 [GitHub Pages 静态展示部署](docs/GITHUB_PAGES.md)。
+
 ## 已开放的真实功能
 
 | 路径 | 行为 |

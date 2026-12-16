@@ -61,6 +61,20 @@ export async function adminRequest<T>(
   const bootstrap =
     method === "GET" && path === "/admin/me" && !adminSession.binding;
   if (
+    typeof __CAMPUSHUB_STATIC_DEMO__ !== "undefined" &&
+    __CAMPUSHUB_STATIC_DEMO__
+  ) {
+    if (bootstrap) {
+      clearAdmin();
+      throw new ApiError(401, "ADMIN_UNAUTHORIZED", "请登录独立社区管理账号");
+    }
+    throw new ApiError(
+      503,
+      "STATIC_DEMO",
+      "GitHub Pages 静态展示版不包含社区管理后台，请在本地启动业务后端后使用完整版。",
+    );
+  }
+  if (
     !publicLogin &&
     !bootstrap &&
     (!adminSession.binding ||

@@ -40,6 +40,21 @@ export async function request<T>(
   const timeout = setTimeout(() => controller.abort(), form ? 60000 : 20000);
   try {
     if (
+      typeof __CAMPUSHUB_STATIC_DEMO__ !== "undefined" &&
+      __CAMPUSHUB_STATIC_DEMO__
+    ) {
+      const { staticDemoLookup } = await import("../demo/static-demo");
+      const demo = staticDemoLookup(method, path);
+      if (demo !== undefined) return demo as T;
+      throw new ApiError(
+        503,
+        "STATIC_DEMO",
+        auth
+          ? "GitHub Pages 静态展示版不提供登录与账号功能，请在本地启动业务后端后使用完整版。"
+          : "GitHub Pages 静态展示版不提供该功能，请在本地启动业务后端后使用完整版。",
+      );
+    }
+    if (
       auth &&
       !bootstrap &&
       (!session.binding ||

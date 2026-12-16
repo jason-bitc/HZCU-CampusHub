@@ -1,0 +1,1 @@
+declare const __CAMPUSHUB_STATIC_DEMO__: boolean;

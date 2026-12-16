@@ -9,6 +9,10 @@ import { surface } from "./surface";
 import BackToTop from "./components/BackToTop.vue";
 const route = useRoute();
 const consoleRoute = surface !== "user";
+const staticDemo =
+  typeof __CAMPUSHUB_STATIC_DEMO__ !== "undefined" &&
+  __CAMPUSHUB_STATIC_DEMO__;
+const logoSrc = `${import.meta.env.BASE_URL}campushub-logo.png`;
 const siteHeader = ref<HTMLElement>();
 let headerObserver: ResizeObserver | undefined;
 let memberInitialized = false;
@@ -19,6 +23,10 @@ async function initializeMember() {
   if (consoleRoute || memberInitialized) return;
   memberInitialized = true;
   removeLegacySession();
+  if (staticDemo) {
+    session.status = "guest";
+    return;
+  }
   try {
     session.me = await get<Me>("/me", true);
     session.status = "ready";
@@ -60,6 +68,9 @@ onBeforeUnmount(() => headerObserver?.disconnect());
 <template>
   <RouterView v-if="consoleRoute" />
   <template v-else>
+    <div v-if="staticDemo" class="static-demo-banner" role="note">
+      GitHub Pages 静态展示版 · 当前为示例内容，登录、互动与创作需连接业务后端
+    </div>
     <a class="skip-link" href="#main" @click.prevent="focusMain"
       >跳到主要内容</a
     >
@@ -68,7 +79,7 @@ onBeforeUnmount(() => headerObserver?.disconnect());
         <RouterLink class="brand" to="/" aria-label="城院帮首页">
           <img
             class="brand-logo"
-            src="/campushub-logo.png"
+            :src="logoSrc"
             alt=""
             width="34"
             height="33"
