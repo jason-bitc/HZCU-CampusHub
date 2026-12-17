@@ -1,5 +1,7 @@
 # 城院帮正式项目文档
 
+**2026 年 12 月 17 日更新**　[访问城院帮](https://campuscareerhub.top/) · [用户手册 V1.6，第 2 页扫码](<reports/城院帮用户手册G04.pdf#page=2>) · [项目计划 V1.8.1，第 181 页公网交接](<reports/城院帮项目计划G04.pdf#page=181>) · [执行补记 V1.2，第 5 页](<reports/城院帮项目计划实现阶段执行补记G04.pdf#page=5>)
+
 **实现阶段评审** [30 分钟 PPT、讲稿、20 项证据与现场操作](实现阶段评审现场查阅指南G04.md) · [离线证据册](reports/实现阶段评审离线证据册G04.pdf)。
 
 [黑盒测试用例报告 V1.0](reports/城院帮黑盒测试用例报告G04.pdf)　[系统测试阶段提交材料](系统测试阶段提交材料G04.md)。
@@ -12,7 +14,7 @@
 
 |目录|内容与主要源文件|
 |---|---|
-|[reports](reports)|项目计划 V1.8（11月24日校订）、可行性 V1.6、统一 SRS V1.5.5、总体设计 V1.3.2、详细设计 V1.8，含Word、Markdown和PDF；需求分析过程和完整模型均在同一SRS正文|
+|[reports](reports)|项目计划 V1.8.1（12月17日校订）、可行性 V1.6、统一 SRS V1.5.5、总体设计 V1.3.2、详细设计 V1.8，含Word、Markdown和PDF；需求分析过程和完整模型均在同一SRS正文|
 |[models](models)|ER、DFD、STD、IPO、功能层次、字典、正则、追踪及可编辑draw.io/dot|
 |[schedule](schedule)|WBS、原生MPP、甘特图、工程网络、任务日期及人时预算|
 |[prototypes](prototypes)|11月23日界面证据、11月24日三端 Pixso 交互原型及全需求覆盖资料|
@@ -80,7 +82,7 @@ SRS V1.5.5 第6章从 PDF 第43页开始，展示 [PowerDesigner 分区图与原
 本次同步来源依次为项目计划 [PR #58](https://github.com/jason-bitc/HZCU-CampusHub/pull/58)、SRS [PR #57](https://github.com/jason-bitc/HZCU-CampusHub/pull/57)、总体设计 [PR #56](https://github.com/jason-bitc/HZCU-CampusHub/pull/56)和详细设计 [PR #55](https://github.com/jason-bitc/HZCU-CampusHub/pull/55)。详细设计 §6.1 图18、19为成稿时的设计输入，需求逻辑模型以 SRS V1.5.5 第6章为准。独立数据库设计结果保留为历史设计基线。
 
 - [总体设计 V1.3.2](reports/城院帮总体设计报告G04.pdf)展示 HIPO、主要业务流和运维恢复等流程。[详细设计 V1.8](reports/城院帮详细设计报告G04.pdf)第 5.13 节集中索引关键算法，第 6 章说明数据库设计。[11月22日周会纪要](meetings-research/20261122设计阶段评审周会议纪要G04.pdf)使用独立封面与目录。
-- [项目计划 V1.8（11月24日校订）](reports/城院帮项目计划G04.pdf)正文 §7.1、§7.2、§7.3 分别从 PDF 第34、37、82页开始，可查 WBS 总览、末级分解和全任务甘特图。[原生 MPP](schedule/城院帮项目计划G04.mpp)是该版图表的排期依据。[计划与可研合订](reports/项目计划与可行性分析合订G04.pdf)由当前两份独立 PDF 组成。
+- [项目计划 V1.8.1（12月17日校订）](reports/城院帮项目计划G04.pdf)正文 §7.1、§7.2、§7.3 分别从 PDF 第35、39、84页开始，可查 WBS 总览、末级分解和全任务甘特图。[原生 MPP](schedule/城院帮项目计划G04.mpp)是该版图表的排期依据。[计划与可研合订](reports/项目计划与可行性分析合订G04.pdf)由当前两份独立 PDF 组成。
 - [用户代表邀约与原型走查](meetings-research/用户代表邀约与原型走查G04.md)记录读者、作者候选状态及走查方法。[需求阶段11项审查](schedule/需求阶段11项审查G04.csv)第6、8项同步更新。实际结果填入[用户任务走查与修改确认填写表](models/用户任务走查与修改确认填写表G04.csv)。
 
 ## 系统测试计划与报告
