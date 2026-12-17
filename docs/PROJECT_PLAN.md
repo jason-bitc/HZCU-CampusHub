@@ -1,5 +1,7 @@
 # 项目计划入口
 
+**2026 年 12 月 17 日更新**　[访问城院帮](https://campuscareerhub.top/) · [用户手册 V1.6，第 2 页扫码](<project/reports/城院帮用户手册G04.pdf#page=2>) · [项目计划 V1.8.1，第 181 页公网交接](<project/reports/城院帮项目计划G04.pdf#page=181>) · [执行补记 V1.2，第 5 页](<project/reports/城院帮项目计划实现阶段执行补记G04.pdf#page=5>)
+
 [系统测试阶段提交材料](project/系统测试阶段提交材料G04.md)。
 
 [实现阶段执行补记](project/reports/城院帮项目计划实现阶段执行补记G04.pdf)记录 12 月评审的实际进度、偏差和后续节点。
