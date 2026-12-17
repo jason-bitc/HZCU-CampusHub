@@ -1,5 +1,5 @@
 ﻿缺陷号,关联用例,发生版本与环境,复现步骤,预期,实际,严重程度,负责人,修复提交,回归用例,复测人及时间,结果,证据,关闭复核
-IR-01,ArticleMySqlIT.start,ea92d67，沿用本机隔离库,读取文章夹具数量,10 篇,19 篇,中,王晨,,全新 MySQL 实例复跑,执行摘要,新实例已越过初始化断言，旧库保留,实现阶段评审基线执行结果G04.json,待组员复核
+IR-01,ArticleMySqlIT.start,ea92d67，沿用本机隔离库,读取文章夹具数量,10 篇,19 篇,中,王晨,,全新 MySQL 实例复跑,执行摘要；12 月 17 日新部署环境复测,新实例已越过初始化断言，旧库保留；12 月 17 日旧库再次复现 19 篇断言，备份并重建空库后 35 项通过,实现阶段评审基线执行结果G04.json；系统测试报告 G04 附录 E,待组员复核
 IR-02,OpsExecutionMySqlIT,ea92d67，沿用本机隔离库,执行扩展部署及媒体保护,部署成功,OPS_MEDIA_REFERENCE_MISMATCH，已验证回退,中（扩展）,王晨,,全新 MySQL 实例复跑,执行摘要,全新实例仍未通过，OPS_MANUAL_RECOVERY_REQUIRED,实现阶段评审基线执行结果G04.json,待组员复核
 IR-03,ArticleMySqlIT.invalidConfigurationAndChangedMigrationPreventStartup,ea92d67，全新实例,启动校验故意变更的迁移快照,FlywayValidateException,默认 delivery 拒绝测试库，先抛 IllegalArgumentException,中,王晨,4984933,ArticleMySqlIT.invalidConfigurationAndChangedMigrationPreventStartup,12 月 13 日，隔离 Ubuntu 执行记录,dfcf1c6 定向复测通过。显式测试配置使 Flyway 校验断言生效,实现评审证据20261213/12月13日执行汇总G04.csv,待组内复核
 IR-04,ArticleMySqlIT.actualConnectionFailureIs503AndRecoveryRestoresReading,ea92d67，全新实例,恢复测试 TCP 连接后请求阅读列表,HTTP 200,首个请求仍为 HTTP 503,中,王晨,,ArticleMySqlIT.actualConnectionFailureIs503AndRecoveryRestoresReading,12 月 13 日，隔离 Ubuntu 执行记录,dfcf1c6 定向复测通过。原环境稳定重现待核实,实现评审证据20261213/12月13日执行汇总G04.csv,待复核原环境
