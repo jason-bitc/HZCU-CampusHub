@@ -146,6 +146,10 @@ watch(
         <div class="identity-text">
           <h2>{{ name }}</h2>
           <p v-if="!limited && identity">{{ identity }}</p>
+          <AuthorHonor
+            v-if="!limited && wallet?.honor && !failures.wallet"
+            :honor="wallet.honor"
+          />
           <span class="account-tag" :class="{ warning: limited }">
             {{ limited ? "认证或账号受限" : "校园邮箱已验证" }}
           </span>
@@ -164,6 +168,31 @@ watch(
         </div>
       </section>
 
+      <nav v-if="!limited" class="my-pulse" aria-label="我的动态">
+        <RouterLink to="/me/notifications"
+          >未读通知<strong>{{
+            failures.notifications ? "查看" : (unread ?? "…")
+          }}</strong></RouterLink
+        >
+        <RouterLink to="/me/wallet"
+          >可用硬币<strong>{{
+            failures.wallet ? "查看" : (wallet?.balance ?? "…")
+          }}</strong></RouterLink
+        >
+        <RouterLink to="/me/wallet?section=rewards"
+          >今日奖励<strong>{{
+            failures.rewards
+              ? "查看"
+              : !rewards
+                ? "…"
+                : rewardAvailable
+                  ? "可领取"
+                  : rewards.login.claimed && rewards.reading.claimed
+                    ? "已领完"
+                    : "看任务"
+          }}</strong></RouterLink
+        >
+      </nav>
       <div class="account-columns" :class="{ limited }">
         <section>
           <h2>待处理</h2>
@@ -280,10 +309,6 @@ watch(
           <span v-if="pending.wallet" class="shortcut-status" role="status"
             >读取中</span
           >
-          <AuthorHonor
-            v-else-if="!failures.wallet && wallet?.honor"
-            :honor="wallet.honor"
-          />
         </MemberShortcut>
         <div v-if="failures.wallet" class="shortcut-error">
           <span role="alert">钱包摘要读取失败。{{ failures.wallet }}</span>
