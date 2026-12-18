@@ -383,6 +383,7 @@
 }
 #main .text-button {
   min-height: 32px;
+  gap: 5px;
   padding: 4px 0;
   border-color: transparent;
   background: transparent;
@@ -1094,10 +1095,21 @@
   padding: 8px 14px;
   white-space: nowrap;
 }
+#main .reading-bar button[aria-pressed="true"] {
+  border-color: #a8c6b6;
+  background: var(--soft);
+  font-weight: 600;
+}
+#main .reading-bar button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
 #main .reading-bar .reading-bar-actions {
   flex: 0 0 auto;
 }
 #main .reading-bar .reading-bar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 8px 4px;
   border-color: transparent;
   background: transparent;
@@ -2470,10 +2482,22 @@
   }
   #main .reading-bar .reading-bar-actions {
     width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   #main .reading-bar .reading-bar-actions :is(button, .button) {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  #main .reading-bar .reading-bar-actions .action-icon {
+    width: 15px;
+    height: 15px;
+  }
+  #main .reading-bar .reading-bar-link {
+    flex: 1 1 100%;
+    justify-content: center;
   }
   #main dl.kv > div {
     grid-template-columns: minmax(0, 1fr);

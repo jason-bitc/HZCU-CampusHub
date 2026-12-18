@@ -8,6 +8,7 @@ import type { AuthorSummary, Detail } from "../types";
 import MarkdownView from "../components/MarkdownView.vue";
 import ArticleCoins from "../components/ArticleCoins.vue";
 import ArticleComments from "../components/ArticleComments.vue";
+import ActionIcon from "../components/ActionIcon.vue";
 const route = useRoute();
 const router = useRouter();
 const actionBar = ref<HTMLElement>();
@@ -321,7 +322,9 @@ watch([() => session.epoch, () => session.status], () => {
         <section v-else id="article-comments" class="article-comments guest-comments">
           <h2>评论</h2>
           <p class="hint">登录并认证后可查看评论与回复。</p>
-          <button class="text-button" @click="loginAtBookmark('comments')">登录后查看评论</button>
+          <button class="text-button" @click="loginAtBookmark('comments')">
+            <ActionIcon name="lock" />登录后查看评论
+          </button>
         </section>
       </article>
       <aside class="reading-sidebar">
@@ -408,29 +411,39 @@ watch([() => session.epoch, () => session.status], () => {
             :aria-pressed="interaction?.liked || false"
             @click="toggle('like')"
           >
-            {{ acting === "like" ? "处理中…" : interaction?.liked ? "已点赞" : "点赞" }}
+            <ActionIcon name="like" />{{
+              acting === "like" ? "处理中…" : interaction?.liked ? "已点赞" : "点赞"
+            }}
           </button>
           <button
             :disabled="!!acting || confirmationRead || reloadNeeded || !interaction"
             :aria-pressed="interaction?.favorited || false"
             @click="toggle('favorite')"
           >
-            {{ acting === "favorite" ? "处理中…" : interaction?.favorited ? "已收藏" : "收藏" }}
+            <ActionIcon name="favorite" />{{
+              acting === "favorite" ? "处理中…" : interaction?.favorited ? "已收藏" : "收藏"
+            }}
           </button>
-          <button @click="scrollTo('article-coins')">投币</button>
-          <button @click="scrollTo('article-comments')">查看评论</button>
+          <button @click="scrollTo('article-coins')">
+            <ActionIcon name="coin" />投币
+          </button>
+          <button @click="scrollTo('article-comments')">
+            <ActionIcon name="comment" />评论
+          </button>
           <RouterLink
             v-if="author"
             class="reading-bar-link"
             :to="`/authors/${author.authorId}`"
-            >作者主页</RouterLink
+            ><ActionIcon name="user" />作者主页</RouterLink
           >
         </div>
       </template>
       <template v-else>
         <p>游客可读完整正文。登录并认证后，可查看作者、收藏、评论与投币。</p>
         <div class="reading-bar-actions">
-          <button class="primary" @click="loginAtPosition">登录后参与互动</button>
+          <button class="primary" @click="loginAtPosition">
+            <ActionIcon name="arrow-right" />登录后参与互动
+          </button>
         </div>
       </template>
       <div v-if="session.status === 'ready'" class="reading-bar-feedback" aria-live="polite">
