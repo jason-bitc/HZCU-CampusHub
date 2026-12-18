@@ -395,6 +395,13 @@
 #main .reading-page .toc-tools button:disabled {
   opacity: 0.5;
 }
+.reader-size {
+  min-width: 38px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  text-align: center;
+}
 .reading-percent {
   margin-right: auto;
   font-size: 13px;

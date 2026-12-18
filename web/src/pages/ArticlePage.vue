@@ -407,6 +407,9 @@ watch([() => session.epoch, () => session.status], () => {
             >
               A−
             </button>
+            <output class="reader-size" aria-label="当前字号"
+              >{{ fontSize }}px</output
+            >
             <button
               aria-label="增大字号"
               :disabled="fontSize >= 22"
@@ -414,9 +417,7 @@ watch([() => session.epoch, () => session.status], () => {
             >
               A＋
             </button>
-            <button aria-label="返回顶部" @click="scrollTo('article-title')">
-              ↑
-            </button>
+
             <span
               class="chapter-progress"
               :style="{ width: progress + '%' }"

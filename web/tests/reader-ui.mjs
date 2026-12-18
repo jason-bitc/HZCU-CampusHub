@@ -174,6 +174,11 @@ try {
         JSON.stringify({ w, last, head }),
       );
       await loc('[aria-label="增大字号"]').click();
+      assert.equal(await loc(".reader-size").innerText(), "20px");
+      assert.equal(
+        await page.locator(".toc-tools [aria-label='返回顶部']").count(),
+        0,
+      );
       assert.equal(
         await loc(".markdown").evaluate((el) => getComputedStyle(el).fontSize),
         "20px",
