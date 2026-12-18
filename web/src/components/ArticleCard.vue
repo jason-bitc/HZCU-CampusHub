@@ -67,7 +67,9 @@ function open(event: MouseEvent) {
         }}</time>
       </p>
       <div class="article-card-actions">
-        <FavoriteButton v-if="showFavorite" :article-id="article.id" />
+        <slot name="actions"
+          ><FavoriteButton v-if="showFavorite" :article-id="article.id"
+        /></slot>
         <span class="card-read" aria-hidden="true">阅读</span>
       </div>
     </div>

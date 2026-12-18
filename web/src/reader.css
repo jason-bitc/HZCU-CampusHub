@@ -1,0 +1,736 @@
+/* 读者站的账号、书架和文章。保持控制台、发现页及编辑器的样式独立。 */
+:root:has(.account-compact, .shelf-heading, .author-summary, .reading-page) {
+  --page-background: #f5f8f6;
+}
+#main
+  :is(
+    .account-compact,
+    .account-profile,
+    .account-dashboard,
+    .reading-page,
+    .favorites-layout,
+    .author-summary,
+    .shelf-feedback
+  )
+  :is(button, .button):not(
+    .toc-item,
+    .text-button,
+    .reading-bar-link,
+    .comment-action
+  ) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+#main
+  :is(
+    .account-compact,
+    .account-profile,
+    .account-dashboard,
+    .reading-page,
+    .favorites-layout,
+    .author-summary
+  )
+  :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #197965;
+  outline-offset: 3px;
+}
+#main .account-layout.account-compact {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: stretch;
+  width: min(944px, 100%);
+  margin: clamp(16px, 6vh, 80px) auto;
+  border-radius: 24px;
+  border: 1px solid #d7e5de;
+  box-shadow: 0 18px 60px #133c2e0e;
+  overflow: hidden;
+  background: white;
+}
+#main .account-compact .account-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  margin: 0;
+  background: linear-gradient(145deg, #edf8ef, #d8eee5);
+  padding: 44px 36px 0;
+  border: 0;
+  border-radius: 0;
+}
+#main .account-compact .account-intro h1 {
+  font-size: 32px;
+  font-weight: 720;
+  letter-spacing: 0.01em;
+  margin-bottom: 12px;
+}
+#main .account-compact .account-intro p {
+  font-size: 16px;
+  color: #395e54;
+  line-height: 1.85;
+  margin-bottom: 36px;
+}
+.campus-art {
+  display: block;
+  order: 3;
+  width: calc(100% + 72px);
+  margin: auto -36px 0;
+}
+#main .account-compact .account-panel {
+  padding: 36px clamp(24px, 3.2vw, 48px);
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  align-self: center;
+}
+#main .access-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #f0f4f1;
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 24px;
+}
+#main .access-tabs button {
+  color: var(--ink-2);
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  border-radius: 9px;
+  padding: 6px;
+}
+#main .access-tabs button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 2px 6px #183d311a;
+  font-weight: 650;
+}
+#main .account-panel fieldset {
+  min-width: 0;
+}
+#main .account-panel .account-field input {
+  height: 48px;
+  border-radius: 10px;
+  padding-inline: 12px;
+}
+#main .account-panel fieldset .primary.full {
+  width: 100%;
+  height: 48px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+#main .account-compact .account-input-actions button {
+  font-size: 14px;
+  padding-inline: 12px;
+}
+#main .account-panel :is(.success, .error) {
+  line-height: 1.65;
+  padding: 12px 14px;
+  min-height: 0;
+  height: auto;
+}
+#main .account-panel .hint {
+  margin: 7px 0;
+  font-size: 13px;
+}
+#main .steps {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--ink-2);
+  margin: 0 0 20px;
+}
+.steps span + span {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.steps [aria-current],
+.valid-hint {
+  color: var(--brand);
+  font-weight: 650;
+}
+#main .account-panel .account-return {
+  display: block;
+  text-align: center;
+  padding: 12px 0 0;
+}
+#main .shelf-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px auto 24px;
+  flex-wrap: wrap;
+}
+#main .shelf-heading h1 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.shelf-heading svg {
+  width: 28px;
+  height: 28px;
+  color: var(--brand);
+  fill: #daf0e6;
+}
+.shelf-heading small {
+  color: var(--brand);
+  font-size: 15px;
+}
+#main .favorites-layout {
+  gap: 24px;
+}
+#main .favorites-list {
+  gap: 16px;
+}
+#main .favorites-list .article-card {
+  border-radius: 16px;
+  border: 1px solid #dce7e1;
+  padding: 22px;
+  background: white;
+  box-shadow: 0 4px 16px #193e2f05;
+}
+#main .favorites-list .article-card h2 {
+  font-weight: 650;
+  font-size: 20px;
+}
+#main .favorites-list .article-card-actions svg {
+  fill: var(--brand);
+  width: 18px;
+  height: 18px;
+}
+#main .favorites-aside {
+  background: white;
+  border-radius: 16px;
+  padding: 18px;
+  border: 1px solid #dce7e1;
+  align-self: start;
+}
+#main .shelf-feedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: calc(var(--member-header-height, 65px) + 8px);
+  z-index: 5;
+  background: #e1f3ea;
+  color: #155642;
+  padding: 8px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+#main
+  :is(
+    .account-dashboard .account-identity:not(.limited),
+    .identity-preview,
+    .author-summary
+  ) {
+  background: linear-gradient(115deg, #e3f3ec, #f3f9ed);
+  border: 1px solid #d2e6dc;
+  border-radius: 20px;
+  padding: 28px;
+  margin: 12px 0 20px;
+  overflow-wrap: anywhere;
+}
+#main .identity-preview {
+  display: flex;
+  gap: 16px;
+}
+.identity-preview p {
+  white-space: pre-wrap;
+  max-height: 10em;
+  overflow: auto;
+}
+.identity-preview small {
+  color: var(--brand);
+}
+#main :is(.reader-avatar, .account-avatar) {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, #298d76, #085548);
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  font-size: 25px;
+  font-weight: 650;
+  flex: none;
+  box-shadow: 0 4px 14px #16564222;
+}
+#main .author-summary .reader-avatar {
+  margin-bottom: 12px;
+}
+#main .author-summary h1,
+#main .identity-preview h2 {
+  font-weight: 700;
+  margin: 4px 0;
+}
+#main .author-summary p {
+  max-width: 64ch;
+  white-space: pre-wrap;
+}
+
+.my-pulse {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+#main .my-pulse a {
+  background: white;
+  padding: 16px 20px;
+  border: 1px solid #dbe7e1;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.my-pulse strong {
+  font-size: 20px;
+  color: var(--brand);
+}
+#main .account-dashboard .shortcut-group,
+#main .account-profile .profile-card {
+  border-color: #dbe7e1;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 4px 14px #193e2f04;
+}
+#main .account-dashboard .member-shortcut {
+  padding-block: 16px;
+}
+#main .account-dashboard .member-shortcut:hover {
+  background: #edf7f1;
+}
+#main .reading-article {
+  padding: 32px clamp(20px, 3vw, 44px) 124px;
+  border: 1px solid #e1eae5;
+  border-radius: 18px;
+  background: #fff;
+  min-width: 0;
+}
+#main .article-heading h1 {
+  font-size: clamp(25px, 2.4vw, 34px);
+  font-weight: 720;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+  scroll-margin-top: calc(var(--member-header-height, 65px) + 16px);
+}
+#main .article-heading .summary {
+  border-left: 3px solid #459681;
+  background: #f2f8f5;
+  padding: 14px 18px;
+  border-radius: 0 10px 10px 0;
+  line-height: 1.85;
+  color: #375d50;
+  font-size: 16px;
+}
+#main .reading-page .markdown {
+  font-size: var(--reader-font);
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+  color: #25352e;
+}
+#main .reading-page .markdown :is(p, li) {
+  font-size: inherit;
+  line-height: inherit;
+}
+#main .reading-page .markdown p {
+  margin: 0 0 1.18em;
+}
+#main .reading-page .markdown :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.5;
+  scroll-margin-top: calc(var(--member-header-height, 65px) + 76px);
+  font-weight: 680;
+}
+#main .reading-page .markdown h2 {
+  font-size: 1.32em;
+  margin: 1.9em 0 0.75em;
+}
+#main .reading-page .markdown h3 {
+  font-size: 1.12em;
+}
+#main .reading-page .toc-tools {
+  pointer-events: auto;
+  position: sticky;
+  top: var(--member-header-height, 65px);
+  z-index: 9;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  background: white;
+  padding: 4px 0;
+  margin: 8px auto 20px;
+  border-bottom: 2px solid #edf3ef;
+}
+#main .reading-page .toc-tools > button {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: #f3f7f5;
+  color: var(--brand);
+  font-weight: 650;
+}
+#main .reading-page .toc-tools > button.toc-trigger {
+  display: none;
+  width: auto;
+  padding: 0 10px;
+}
+#main .reading-page .toc-tools button:disabled {
+  opacity: 0.5;
+}
+.reading-percent {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.chapter-progress {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  background: #18745f;
+}
+#main .reading-page .toc-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: min(100%, 380px);
+  max-height: calc(100dvh - var(--member-header-height, 65px) - 166px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #10332522;
+}
+#main .reading-page .toc-panel .toc-item {
+  min-height: 44px;
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+#main .reading-page .toc-panel [aria-current] {
+  background: var(--soft);
+  color: var(--brand);
+  font-weight: 650;
+}
+#main .reading-page .toc-card {
+  background: #fff;
+  border: 1px solid #dce7e1;
+  border-radius: 16px;
+}
+#main .reading-page .reading-bar {
+  border-radius: 18px;
+  box-shadow: 0 6px 30px #183a3020;
+  border-color: #d5e4dc;
+  max-width: calc(100% - 24px);
+}
+#main .reading-page .reading-bar-actions {
+  display: flex;
+  flex: 1;
+  justify-content: space-evenly;
+}
+#main .reading-page .reading-bar-actions button:not(.primary) {
+  border-color: transparent;
+  background: transparent;
+}
+#main .reading-page .reading-bar-actions button[aria-pressed="true"] {
+  background: #dff2e9;
+  color: #08614b;
+}
+#main .reading-page .reading-bar-actions svg {
+  width: 19px;
+  height: 19px;
+}
+@media (max-width: 900px) {
+  #main .account-layout.account-compact {
+    display: block;
+    width: min(100%, 520px);
+    margin: 6px auto 28px;
+  }
+  #main .account-compact .account-intro {
+    padding: 24px;
+  }
+  #main .account-compact .account-intro h1 {
+    font-size: 26px;
+  }
+  #main .account-compact .account-intro p {
+    margin: 0;
+    font-size: 14px;
+  }
+  .campus-art {
+    display: none;
+  }
+  #main .account-compact .account-panel {
+    padding: 22px;
+  }
+  #main .my-pulse a {
+    flex-direction: column;
+    padding: 12px 4px;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .my-pulse {
+    gap: 8px;
+  }
+  .my-pulse strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 760px) {
+  #main .reading-page .toc-tools > button.toc-trigger {
+    display: inline-flex;
+  }
+  #main .reading-page .toc-tools {
+    gap: 5px;
+  }
+  #main .reading-article {
+    padding: 20px 16px calc(var(--reading-actions-height, 80px) + 44px);
+    border: 0;
+    border-radius: 0;
+  }
+  #main .reading-layout {
+    margin-inline: -16px;
+  }
+  #main .reading-page .reading-bar {
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    padding: 5px;
+    max-width: calc(100% - 16px);
+    gap: 0;
+  }
+  #main .reading-bar > p {
+    display: none;
+  }
+  #main .reading-page .reading-bar-actions {
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  #main
+    .reading-page
+    .reading-bar-actions
+    :is(button:not(.primary), .reading-bar-link) {
+    display: inline-flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    line-height: 1.15;
+    padding: 5px 0;
+    min-height: 48px;
+    text-align: center;
+  }
+  #main .reading-page .reading-bar-actions .primary {
+    width: 100%;
+    border-radius: 12px;
+  }
+  #main .reading-page .reading-side-links {
+    padding-bottom: 88px;
+  }
+  #main .favorites-list .article-card {
+    padding: 16px;
+  }
+  #main .favorites-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  #main
+    :is(
+      .account-dashboard .account-identity:not(.limited),
+      .identity-preview,
+      .author-summary
+    ) {
+    padding: 16px;
+    gap: 12px;
+  }
+  #main :is(.account-avatar, .reader-avatar) {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    font-size: 20px;
+  }
+}
+#main .reading-page .reading-bar-feedback:empty {
+  display: none;
+}
+#main .reading-page .reading-bar-feedback:not(:empty) {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  max-height: 126px;
+  box-shadow: 0 4px 16px #132c2412;
+  border-radius: 12px;
+}
+#main .reading-page .reading-bar-actions .reading-bar-link {
+  white-space: nowrap;
+}
+#main .reading-page .toc-panel .toc-item {
+  border: none;
+  border-radius: 7px;
+  padding-block: 8px;
+}
+#main .reading-page .toc-panel .toc-item:hover {
+  background: #f1f7f4;
+}
+#main .reading-page .toc-panel .toc-item + .toc-item {
+  margin-top: 4px;
+}
+#main .reading-page .article-heading .meta {
+  gap: 4px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+}
+#main .reading-page .article-heading .meta span {
+  display: inline-block;
+}
+#main .reading-page .reading-sidebar {
+  min-width: 0;
+}
+#main .reading-page .reading-bar .reading-bar-actions:has(.primary) {
+  flex: 0 1 auto;
+}
+#main .favorites-list .article-card .meta {
+  justify-content: flex-start;
+}
+#main .shelf-heading + .shelf-feedback {
+  width: fit-content;
+}
+#main .shelf-feedback {
+  box-shadow: 0 4px 18px #174c3918;
+}
+#main .shelf-heading .text-button {
+  min-height: 44px;
+}
+#main .loading-lines {
+  height: 110px;
+  display: block;
+  margin: 22px auto;
+  background:
+    linear-gradient(#e6efeb 0 0) 0 0/67% 18px,
+    linear-gradient(#eef4f1 0 0) 0 40px/100% 13px,
+    linear-gradient(#eef4f1 0 0) 0 72px/80% 13px;
+  background-repeat: no-repeat;
+}
+@media (max-width: 760px) {
+  #main .reading-page .reading-bar .reading-bar-actions {
+    width: 100%;
+    flex: 1 1 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  #main
+    .reading-page
+    .reading-bar
+    .reading-bar-actions
+    :is(button, .reading-bar-link) {
+    min-width: 0;
+    white-space: nowrap;
+    gap: 3px;
+    align-items: center;
+    justify-content: center;
+  }
+  #main .reading-page .reading-bar .reading-bar-actions svg {
+    width: 18px;
+    height: 18px;
+  }
+  #main .favorites-layout .favorites-aside {
+    gap: 8px;
+  }
+  #main .favorites-layout .favorites-aside .button {
+    width: 100%;
+    min-height: 44px;
+  }
+  #main .shelf-heading {
+    align-items: center;
+    flex-direction: row;
+    gap: 4px;
+    margin: 2px 0 14px;
+    text-align: left;
+  }
+  #main .shelf-heading p {
+    display: none;
+  }
+  #main .shelf-heading h1 {
+    font-size: 23px;
+    gap: 8px;
+    margin: 0;
+  }
+  #main .shelf-heading svg {
+    width: 22px;
+    height: 22px;
+  }
+  #main .account-compact .account-intro {
+    position: relative;
+    overflow: hidden;
+  }
+  #main .account-compact .account-intro p {
+    max-width: 70%;
+  }
+  #main .account-compact .campus-art {
+    display: block;
+    position: absolute;
+    bottom: 0;
+    right: -20px;
+    width: 136px;
+    margin: 0;
+  }
+  #main .account-compact .account-intro h1 {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #main
+    :is(
+      .account-compact,
+      .favorites-layout,
+      .account-dashboard,
+      .account-profile,
+      .reading-page,
+      .author-summary
+    )
+    :is(button, a, .article-card) {
+    transition:
+      background-color 0.16s,
+      border-color 0.16s,
+      box-shadow 0.16s,
+      transform 0.16s;
+  }
+  @media (hover: hover) {
+    #main
+      :is(
+        .my-pulse a,
+        .favorites-list .article-card,
+        .account-panel .primary
+      ):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px #174c3920;
+    }
+    #main .reading-page .toc-tools > button:enabled:hover {
+      background: #dcefe6;
+    }
+  }
+  #main
+    :is(.account-compact, .account-dashboard, .favorites-layout, .reading-page)
+    button:enabled:active {
+    transform: scale(0.97);
+  }
+}

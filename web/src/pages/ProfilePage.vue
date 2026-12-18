@@ -25,7 +25,7 @@ const loading = ref<Partial<Record<Section, boolean>>>({});
 const saving = ref<Partial<Record<Section, boolean>>>({});
 const conflicts = ref<Partial<Record<Section, boolean>>>({});
 const feedback = ref<Partial<Record<Section, Feedback>>>({});
-const snapshots: Partial<Record<Section, string>> = {};
+const snapshots = ref<Partial<Record<Section, string>>>({});
 const retiredMajor = computed(
   () =>
     profile.value?.majorId != null &&
@@ -34,7 +34,7 @@ const retiredMajor = computed(
 );
 const dirty = (kind: Section) => {
   const row = kind === "profile" ? profile.value : contact.value;
-  return !!row && JSON.stringify(row) !== snapshots[kind];
+  return !!row && JSON.stringify(row) !== snapshots.value[kind];
 };
 const hasEdits = computed(() => dirty("profile") || dirty("contact"));
 const isSaving = computed(() => saving.value.profile || saving.value.contact);
@@ -70,10 +70,10 @@ async function read(kind: Section, explicit = false) {
   try {
     if (kind === "profile") {
       profile.value = await get<Profile>(paths.profile, true);
-      snapshots.profile = JSON.stringify(profile.value);
+      snapshots.value.profile = JSON.stringify(profile.value);
     } else {
       contact.value = await get<Contact>(paths.contact, true);
-      snapshots.contact = JSON.stringify(contact.value);
+      snapshots.value.contact = JSON.stringify(contact.value);
     }
     delete conflicts.value[kind];
     if (explicit)
@@ -153,7 +153,7 @@ async function save(kind: Section) {
         expectedRevision: revision,
       });
       profile.value = { ...data, revision: receipt.revision };
-      snapshots.profile = JSON.stringify(profile.value);
+      snapshots.value.profile = JSON.stringify(profile.value);
     } else if (kind === "contact" && contact.value) {
       const data = validateContact(contact.value);
       saving.value.contact = true;
@@ -161,7 +161,7 @@ async function save(kind: Section) {
         ...data,
         expectedRevision: contact.value.revision,
       });
-      snapshots.contact = JSON.stringify(contact.value);
+      snapshots.value.contact = JSON.stringify(contact.value);
     } else return;
     feedback.value[kind] = { kind: "success", text: labels[kind] + "已保存。" };
   } catch (error) {
@@ -225,6 +225,31 @@ onBeforeRouteLeave(() => {
       <ConfirmDialog ref="confirmation" />
       <RouterLink class="profile-back" to="/me">‹ 返回我的</RouterLink>
       <h1>我的资料</h1>
+      <section v-if="profile" class="identity-preview">
+        <span class="reader-avatar" aria-hidden="true">{{
+          [...profile.nickname.trim()][0] || "我"
+        }}</span>
+        <div>
+          <small>作者资料预览 {{ hasEdits ? "· 有未保存的修改" : "" }}</small>
+          <h2>{{ profile.nickname.trim() || "填写昵称" }}</h2>
+          <span
+            >{{ majors?.find((m) => m.id === profile?.majorId)?.name || "" }}
+            {{
+              profile.currentStage === "ENROLLED"
+                ? "在读"
+                : profile.currentStage === "GRADUATED"
+                  ? "已毕业"
+                  : ""
+            }}</span
+          >
+          <p v-if="profile.bio">{{ profile.bio }}</p>
+          <small v-if="contact">{{
+            contact.enabled
+              ? "联系方式仅向已认证读者开放"
+              : "联系方式仅自己可见"
+          }}</small>
+        </div>
+      </section>
 
       <section class="panel profile-card" aria-labelledby="profile-details">
         <h2 id="profile-details">个人资料</h2>
@@ -286,7 +311,10 @@ onBeforeRouteLeave(() => {
                 v-model="profile.bio"
                 rows="4"
                 maxlength="2000"
-              ></textarea>
+              ></textarea
+              ><small :class="{ 'field-error': [...profile.bio].length > 1000 }"
+                >{{ [...profile.bio].length }} / 1000</small
+              >
             </label>
           </fieldset>
           <OperationFeedback

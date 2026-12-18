@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { rememberCard, restoreCard } from "../lib/reading";
+import ActionIcon from "../components/ActionIcon.vue";
+import {
+  nextTick,
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { get, message, send } from "../lib/api";
 import { session } from "../lib/session";
@@ -51,19 +60,46 @@ async function load() {
       return;
     }
     result.value = value;
+    await nextTick();
+    if (current === generation) restoreCard(route.fullPath);
   } catch (e) {
     if (current === generation) error.value = message(e);
   } finally {
     if (current === generation) busy.value = false;
   }
 }
-async function remove(id: number) {
+const removed = ref<number>();
+async function undo() {
+  const id = removed.value;
+  if (!id || changing.value || busy.value) return;
+  const epoch = session.epoch;
+  changing.value = id;
+  try {
+    const receipt = await send<{ favorited: boolean }>(
+      "/articles/" + id + "/favorite",
+      "PUT",
+    );
+    if (epoch !== session.epoch) return;
+    if (!receipt.favorited) throw new Error("收藏未恢复，请重试。");
+    removed.value = undefined;
+    notice.value = "已重新收藏，可在第一页查看。";
+    await load();
+  } catch (e) {
+    if (epoch === session.epoch) notice.value = message(e);
+  } finally {
+    changing.value = undefined;
+  }
+}
+async function remove(id: number, canUndo = false) {
   if (busy.value || changing.value) return;
   changing.value = id;
   delete rowFeedback.value[id];
   notice.value = "";
   try {
+    const epoch = session.epoch;
     await send(`/articles/${id}/favorite`, "DELETE");
+    if (epoch !== session.epoch) return;
+    removed.value = canUndo ? id : undefined;
     notice.value = "已取消收藏。";
     if (result.value?.items.some((item) => item.articleId === id)) {
       result.value.items = result.value.items.filter(
@@ -99,6 +135,7 @@ async function removeUnavailable() {
   changing.value = ids[0];
   error.value = "";
   try {
+    removed.value = undefined;
     for (const id of ids) await send(`/articles/${id}/favorite`, "DELETE");
     notice.value = `已移除 ${ids.length} 条不可读收藏。`;
     await load();
@@ -113,7 +150,19 @@ function visibility() {
     void load();
 }
 watch(() => [route.query.page, route.query.size], load);
-watch(() => session.status, load);
+watch(
+  () => [session.epoch, session.status],
+  () => {
+    generation++;
+    result.value = undefined;
+    removed.value = undefined;
+    notice.value = "";
+    rowFeedback.value = {};
+    error.value = "";
+    busy.value = false;
+    void load();
+  },
+);
 onMounted(() => {
   void load();
   document.addEventListener("visibilitychange", visibility);
@@ -125,26 +174,46 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <MemberGate title="登录后查看收藏"
-    ><div class="page-heading">
+    ><div class="page-heading shelf-heading">
       <div>
-        <h1>我的收藏</h1>
+        <h1>
+          <ActionIcon name="favorite" />我的收藏
+          <small v-if="result">{{ result.total }} 篇</small>
+        </h1>
         <p>收藏有帮助的经验，留给下一次阅读。</p>
       </div>
-      <button
-        class="text-button"
-        :disabled="busy || !!changing"
-        @click="load"
-      >
+      <button class="text-button" :disabled="busy || !!changing" @click="load">
         刷新收藏
       </button>
     </div>
-    <p v-if="notice" class="success" role="status">{{ notice }}</p>
+    <div v-if="notice" class="shelf-feedback" role="status">
+      {{ notice }}
+      <button v-if="removed" :disabled="!!changing || busy" @click="undo">
+        撤销
+      </button>
+      <button
+        class="text-button"
+        :disabled="!!changing"
+        @click="
+          notice = '';
+          removed = undefined;
+        "
+      >
+        关闭
+      </button>
+    </div>
     <section v-if="error" class="panel" role="alert">
       <h2>收藏暂时读取或操作失败</h2>
       <p>{{ error }} <span v-if="result">当前显示的是上次读取结果。</span></p>
       <button :disabled="busy || !!changing" @click="load">重试当前页</button>
     </section>
-    <p v-if="busy" role="status">正在读取第 {{ currentPage() }} 页收藏…</p>
+    <p v-if="busy" role="status">
+      正在读取第 {{ currentPage() }} 页收藏…<span
+        v-if="!result"
+        aria-hidden="true"
+        class="loading-lines"
+      ></span>
+    </p>
     <div v-if="result" class="favorites-layout">
       <section class="favorites-panel favorites-stream" aria-label="收藏列表">
         <div v-if="result.items.length" class="favorites-list">
@@ -156,13 +225,26 @@ onBeforeUnmount(() => {
             <ArticleCard
               v-if="item.available"
               :article="item.article"
-              show-favorite
-            />
+              :back-to="route.fullPath"
+              @open="rememberCard(route.fullPath, item.articleId)"
+              ><template #actions
+                ><button
+                  :disabled="busy || !!changing"
+                  @click="remove(item.articleId, true)"
+                >
+                  <ActionIcon name="favorite" />{{
+                    changing === item.articleId ? "处理中…" : "取消收藏"
+                  }}
+                </button>
+              </template></ArticleCard
+            >
             <article v-else class="panel article-card favorite-unavailable">
               <div class="article-card-heading">
                 <h2 class="favorite-unavailable-title">此收藏暂不可用</h2>
               </div>
-              <p class="summary">内容不可读时仅保留收藏位置，不展示历史标题、摘要或正文。</p>
+              <p class="summary">
+                内容不可读时仅保留收藏位置，不展示历史标题、摘要或正文。
+              </p>
               <div class="article-card-footer">
                 <p class="meta"><span>内容不可用</span></p>
                 <div class="article-card-actions">
@@ -171,9 +253,7 @@ onBeforeUnmount(() => {
                     :disabled="busy || !!changing"
                     @click="remove(item.articleId)"
                   >
-                    {{
-                      changing === item.articleId ? "正在移除…" : "移除收藏"
-                    }}
+                    {{ changing === item.articleId ? "正在移除…" : "移除收藏" }}
                   </button>
                 </div>
               </div>
@@ -231,6 +311,9 @@ onBeforeUnmount(() => {
         </div>
       </section>
       <aside class="favorites-aside">
+        <RouterLink class="button primary" to="/"
+          >去发现更多经验 <ActionIcon name="arrow-right"
+        /></RouterLink>
         <p v-if="unavailableCount" class="notice" role="status">
           {{ unavailableCount }} 条收藏当前不可读，可从列表移除。
         </p>
@@ -242,7 +325,7 @@ onBeforeUnmount(() => {
           移除失效项
         </button>
         <p class="hint collection-footnote">
-          文章不可用时仅保留收藏位置，不展示历史标题、摘要或正文；恢复公开后读取当前公开版本。
+          只有你能看到这些收藏。文章恢复公开后，即可继续阅读。
         </p>
       </aside>
     </div></MemberGate
