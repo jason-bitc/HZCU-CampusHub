@@ -5,8 +5,8 @@ const { formatDateTime } = require('../../utils/format');
 
 const states = { DRAFT: '草稿', PUBLISHED: '公开', AUTHOR_OFFLINE: '自主下架', ADMIN_HIDDEN: '管理员隐藏' };
 const filters = [
-  { id: 'ALL', label: '全部' }, { id: 'DRAFT', label: '草稿' }, { id: 'PUBLISHED', label: '已发布' },
-  { id: 'AUTHOR_OFFLINE', label: '已下架' }, { id: 'ADMIN_HIDDEN', label: '已隐藏' }
+  { id: 'ALL', label: '全部', icon: 'list' }, { id: 'DRAFT', label: '草稿', icon: 'document' }, { id: 'PUBLISHED', label: '已发布', icon: 'check' },
+  { id: 'AUTHOR_OFFLINE', label: '已下架', icon: 'close' }, { id: 'ADMIN_HIDDEN', label: '已隐藏', icon: 'lock' }
 ];
 const pageSize = 20;
 const blank = { items: [], visibleItems: [], page: 0, hasMore: false, loaded: false, pendingCreate: false, notice: '', restricted: false };
@@ -19,6 +19,15 @@ function visible(items, filter) {
 function stateActions(row) {
   const actions = { PUBLISHED: ['unpublish'], AUTHOR_OFFLINE: ['restore', 'delete'], DRAFT: ['delete'], ADMIN_HIDDEN: ['delete'] };
   return (actions[row.state] || []).filter((action) => !row.allowedActions || row.allowedActions.includes(action.toUpperCase()));
+}
+
+// 卡片只保留「···」入口，编辑、查看与状态操作都收进这个菜单。
+function menuItems(row) {
+  if (row.state === 'DELETED') return [];
+  const items = [{ key: 'edit', label: row.state === 'ADMIN_HIDDEN' ? '查看草稿' : '继续编辑' }];
+  if (row.canRead) items.push({ key: 'read', label: '查看公开文章' });
+  for (const action of stateActions(row)) items.push({ key: action, label: actionLabels[action] });
+  return items;
 }
 Page({
   data: Object.assign({ authStatus: 'checking', busy: false, error: '', filter: 'ALL', filters }, blank),
@@ -57,12 +66,13 @@ Page({
       const rows = new Map((reset ? [] : this.data.items).map((row) => [row.articleId, row]));
       for (const row of result.items) {
         const local = row.state === 'DELETED' ? null : pending.read(`draft:${row.articleId}`);
-        rows.set(row.articleId, Object.assign({}, row, {
+        const merged = Object.assign({}, row, {
           stateText: states[row.state] || '状态待核对', updatedText: formatDateTime(row.updatedAt),
           canRead: row.state === 'PUBLISHED' && (!row.allowedActions || row.allowedActions.includes('VIEW_PUBLIC')),
-          menuActions: stateActions(row),
           localCopy: !!(local && (local.dirty || local.pendingPublish || local.baseRevision !== row.revision || (local.uploads || []).some((file) => file.state !== 'done')))
-        }));
+        });
+        merged.menuItems = menuItems(merged);
+        rows.set(row.articleId, merged);
       }
       const items = [...rows.values()];
       const currentPage = result.page || page;
@@ -88,18 +98,21 @@ Page({
     } catch (error) { if (epoch === this._epoch) this.setData({ error: access.errorText(error) }); }
     finally { if (epoch === this._epoch) this.setData({ busy: false }); }
   },
-  edit(e) { wx.navigateTo({ url: `/pages/editor/editor?id=${e.currentTarget.dataset.id}` }); },
-  read(e) { wx.navigateTo({ url: `/pages/article-detail/article-detail?id=${e.currentTarget.dataset.id}` }); },
   appeals() { wx.navigateTo({ url: '/pages/appeals/appeals?scope=PUBLISH' }); },
   openActions(e) {
     const id = Number(e.currentTarget.dataset.id);
     const row = this.data.items.find((item) => item.articleId === id);
     if (!row || this.data.busy || this.data.authStatus !== 'ready') return;
-    const actions = stateActions(row);
-    if (!actions.length) return;
+    const items = row.menuItems || [];
+    if (!items.length) return;
     const epoch = this._epoch;
-    wx.showActionSheet({ itemList: actions.map((action) => actionLabels[action]), success: ({ tapIndex }) => {
-      if (epoch === this._epoch) this.changeState(id, actions[tapIndex]);
+    wx.showActionSheet({ itemList: items.map((item) => item.label), success: ({ tapIndex }) => {
+      if (epoch !== this._epoch) return;
+      const picked = items[tapIndex];
+      if (!picked) return;
+      if (picked.key === 'edit') wx.navigateTo({ url: `/pages/editor/editor?id=${id}` });
+      else if (picked.key === 'read') wx.navigateTo({ url: `/pages/article-detail/article-detail?id=${id}` });
+      else this.changeState(id, picked.key);
     } });
   },
   changeState(id, action) {
@@ -121,7 +134,12 @@ Page({
           pending.remove(`draft:${row.articleId}`, this._ownerId);
           pending.remove(`backup:${row.articleId}`, this._ownerId);
         }
-        const items = this.data.items.map((item) => item.articleId === row.articleId ? Object.assign({}, item, { state: receipt.state, revision: receipt.revision, stateText: states[receipt.state] || '已删除', canRead: receipt.state === 'PUBLISHED', menuActions: [] }) : item);
+        const items = this.data.items.map((item) => {
+          if (item.articleId !== row.articleId) return item;
+          const next = Object.assign({}, item, { state: receipt.state, revision: receipt.revision, stateText: states[receipt.state] || '已删除', canRead: receipt.state === 'PUBLISHED' });
+          next.menuItems = menuItems(next);
+          return next;
+        });
         this.setData({ items, visibleItems: visible(items, this.data.filter), notice: action === 'delete' ? '已确认删除。' : action === 'restore' ? '上次公开版本已恢复。' : '已下架，草稿已保留。' });
       } catch (error) {
         if (epoch === this._epoch) this.setData({ error: access.errorText(error), restricted: error.code === 'BEHAVIOR_RESTRICTED' });

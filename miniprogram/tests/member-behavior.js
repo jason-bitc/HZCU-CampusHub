@@ -710,5 +710,39 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     const api = load('services/member.js', { './request': { request: (input) => { sent.push(input); return { promise: Promise.resolve({ state: 'DELETED' }) }; } } });
     await api.deleteArticle(12, 3); assert.equal(sent[0].path, '/api/v1/me/articles/12?expectedRevision=3'); assert.equal(sent[0].method, 'DELETE'); assert.equal('data' in sent[0], false);
   });
+  await test('作品卡片只留更多入口，编辑、查看与状态操作都从菜单触发', async () => {
+    const sheets = [], navigations = [], modals = [];
+    let tapIndex = 0;
+    const drafts = { articleId: 1, revision: 0, state: 'DRAFT', updatedAt: '2026-12-09T08:00:00Z' };
+    const published = { articleId: 2, revision: 1, state: 'PUBLISHED', updatedAt: '2026-12-09T08:00:00Z' };
+    const p = page('pages/workspace/workspace.js', {
+      '../../services/member': { owned: async () => ({ items: [drafts, published], page: 1, size: 20, total: 2 }) },
+      '../../utils/operation': { read: () => null }
+    }, {
+      showActionSheet: (args) => { sheets.push(args); args.success({ tapIndex }); },
+      navigateTo: ({ url }) => navigations.push(url),
+      showModal: (args) => modals.push(args)
+    });
+    p._epoch = 1;
+    p.setData({ authStatus: 'ready', filter: 'ALL' });
+    await p.load(true);
+    const [draft, article] = p.data.visibleItems;
+    assert.deepEqual(Array.from(draft.menuItems, (item) => item.label), ['继续编辑', '删除']);
+    assert.deepEqual(Array.from(article.menuItems, (item) => item.label), ['继续编辑', '查看公开文章', '下架']);
+    p.openActions({ currentTarget: { dataset: { id: 2 } } });
+    assert.deepEqual(Array.from(sheets[0].itemList), ['继续编辑', '查看公开文章', '下架']);
+    assert.deepEqual(navigations, ['/pages/editor/editor?id=2']);
+    tapIndex = 1;
+    p.openActions({ currentTarget: { dataset: { id: 2 } } });
+    assert.deepEqual(navigations, ['/pages/editor/editor?id=2', '/pages/article-detail/article-detail?id=2']);
+    tapIndex = 2;
+    p.openActions({ currentTarget: { dataset: { id: 2 } } });
+    assert.equal(modals[0].title, '下架这篇经验？');
+    const wxml = fs.readFileSync(path.join(root, 'pages/workspace/workspace.wxml'), 'utf8');
+    assert.doesNotMatch(wxml, /bindtap="(edit|read)"/);
+    assert.doesNotMatch(wxml, /workspace-create-bar/);
+    assert.match(wxml, /workspace-fab/);
+    assert.match(wxml, /app-icon name="\{\{item\.icon\}\}"/);
+  });
   results.forEach((r) => console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.name}${r.error ? '\n' + r.error : ''}`)); console.log(`\n${results.filter((r) => r.pass).length}/${results.length} member behavior checks passed`); if (results.some((r) => !r.pass)) process.exitCode = 1;
 })();

@@ -268,6 +268,24 @@ async function test(name, run) {
     calls[1].task.reject({ kind: 'UNAVAILABLE', message: 'hidden' }); await tick();
     assert.equal(page.data.status, 'unavailable'); assert.equal(page.data.article, null);
   });
+  await test('首页滚动超过阈值才出现回到顶部按钮，点击回到顶部', async () => {
+    const api = { getCatalog: () => ({ promise: Promise.resolve({ jobs: [], majors: [], companies: [], topics: [] }), abort() {} }), listArticles: () => ({ promise: Promise.resolve({ items: [], page: 1, total: 0 }), abort() {} }) };
+    const p = harness('pages/discover/discover.js', api);
+    p.onLoad({}); await tick();
+    assert.equal(p.data.showBackTop, false);
+    p.onPageScroll({ scrollTop: 320 }); assert.equal(p.data.showBackTop, false);
+    p.onPageScroll({ scrollTop: 321 }); assert.equal(p.data.showBackTop, true);
+    p.onPageScroll({ scrollTop: 900 }); assert.equal(p.data.showBackTop, true);
+    p.onPageScroll({ scrollTop: 120 }); assert.equal(p.data.showBackTop, false);
+    p.onPageScroll({ scrollTop: 480 });
+    p.backToTop();
+    assert.equal(p.scrolls.at(-1).scrollTop, 0); assert.equal(p.scrolls.at(-1).duration, 300);
+    const wxml = fs.readFileSync(path.join(root, 'pages/discover/discover.wxml'), 'utf8');
+    assert.match(wxml, /class="back-to-top pressable" bindtap="backToTop"/);
+    assert.match(wxml, /showBackTop && !filterVisible/);
+    assert.ok(fs.existsSync(path.join(root, 'assets/icons/arrow-up.svg')), 'arrow-up.svg missing');
+    assert.match(fs.readFileSync(path.join(root, 'components/app-icon/index.js'), 'utf8'), /'arrow-up'/);
+  });
   results.forEach(item => console.log(`${item.pass ? 'PASS' : 'FAIL'} ${item.name}${item.error ? '\n' + item.error : ''}`));
   console.log(`\n${results.filter(item => item.pass).length}/${results.length} behavior checks passed`);
   if (results.some(item => !item.pass)) process.exitCode = 1;

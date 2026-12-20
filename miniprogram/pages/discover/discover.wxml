@@ -67,4 +67,6 @@
   </view>
 
   <filter-panel id="discover-filters" visible="{{filterVisible}}" filters="{{filters}}" catalog="{{catalog}}" catalog-loading="{{catalogLoading}}" catalog-error="{{catalogError}}" signed-in="{{signedIn}}" own-major-id="{{ownMajorId}}" profile-error="{{profileError}}" bindlogin="login" bindprofile="editProfile" bindretry="loadCatalog" bindclose="closeFilter" bindapply="applyFilter" />
+
+  <button wx:if="{{showBackTop && !filterVisible}}" class="back-to-top pressable" bindtap="backToTop" aria-label="回到顶部"><app-icon name="arrow-up" size="48" /></button>
 </view>

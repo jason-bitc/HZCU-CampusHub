@@ -1,26 +1,70 @@
 @import '../../styles/sections.wxss';
 @import '../../styles/flow.wxss';
-.member-page.workspace-page { padding-bottom: calc(var(--tab-bar-height) + 132rpx + env(safe-area-inset-bottom)); }
+.member-page.workspace-page { padding-bottom: calc(var(--tab-bar-height) + 168rpx + env(safe-area-inset-bottom)); }
 .workspace-filters.flow-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8rpx; margin-bottom: 20rpx; background: transparent; }
-.workspace-filters button { display: flex; align-items: center; justify-content: center; padding: 6rpx 4rpx; min-width: 0; white-space: normal; border-radius: var(--radius-sm); background: var(--color-primary-soft); }
-.workspace-filters button.selected { background: var(--color-primary); color: #fff; }
-.workspace-filters button.selected::before { display: none; }
-.workspace-page .flow-meta { display: block; margin-top: 6rpx; }
-.workspace-create-bar {
-  position: fixed;
-  z-index: 80;
-  right: 0;
-  bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
-  left: 0;
-  padding: 16rpx var(--page-gutter);
-  border-top: 1rpx solid var(--color-border);
+.workspace-filters .workspace-filter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  min-width: 0;
+  min-height: 104rpx;
+  padding: 10rpx 4rpx;
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 24rpx;
+  line-height: 1.3;
+  white-space: normal;
 }
-.workspace-create-bar button { width: 100% !important; }
-.workspace-article-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 6rpx; }
+.workspace-filter-icon { display: flex; align-items: center; justify-content: center; opacity: 0.72; transition: opacity var(--motion-fast) ease; }
+.workspace-filters .workspace-filter.selected {
+  border: 2rpx solid var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: 650;
+}
+.workspace-filters .workspace-filter.selected .workspace-filter-icon { opacity: 1; }
+.workspace-filters .workspace-filter.selected::before { display: none; }
+.workspace-filters .workspace-filter:active { background: var(--color-selected); }
+.workspace-page .flow-meta { display: block; margin-top: 6rpx; }
+.workspace-article-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12rpx; }
+.workspace-article-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6rpx; }
 .workspace-title { width: 100%; margin: 0; overflow-wrap: anywhere; }
-.workspace-actions { gap: 6rpx 12rpx; margin-top: 12rpx; }
-.workspace-actions button { flex: none; min-height: 44px; padding: 0 18rpx; font-size: 26rpx; }
-.workspace-actions .button-primary, .workspace-actions .button-secondary { flex: 0 1 auto; }
-.workspace-actions .button-primary { min-width: 216rpx; }
-.workspace-actions .workspace-more { margin-left: auto !important; min-width: 44px; padding: 0; font-size: 40rpx; }
+.workspace-more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx !important;
+  min-width: 88rpx;
+  height: 88rpx;
+  min-height: 88rpx;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: 40rpx;
+  line-height: 1;
+}
+.workspace-more:active { background: var(--color-control); }
+.workspace-fab {
+  position: fixed;
+  z-index: 90;
+  right: 32rpx;
+  bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 32rpx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112rpx !important;
+  min-width: 112rpx;
+  height: 112rpx;
+  min-height: 112rpx;
+  padding: 0;
+  border: 1rpx solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 8rpx 24rpx rgba(13, 107, 87, 0.16);
+}
+.workspace-fab:active { background: var(--color-primary-soft); transform: scale(0.96); }

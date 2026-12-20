@@ -240,3 +240,27 @@
   padding: 12rpx 0;
   text-align: center;
 }
+
+.back-to-top {
+  position: fixed;
+  z-index: 90;
+  right: 32rpx;
+  bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 32rpx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx !important;
+  min-width: 96rpx;
+  height: 96rpx;
+  min-height: 96rpx;
+  padding: 0;
+  border: 1rpx solid var(--color-primary);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 8rpx 24rpx rgba(13, 107, 87, 0.16);
+}
+
+.back-to-top:active {
+  background: var(--color-primary-soft);
+  transform: scale(0.96);
+}

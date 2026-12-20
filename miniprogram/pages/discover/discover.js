@@ -32,6 +32,7 @@ Page({
     loadMoreError: '',
     refreshError: '',
     filterVisible: false,
+    showBackTop: false,
     demoMode: config.demoMode,
     demoScenario: 'normal',
     signedIn: false,
@@ -67,7 +68,11 @@ Page({
 
   onPageScroll(event) {
     this.lastScrollTop = event.scrollTop;
+    const showBackTop = event.scrollTop > 320;
+    if (showBackTop !== this.data.showBackTop) this.setData({ showBackTop });
   },
+
+  backToTop() { wx.pageScrollTo({ scrollTop: 0, duration: 300 }); },
 
   onUnload() {
     if (this._unsubscribe) this._unsubscribe();
