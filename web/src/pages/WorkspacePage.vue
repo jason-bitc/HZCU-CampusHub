@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionIcon from "../components/ActionIcon.vue";
 import { nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { get, message, send } from "../lib/api";
@@ -229,13 +230,13 @@ function autoCreate() {
 <template>
   <MemberGate title="登录后管理你的文章"
     ><ConfirmDialog ref="confirmation" />
-    <div class="page-heading workspace-heading">
+    <div class="page-heading workspace-heading studio-banner">
       <div>
         <h1>我的作品</h1>
-        <p>继续编辑已有草稿，或查看与管理已公开的经验。</p>
+        <p>记录准备过程，分享面试复盘。</p>
       </div>
       <button class="primary" :disabled="creating" @click="create">
-        {{ pending ? "继续上次创建" : "写一篇经验" }}
+        <ActionIcon name="write" />{{ pending ? "继续上次创建" : "写一篇经验" }}
       </button>
     </div>
     <OperationFeedback
@@ -282,6 +283,10 @@ function autoCreate() {
         >
           <div class="work-item-info">
             <p class="state-label" :data-state="item.state">
+              <ActionIcon
+                :name="item.state === 'DRAFT' ? 'write' : 'user'"
+                v-if="item.state === 'DRAFT'"
+              />
               {{ stateName[item.state] }}
             </p>
             <h2 :id="'work-title-' + item.articleId" tabindex="-1">
@@ -382,7 +387,10 @@ function autoCreate() {
         </li>
       </ul>
       <section v-else-if="!busy && result" class="workspace-empty">
-        <h2>还没有此状态的文章</h2>
+        <ActionIcon name="write" />
+        <h2>
+          {{ filter === "ALL" ? "从第一篇经验开始" : "还没有此状态的文章" }}
+        </h2>
         <p>
           {{
             filter === "ALL"

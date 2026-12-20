@@ -39,13 +39,37 @@ const lastIntent = ref<{ kind: Interaction; active: boolean }>();
 const reloadNeeded = ref(false);
 
 const articleId = computed(() => Number(route.params.id));
-const discovery = computed(() => readerOrigin(route.query.from));
+const discovery = computed(() => {
+  const origin = readerOrigin(route.query.from);
+  return origin === "/" ? "/discover" : origin;
+});
 const fontSize = ref(18);
 const progress = ref(0);
 const resume = ref("");
+const themes = [
+  { id: "day", label: "标准" },
+  { id: "sepia", label: "护眼" },
+  { id: "night", label: "夜间" },
+] as const;
+type ReaderTheme = (typeof themes)[number]["id"];
+const theme = ref<ReaderTheme>("day");
 try {
   fontSize.value = readSize(localStorage.getItem("hub.reader.size"));
+  const stored = localStorage.getItem("hub.reader.theme");
+  if (themes.some((item) => item.id === stored))
+    theme.value = stored as ReaderTheme;
 } catch {}
+const themeLabel = computed(
+  () => themes.find((item) => item.id === theme.value)?.label ?? "标准",
+);
+function cycleTheme() {
+  const index = themes.findIndex((item) => item.id === theme.value);
+  const next = themes[(index + 1) % themes.length].id;
+  theme.value = next;
+  try {
+    localStorage.setItem("hub.reader.theme", next);
+  } catch {}
+}
 function resizeText(step: number) {
   fontSize.value = readSize(String(fontSize.value + step));
   try {
@@ -62,12 +86,6 @@ function remember() {
     else sessionStorage.removeItem(key);
   } catch {}
 }
-onBeforeRouteLeave(remember);
-window.addEventListener("pagehide", remember);
-onBeforeUnmount(() => {
-  generation++;
-  window.removeEventListener("pagehide", remember);
-});
 watch(
   markdown,
   (view, _, cleanup) => {
@@ -116,7 +134,47 @@ function resumeReading() {
   markdown.value?.jump(resume.value);
   resume.value = "";
 }
+function stepHeading(direction: 1 | -1) {
+  const list = markdown.value?.headings ?? [];
+  if (!list.length) return;
+  const index = list.findIndex(
+    (heading) => heading.id === markdown.value?.currentHeading,
+  );
+  const target =
+    direction > 0
+      ? index < 0
+        ? 0
+        : Math.min(list.length - 1, index + 1)
+      : Math.max(0, index <= 0 ? 0 : index - 1);
+  markdown.value?.jump(list[target].id);
+}
+function onKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey)
+    return;
+  if (event.key !== "j" && event.key !== "k") return;
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+  )
+    return;
+  event.preventDefault();
+  stepHeading(event.key === "j" ? 1 : -1);
+}
+window.addEventListener("keydown", onKeydown);
+onBeforeRouteLeave(remember);
+window.addEventListener("pagehide", remember);
+onBeforeUnmount(() => {
+  generation++;
+  window.removeEventListener("pagehide", remember);
+  window.removeEventListener("keydown", onKeydown);
+});
 const article = ref<Detail>();
+const readingMinutes = computed(() => {
+  const characters = (article.value?.body ?? "").replace(/\s+/g, "").length;
+  return Math.max(1, Math.round(characters / 400));
+});
 const error = ref("");
 const actionError = ref("");
 const busy = ref(false);
@@ -348,7 +406,14 @@ watch([() => session.epoch, () => session.status], () => {
 });
 </script>
 <template>
-  <div class="reading-page" :style="{ '--reader-font': fontSize + 'px' }">
+  <div
+    class="reading-page"
+    :data-reader-theme="theme"
+    :style="{ '--reader-font': fontSize + 'px' }"
+  >
+    <div class="reading-progress-top" aria-hidden="true">
+      <span :style="{ width: progress + '%' }"></span>
+    </div>
     <nav class="breadcrumb" aria-label="位置">
       <RouterLink :to="discovery">‹ {{ originLabel(discovery) }}</RouterLink>
     </nav>
@@ -387,6 +452,7 @@ watch([() => session.epoch, () => session.status], () => {
             ><span>首次发布 {{ dateText(article.publishedAt) }}</span
             ><span v-if="article.updatedAt !== article.publishedAt"
               >更新 {{ dateText(article.updatedAt) }}</span
+            ><span>约 {{ readingMinutes }} 分钟读完</span
             ><span
               >{{ article.counts.effectiveLikes }} 个赞 ·
               {{ article.counts.effectiveCoins }} 硬币认可</span
@@ -416,6 +482,16 @@ watch([() => session.epoch, () => session.status], () => {
               @click="resizeText(2)"
             >
               A＋
+            </button>
+            <button
+              class="theme-trigger"
+              :aria-label="`切换阅读主题，当前${themeLabel}`"
+              :title="`切换阅读主题（当前：${themeLabel}）`"
+              @click="cycleTheme"
+            >
+              <ActionIcon name="theme" /><span class="theme-name">{{
+                themeLabel
+              }}</span>
             </button>
 
             <span
@@ -491,6 +567,7 @@ watch([() => session.epoch, () => session.status], () => {
         <section class="reading-tip">
           <h2>阅读提示</h2>
           <p>对照当时的基础、经历阶段与内容来源，找到适合自己的部分。</p>
+          <p class="keyboard-hint">键盘按 J、K 可跳到下一节或上一节。</p>
         </section>
         <template v-if="session.status === 'ready'">
           <section

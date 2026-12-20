@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 文章互动与评论的线性图标：24 网格、描边随文字颜色，与个人中心快捷图标风格一致。
 const paths = {
+  search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5.5 5 5",
   like: "M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z",
   favorite: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z",
   coin: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 8v8M9 10.5c.8-.8 5.2-.8 6 0M9 13.5c.8.8 5.2.8 6 0",
@@ -21,6 +22,8 @@ const paths = {
   "chevron-left": "m15 18-6-6 6-6",
   "chevron-right": "m9 18 6-6-6-6",
   close: "M18 6 6 18M6 6l12 12",
+  theme: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM12 3v18",
+  guide: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5ZM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h5",
 } as const;
 type IconName = keyof typeof paths;
 const props = defineProps<{ name: IconName }>();

@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
         <section v-else-if="!busy" class="state-panel">
           <h2>还没有收藏的经验</h2>
           <p>在经验列表或正文中点击收藏，之后可在这里继续阅读。</p>
-          <RouterLink class="button primary" to="/">去发现经验</RouterLink>
+          <RouterLink class="button primary" to="/discover">去发现经验</RouterLink>
         </section>
         <div class="favorites-toolbar">
           <span aria-live="polite"
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
         </div>
       </section>
       <aside class="favorites-aside">
-        <RouterLink class="button primary" to="/"
+        <RouterLink class="button primary" to="/discover"
           >去发现更多经验 <ActionIcon name="arrow-right"
         /></RouterLink>
         <p v-if="unavailableCount" class="notice" role="status">

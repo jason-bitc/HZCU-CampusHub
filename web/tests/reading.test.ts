@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readerOrigin, originLabel, readSize } from "../src/lib/reading.ts";
 test("reader retains only local list destinations", () => {
   for (const v of [
+    "/discover?keyword=Java&page=2",
+    "/home",
     "/favorites?page=2&size=5",
     "/authors/12?page=9",
     "/?keyword=java",
@@ -22,6 +24,7 @@ test("reader retains only local list destinations", () => {
   ])
     assert.equal(readerOrigin(v), "/");
   assert.equal(originLabel("/favorites?page=2"), "返回收藏");
+  assert.equal(originLabel("/home"), "返回首页");
   assert.equal(originLabel("/authors/12"), "返回作者主页");
 });
 test("stored font preferences are bounded", () => {

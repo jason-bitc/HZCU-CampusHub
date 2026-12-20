@@ -1,12 +1,15 @@
 // Only reader lists are allowed as destinations from untrusted URL parameters.
 export function readerOrigin(raw: unknown) {
   if (typeof raw !== "string" || /[\\#\x00-\x1f]/.test(raw)) return "/";
-  return /^\/(?:favorites|authors\/\d+)?(?:\?[^#]*)?$/.test(raw) ? raw : "/";
+  return /^\/(?:home|discover|favorites|authors\/\d+)?(?:\?[^#]*)?$/.test(raw)
+    ? raw
+    : "/";
 }
 export function originLabel(path: string) {
+  if (path === "/home") return "返回首页";
   if (path.startsWith("/favorites")) return "返回收藏";
   if (path.startsWith("/authors/")) return "返回作者主页";
-  return path === "/" ? "返回发现" : "返回筛选结果";
+  return path === "/" || path === "/discover" ? "返回发现" : "返回筛选结果";
 }
 let lastCard: { list: string; id: number; top: number } | undefined;
 export function rememberCard(list: string, id: number) {

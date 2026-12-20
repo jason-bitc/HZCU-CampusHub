@@ -192,7 +192,7 @@ try {
     ["O02", "/ops/overview"],
   ])
     await capture(code, path, false);
-  await page.goto(`${base}/#/`);
+  await page.goto(`${base}/#/discover`);
   await page.locator(".article-card").first().waitFor();
   assert.equal(await page.locator(".discovery-sidebar").count(), 0);
   assert.equal(

@@ -1,6 +1,25 @@
 import type { RouteRecordRaw } from "vue-router";
 export const routes: RouteRecordRaw[] = [
-  { path: "/", component: () => import("../pages/DiscoverPage.vue") },
+  {
+    path: "/",
+    component: () => import("../pages/HomePage.vue"),
+    // Links saved before the home page was added still represent searches.
+    beforeEnter: (to) =>
+      [
+        "keyword",
+        "sort",
+        "page",
+        "jobId",
+        "companyId",
+        "majorId",
+        "topicId",
+      ].some((k) => k in to.query)
+        ? { path: "/discover", query: to.query, replace: true }
+        : true,
+  },
+  { path: "/home", redirect: "/" },
+  { path: "/guide", component: () => import("../pages/GuidePage.vue") },
+  { path: "/discover", component: () => import("../pages/DiscoverPage.vue") },
   {
     path: "/articles/:id(\\d+)",
     component: () => import("../pages/ArticlePage.vue"),

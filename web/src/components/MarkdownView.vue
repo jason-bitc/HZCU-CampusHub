@@ -261,7 +261,12 @@ function jump(id: string) {
   currentHeading.value = id;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: "start" });
+  heading.scrollIntoView({
+    block: "start",
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+  });
 }
 defineExpose({ locateSection, jump, headings, currentHeading });
 </script>

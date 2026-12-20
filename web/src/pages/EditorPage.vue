@@ -49,6 +49,45 @@ const id = String(route.params.id);
 const form = ref<Form>();
 const draft = ref<Draft>();
 const showReadingPreview = ref(false);
+const focusWriting = ref(false);
+const wordCount = computed(
+  () => Array.from((form.value?.body || "").replace(/\s/g, "")).length,
+);
+function keyboardSave(event: KeyboardEvent) {
+  if (
+    !(event.ctrlKey || event.metaKey) ||
+    event.key.toLowerCase() !== "s" ||
+    event.altKey ||
+    event.shiftKey ||
+    event.isComposing
+  )
+    return;
+  if (
+    !form.value ||
+    publishedView.value ||
+    preview.value ||
+    document.querySelector("dialog[open]")
+  )
+    return;
+  event.preventDefault();
+  if (!event.repeat && dirty.value && !locked.value && !uploading.value)
+    void save();
+}
+function pasteImage(event: ClipboardEvent) {
+  const data = event.clipboardData;
+  if (!data || data.files.length === 0 || data.getData("text/plain")) return;
+  event.preventDefault();
+  if (data.files.length !== 1 || uploading.value) {
+    uploadFeedback.value = {
+      kind: "error",
+      text: uploading.value
+        ? "上一张图片正在上传，请稍后再粘贴。"
+        : "请一次粘贴一张图片。",
+    };
+    return;
+  }
+  void upload(data.files[0]);
+}
 const catalog = ref<Catalog>();
 const revision = ref(0);
 const saved = ref("");
@@ -502,6 +541,8 @@ async function upload(file?: File) {
   uploading.value = true;
   uploadFeedback.value = undefined;
   const epoch = session.epoch;
+  const originalBody = form.value?.body;
+  const originalCursor = captureCursor();
   let sent = false;
   try {
     if (
@@ -545,13 +586,25 @@ async function upload(file?: File) {
     });
     if (!active || epoch !== session.epoch || !form.value) return;
     const cursor = captureCursor();
-    if (!form.value.body.includes("](" + image.url + ")"))
-      form.value.body += `\n\n![${file.name.replace(/[\[\]\\\r\n]/g, "")}](${image.url})\n`;
+    const markup = `\n\n![${file.name.replace(/[\[\]\\\r\n]/g, "")}](${image.url})\n`;
+    if (!form.value.body.includes("](" + image.url + ")")) {
+      // Preserve typing during a slow upload and never replace a selection.
+      const at =
+        originalCursor && originalBody === form.value.body
+          ? originalCursor.end
+          : form.value.body.length;
+      form.value.body =
+        form.value.body.slice(0, at) + markup + form.value.body.slice(at);
+      if (cursor && cursor.start >= at) {
+        cursor.start += markup.length;
+        cursor.end += markup.length;
+      }
+    }
     pendingUpload.value = null;
     uploadFile = undefined;
     uploadFeedback.value = {
       kind: "success",
-      text: "图片已添加到当前正文末尾。请保存草稿保留引用。",
+      text: "图片已加入正文，请保存草稿。",
     };
     checkpoint();
     await nextTick();
@@ -685,9 +738,11 @@ watch(
 onMounted(() => {
   void load();
   window.addEventListener("beforeunload", beforeUnload);
+  window.addEventListener("keydown", keyboardSave);
 });
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", beforeUnload);
+  window.removeEventListener("keydown", keyboardSave);
   active = false;
   uploadFile = undefined;
 });
@@ -715,7 +770,10 @@ onBeforeRouteLeave(() => {
 <template>
   <MemberGate title="登录后继续创作"
     ><ConfirmDialog ref="confirmation" />
-    <div class="author-editor">
+    <div
+      class="author-editor"
+      :class="{ 'focus-writing': focusWriting && !showReadingPreview }"
+    >
       <nav class="breadcrumb author-back" aria-label="作品导航">
         <RouterLink to="/workspace">‹ 我的作品</RouterLink>
       </nav>
@@ -801,6 +859,17 @@ onBeforeRouteLeave(() => {
               <span v-if="draft"> · 修订 {{ revision }}</span>
             </p>
           </div>
+          <div v-if="form" class="draft-metrics">
+            <span>{{ wordCount }} 字</span
+            ><button
+              v-if="!showReadingPreview"
+              class="focus-toggle"
+              :aria-pressed="focusWriting"
+              @click="focusWriting = !focusWriting"
+            >
+              {{ focusWriting ? "恢复分栏" : "专注写作" }}
+            </button>
+          </div>
         </div>
         <p v-if="error" class="error" role="alert">
           {{ error }}
@@ -857,9 +926,16 @@ onBeforeRouteLeave(() => {
             class="editor-title"
           >
             <label for="draft-title">文章标题</label>
-            <input
+            <textarea
               id="draft-title"
-              v-model="form.title"
+              rows="1"
+              :value="form.title"
+              @keydown.enter.prevent
+              @input="
+                form.title = (
+                  $event.target as HTMLTextAreaElement
+                ).value.replace(/[\r\n]+/g, ' ')
+              "
               maxlength="200"
               placeholder="为这段经历起一个具体的标题"
             />
@@ -895,6 +971,7 @@ onBeforeRouteLeave(() => {
             <section class="editor-source" aria-label="Markdown 正文">
               <div class="editor-pane-head">
                 <h2>Markdown 正文</h2>
+                <small>可粘贴图片 · Ctrl / ⌘ + S 保存</small>
               </div>
               <fieldset :disabled="locked" class="editor-tools-fieldset">
                 <div
@@ -902,8 +979,11 @@ onBeforeRouteLeave(() => {
                   role="group"
                   aria-label="Markdown 工具"
                 >
-                  <button type="button" @click="insert('## ')">标题</button>
-                  <button type="button" @click="insert('**', '**')">加粗</button
+                  <button type="button" @click="insert('## ')">
+                    <b aria-hidden="true">H₂</b> 标题
+                  </button>
+                  <button type="button" @click="insert('**', '**')">
+                    <b aria-hidden="true">B</b> 加粗</button
                   ><button
                     type="button"
                     @click="insert('[', '](https://example.com)', '资料名称')"
@@ -972,6 +1052,7 @@ onBeforeRouteLeave(() => {
                   id="draft-body"
                   ref="bodyInput"
                   v-model="form.body"
+                  @paste="pasteImage"
                   :disabled="locked"
                   spellcheck="false"
                   placeholder="从当时的起点写起，记录准备、投递、面试和复盘…"
@@ -1008,6 +1089,7 @@ onBeforeRouteLeave(() => {
           <div class="author-actions" role="group" aria-label="草稿操作">
             <button
               type="button"
+              title="Ctrl / ⌘ + S"
               :disabled="locked || uploading || !dirty"
               @click="save"
             >
@@ -1053,7 +1135,14 @@ onBeforeRouteLeave(() => {
               ref="settings"
               class="panel author-settings"
             >
-              <summary>发布信息</summary>
+              <summary>
+                发布信息
+                <small>{{
+                  issues.length
+                    ? "还需完善 " + issues.length + " 项"
+                    : "必填信息已填写"
+                }}</small>
+              </summary>
               <fieldset :disabled="locked" class="editor-settings">
                 <label
                   >摘要<textarea
@@ -1255,7 +1344,7 @@ onBeforeRouteLeave(() => {
   color: var(--ink-2);
   font-size: 14px;
 }
-#main .editor-title input {
+#main .editor-title textarea {
   padding: 4px 0;
   border: 0;
   font-size: clamp(18px, 2vw, 23px);

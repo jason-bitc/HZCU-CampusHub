@@ -612,7 +612,7 @@ async function submit() {
       <RouterLink v-if="fromArticle" class="account-return" :to="destination"
         >继续阅读文章</RouterLink
       >
-      <RouterLink v-else class="account-return" to="/">返回发现经验</RouterLink>
+      <RouterLink v-else class="account-return" to="/discover">返回发现经验</RouterLink>
     </section>
   </div>
 </template>

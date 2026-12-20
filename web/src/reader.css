@@ -741,3 +741,200 @@
     transform: scale(0.97);
   }
 }
+
+/* ---------- 阅读进度线、键盘提示与阅读主题 ---------- */
+.reading-progress-top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+.reading-progress-top span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0d6b57, #46b294);
+}
+#main .reading-page .toc-tools > button.theme-trigger {
+  width: auto;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 13px;
+}
+#main .reading-page .toc-tools > button.theme-trigger .action-icon {
+  width: 18px;
+  height: 18px;
+}
+.keyboard-hint {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .keyboard-hint {
+    display: block;
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading-progress-top span {
+    transition: width 0.15s linear;
+  }
+}
+@media (max-width: 760px) {
+  #main .reading-page .toc-tools > button.theme-trigger {
+    width: 44px;
+    padding: 0;
+  }
+  .theme-name {
+    display: none;
+  }
+}
+/* 阅读主题只调整阅读页与页头底色，品牌色与功能色不变 */
+:root:has(.reading-page[data-reader-theme="sepia"]) {
+  --page-background: #f4efe2;
+}
+:root:has(.reading-page[data-reader-theme="night"]) {
+  --page-background: #111816;
+}
+#main .reading-page[data-reader-theme="sepia"] {
+  --reader-surface: #fbf6ea;
+  --reader-ink: #2e2a22;
+  --reader-ink-2: #6b6252;
+  --reader-line: #e3d9c4;
+  --reader-soft: #f1e9d8;
+  --reader-accent: #0d6b57;
+}
+#main .reading-page[data-reader-theme="night"] {
+  --reader-surface: #17211e;
+  --reader-ink: #dce8e2;
+  --reader-ink-2: #9db2a9;
+  --reader-line: #2b3b35;
+  --reader-soft: #1f2d28;
+  --reader-accent: #63c9a8;
+}
+#main
+  .reading-page[data-reader-theme]
+  :is(.reading-article, .toc-card, .toc-panel, .reading-side-card, .reading-bar, .panel) {
+  border-color: var(--reader-line);
+  background: var(--reader-surface);
+  color: var(--reader-ink);
+}
+#main .reading-page[data-reader-theme] .markdown {
+  color: var(--reader-ink);
+}
+#main .reading-page[data-reader-theme] :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--reader-ink);
+}
+#main .reading-page[data-reader-theme] .markdown a {
+  color: var(--reader-accent);
+}
+#main .reading-page[data-reader-theme] .markdown :is(blockquote, pre, th) {
+  border-color: var(--reader-line);
+  background: var(--reader-soft);
+}
+#main .reading-page[data-reader-theme] .markdown :not(pre) > code {
+  background: var(--reader-soft);
+}
+#main .reading-page[data-reader-theme] .article-heading .summary {
+  border-left-color: var(--reader-accent);
+  background: var(--reader-soft);
+  color: var(--reader-ink-2);
+}
+#main
+  .reading-page[data-reader-theme]
+  :is(.reading-tip, .resume-read, .reading-return .button:not(.primary)) {
+  border-color: var(--reader-line);
+  background: var(--reader-soft);
+  color: var(--reader-ink);
+}
+#main .reading-page[data-reader-theme] .reading-tip h2 {
+  color: var(--reader-ink);
+}
+#main
+  .reading-page[data-reader-theme]
+  :is(.reader-size, .reading-percent, .article-heading .meta, .hint, .meta) {
+  color: var(--reader-ink-2);
+}
+#main .reading-page[data-reader-theme] .article-tags span {
+  background: var(--reader-soft);
+  color: var(--reader-accent);
+}
+#main .reading-page[data-reader-theme] .toc-tools {
+  background: var(--reader-surface);
+  border-bottom-color: var(--reader-line);
+}
+#main .reading-page[data-reader-theme] .toc-tools > button {
+  background: var(--reader-soft);
+  color: var(--reader-accent);
+}
+#main .reading-page[data-reader-theme] .toc-card .toc-item {
+  color: var(--reader-ink-2);
+}
+#main
+  .reading-page[data-reader-theme]
+  :is(.toc-card .toc-item, .toc-panel .toc-item)[aria-current="location"] {
+  background: var(--reader-soft);
+  color: var(--reader-accent);
+}
+#main
+  .reading-page[data-reader-theme]
+  :is(.text-button, .reading-bar-link, .comment-action) {
+  color: var(--reader-accent);
+}
+#main .reading-page[data-reader-theme] .reading-bar button[aria-pressed="true"] {
+  background: var(--reader-soft);
+  color: var(--reader-accent);
+}
+#main .reading-page[data-reader-theme] .chapter-progress,
+#main .reading-page[data-reader-theme] .reading-progress-top span {
+  background: var(--reader-accent);
+}
+#main .reading-page[data-reader-theme] .source-section {
+  border-top-color: var(--reader-line);
+}
+#main .reading-page[data-reader-theme] :is(input, textarea, select) {
+  border-color: var(--reader-line);
+  background: var(--reader-soft);
+  color: var(--reader-ink);
+}
+:root:has(.reading-page[data-reader-theme="night"]) .site-header {
+  border-bottom-color: #27352f;
+  background: #16201d;
+}
+:root:has(.reading-page[data-reader-theme="night"])
+  .site-header
+  :is(.brand, .brand-name, nav a) {
+  color: #cfe0d9;
+}
+:root:has(.reading-page[data-reader-theme="night"])
+  .site-header
+  :is(nav a:hover, nav a.active) {
+  color: #63c9a8;
+}
+@media (hover: hover) {
+  #main
+    .reading-page[data-reader-theme="sepia"]
+    :is(.toc-tools > button:enabled:hover, .toc-card .toc-item:hover, .toc-panel .toc-item:hover, .reading-bar-actions button:not(.primary):hover) {
+    background: var(--reader-line);
+  }
+  #main
+    .reading-page[data-reader-theme="night"]
+    :is(.toc-tools > button:enabled:hover, .toc-card .toc-item:hover, .toc-panel .toc-item:hover, .reading-bar-actions button:not(.primary):hover) {
+    background: var(--reader-line);
+  }
+}
+:root:has(.reading-page[data-reader-theme="night"])
+  .site-header
+  .account-link {
+  border-color: #2f4039;
+  background: #1f2c28;
+  color: #cfe0d9;
+}
+:root:has(.reading-page[data-reader-theme="night"]) .site-footer {
+  border-top-color: #27352f;
+  color: #9db2a9;
+}
+:root:has(.reading-page[data-reader-theme="night"]) .back-to-top {
+  border-color: #2b3b35;
+  background: #17211e;
+  color: #63c9a8;
+}
