@@ -1,0 +1,624 @@
+{
+  "startedAt": "2026-12-23T03:30:40+00:00",
+  "finishedAt": "2026-12-23T03:33:49+00:00",
+  "passed": 57,
+  "failed": 0,
+  "records": [
+    {
+      "step": "health UP",
+      "ok": true,
+      "detail": {
+        "code": "OK",
+        "data": {
+          "status": "UP"
+        },
+        "traceId": "95bcaca3-2b40-4b73-8f2b-3cd1af7447af"
+      },
+      "at": "2026-12-23T03:30:40+00:00"
+    },
+    {
+      "step": "catalog categories",
+      "ok": true,
+      "detail": "jobs=8 majors=13 companies=1 topics=3",
+      "at": "2026-12-23T03:30:40+00:00"
+    },
+    {
+      "step": "fresh empty public list",
+      "ok": true,
+      "detail": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "size": 20
+      },
+      "at": "2026-12-23T03:30:40+00:00"
+    },
+    {
+      "step": "register qa.reader1",
+      "ok": true,
+      "detail": "mail=mail-1797996641-12.eml subject==?UTF-8?B?5Z+O6Zmi5biu5rOo5YaM6aqM6K+B56CB?= user=1 cert=VALID",
+      "at": "2026-12-23T03:30:41+00:00"
+    },
+    {
+      "step": "consumed challenge rejected",
+      "ok": true,
+      "detail": "CODE_INVALID",
+      "at": "2026-12-23T03:30:41+00:00"
+    },
+    {
+      "step": "wrong password rejected",
+      "ok": true,
+      "detail": "LOGIN_FAILED",
+      "at": "2026-12-23T03:30:41+00:00"
+    },
+    {
+      "step": "login and /me",
+      "ok": true,
+      "detail": "expiresAt=2026-12-30T03:30:42.236912347Z",
+      "at": "2026-12-23T03:30:42+00:00"
+    },
+    {
+      "step": "old password rejected after reset",
+      "ok": true,
+      "detail": "LOGIN_FAILED",
+      "at": "2026-12-23T03:30:43+00:00"
+    },
+    {
+      "step": "password reset and relogin",
+      "ok": true,
+      "detail": "mail=mail-1797996642-13.eml",
+      "at": "2026-12-23T03:30:43+00:00"
+    },
+    {
+      "step": "register qa.author1",
+      "ok": true,
+      "detail": "mail=mail-1797996643-14.eml subject==?UTF-8?B?5Z+O6Zmi5biu5rOo5YaM6aqM6K+B56CB?= user=2 cert=VALID",
+      "at": "2026-12-23T03:30:43+00:00"
+    },
+    {
+      "step": "profile update revision",
+      "ok": true,
+      "detail": {
+        "put": {
+          "revision": 1,
+          "nickname": "QA作者",
+          "majorId": 4,
+          "currentStage": "ENROLLED",
+          "bio": "隔离验收作者账号"
+        },
+        "get": {
+          "revision": 1,
+          "nickname": "QA作者",
+          "majorId": 4,
+          "currentStage": "ENROLLED",
+          "bio": "隔离验收作者账号"
+        }
+      },
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "article create idempotency",
+      "ok": true,
+      "detail": "articleId=1",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "initial draft state",
+      "ok": true,
+      "detail": "revision=0",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "draft image upload",
+      "ok": true,
+      "detail": {
+        "imageId": "a96ca00a-e434-4a4b-9242-1c4ea8e92626",
+        "url": "/api/v1/media/images/a96ca00a-e434-4a4b-9242-1c4ea8e92626",
+        "mimeType": "image/png",
+        "sizeBytes": 79,
+        "width": 16,
+        "height": 16
+      },
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "draft save revision+1",
+      "ok": true,
+      "detail": "revision=1",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "stale revision rejected 409",
+      "ok": true,
+      "detail": "REVISION_CONFLICT",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "publish preview canPublish",
+      "ok": true,
+      "detail": "missing=[] blockedBy=None images=1",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "publish success",
+      "ok": true,
+      "detail": {
+        "articleId": 1,
+        "versionId": 1,
+        "revision": 2,
+        "publishedAt": "2026-12-23T03:30:44.870283023Z",
+        "updatedAt": "2026-12-23T03:30:44.870283023Z"
+      },
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "publish receipt idempotency",
+      "ok": true,
+      "detail": {
+        "articleId": 1,
+        "versionId": 1,
+        "revision": 2,
+        "publishedAt": "2026-12-23T03:30:44.870283Z",
+        "updatedAt": "2026-12-23T03:30:44.870283Z"
+      },
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "public list contains published",
+      "ok": true,
+      "detail": "total=1",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "public detail readable",
+      "ok": true,
+      "detail": "title=AWS隔离验收文章：后端实习准备复盘 likes=0",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "keyword search finds article",
+      "ok": true,
+      "detail": "total=1",
+      "at": "2026-12-23T03:30:44+00:00"
+    },
+    {
+      "step": "public image binary + digest",
+      "ok": true,
+      "detail": "bytes=79 content-type=image/png",
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "favorite add and list",
+      "ok": true,
+      "detail": "items=[1]",
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "favorite remove",
+      "ok": true,
+      "detail": "total=0",
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "like add",
+      "ok": true,
+      "detail": {
+        "articleId": 1,
+        "liked": true,
+        "effectiveLikes": 1
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "like re-add",
+      "ok": true,
+      "detail": {
+        "articleId": 1,
+        "liked": true,
+        "effectiveLikes": 1
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "comment create",
+      "ok": true,
+      "detail": {
+        "commentId": 1,
+        "articleId": 1,
+        "rootCommentId": 1,
+        "replyToCommentId": null
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "reply create",
+      "ok": true,
+      "detail": {
+        "commentId": 2,
+        "articleId": 1,
+        "rootCommentId": 1,
+        "replyToCommentId": 1
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "comment list readable",
+      "ok": true,
+      "detail": "total=1",
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "reading session started",
+      "ok": true,
+      "detail": {
+        "sessionId": "fcf7d7fa-bd3e-40a9-8259-40cb7b398533",
+        "articleId": 1,
+        "businessDate": "2026-12-23",
+        "startedAt": "2026-12-23T03:30:45.417284Z",
+        "claimableAt": "2026-12-23T03:33:45.417284Z",
+        "requiredSeconds": 180
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "login reward eligible",
+      "ok": true,
+      "detail": {
+        "eligible": true,
+        "claimed": false
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "login reward claimed",
+      "ok": true,
+      "detail": {
+        "eventId": "183acdf9-e03d-4b5c-a027-e9d56748e6d1",
+        "action": "LOGIN_REWARD",
+        "businessDate": "2026-12-23",
+        "articleId": null,
+        "sessionId": null,
+        "delta": 2,
+        "balanceAfter": 2,
+        "walletRevision": 1,
+        "occurredAt": "2026-12-23T03:30:45.515061Z",
+        "rules": {
+          "version": "v1-2-1-180-2",
+          "timezone": "Asia/Shanghai",
+          "loginReward": 2,
+          "readingReward": 1,
+          "readingSeconds": 180,
+          "articleLimit": 2,
+          "dailyMaximum": 3,
+          "readerCanWithdraw": false
+        }
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "wallet credited",
+      "ok": true,
+      "detail": {
+        "balance": 2,
+        "receivedContribution": 0
+      },
+      "at": "2026-12-23T03:30:45+00:00"
+    },
+    {
+      "step": "register qa.reader2",
+      "ok": true,
+      "detail": "mail=mail-1797996645-15.eml subject==?UTF-8?B?5Z+O6Zmi5biu5rOo5YaM6aqM6K+B56CB?= user=3 cert=VALID",
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "report submit",
+      "ok": true,
+      "detail": {
+        "caseId": 1,
+        "revision": 1,
+        "state": "OPEN"
+      },
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "report request idempotency",
+      "ok": true,
+      "detail": {
+        "caseId": 1,
+        "revision": 1,
+        "state": "OPEN"
+      },
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "admin login",
+      "ok": true,
+      "detail": "expiresAt=2026-12-23T11:30:46.469923258Z",
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "admin capabilities",
+      "ok": true,
+      "detail": [
+        "CASE_READ",
+        "CASE_HANDLE",
+        "CONTENT_MODERATE",
+        "CATEGORY_MANAGE",
+        "GOVERNANCE_READ",
+        "USER_RESTRICT",
+        "CERTIFICATION_REVOKE",
+        "APPEAL_HANDLE",
+        "CONTRIBUTION_INVALIDATE"
+      ],
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "admin case list contains report",
+      "ok": true,
+      "detail": "total=1",
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "admin case claim",
+      "ok": true,
+      "detail": {
+        "caseId": 1,
+        "revision": 2,
+        "state": "PROCESSING"
+      },
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "admin case decision",
+      "ok": true,
+      "detail": {
+        "caseId": 1,
+        "revision": 3,
+        "state": "CLOSED"
+      },
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "case closed state",
+      "ok": true,
+      "detail": "state=CLOSED latestHistoryOutcome=NO_VIOLATION",
+      "at": "2026-12-23T03:30:46+00:00"
+    },
+    {
+      "step": "case audit records",
+      "ok": true,
+      "detail": "events=3",
+      "at": "2026-12-23T03:30:47+00:00"
+    },
+    {
+      "step": "reporter sees closed result and reply",
+      "ok": true,
+      "detail": "state=CLOSED",
+      "at": "2026-12-23T03:30:47+00:00"
+    },
+    {
+      "step": "coin spend idempotency",
+      "ok": true,
+      "detail": "delta=-1 event=5bbf8fdc-7521-4bf1-8baa-2ca8971ac5fd",
+      "at": "2026-12-23T03:30:47+00:00"
+    },
+    {
+      "step": "wallet debited once",
+      "ok": true,
+      "detail": "before=2 after=1 delta=-1",
+      "at": "2026-12-23T03:30:47+00:00"
+    },
+    {
+      "step": "coin ledger rows",
+      "ok": true,
+      "detail": [
+        "ARTICLE_COIN",
+        "LOGIN_REWARD"
+      ],
+      "at": "2026-12-23T03:30:47+00:00"
+    },
+    {
+      "step": "reading timer eligible",
+      "ok": true,
+      "detail": "reading={'eligible': True, 'claimed': False} session={'sessionId': 'fcf7d7fa-bd3e-40a9-8259-40cb7b398533', 'articleId': 1, 'businessDate': '2026-12-23', 'startedAt': '2026-12-23T03:30:45.417284Z', 'claimableAt': '2026-12-23T03:33:45.417284Z', 'requiredSeconds': 180}",
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "reading reward claimed",
+      "ok": true,
+      "detail": {
+        "eventId": "09f9fa8a-7e54-423b-86fb-5ab259024959",
+        "action": "READING_REWARD",
+        "businessDate": "2026-12-23",
+        "articleId": 1,
+        "sessionId": "fcf7d7fa-bd3e-40a9-8259-40cb7b398533",
+        "delta": 1,
+        "balanceAfter": 2,
+        "walletRevision": 3,
+        "occurredAt": "2026-12-23T03:33:49.486269Z",
+        "rules": {
+          "version": "v1-2-1-180-2",
+          "timezone": "Asia/Shanghai",
+          "loginReward": 2,
+          "readingReward": 1,
+          "readingSeconds": 180,
+          "articleLimit": 2,
+          "dailyMaximum": 3,
+          "readerCanWithdraw": false
+        }
+      },
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "unpublish",
+      "ok": true,
+      "detail": {
+        "articleId": 1,
+        "state": "AUTHOR_OFFLINE",
+        "revision": 3
+      },
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "unpublished hidden from public",
+      "ok": true,
+      "detail": "NOT_FOUND",
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "restore",
+      "ok": true,
+      "detail": {
+        "articleId": 1,
+        "state": "PUBLISHED",
+        "revision": 4
+      },
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "restored article public",
+      "ok": true,
+      "detail": "updatedAt=2026-12-23T03:30:44.870283Z",
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "reader blocked from admin API",
+      "ok": true,
+      "detail": "status=401 code=ADMIN_UNAUTHORIZED",
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "other user blocked from draft",
+      "ok": true,
+      "detail": "status=404 code=NOT_FOUND",
+      "at": "2026-12-23T03:33:49+00:00"
+    },
+    {
+      "step": "logout invalidates token",
+      "ok": true,
+      "detail": "UNAUTHORIZED",
+      "at": "2026-12-23T03:33:49+00:00"
+    }
+  ],
+  "state": {
+    "catalog": {
+      "jobs": [
+        {
+          "id": 1,
+          "name": "后端开发"
+        },
+        {
+          "id": 2,
+          "name": "前端开发"
+        },
+        {
+          "id": 3,
+          "name": "软件测试"
+        },
+        {
+          "id": 6,
+          "name": "测试开发"
+        },
+        {
+          "id": 22,
+          "name": "算法工程师"
+        },
+        {
+          "id": 23,
+          "name": "数据分析"
+        },
+        {
+          "id": 24,
+          "name": "产品经理"
+        },
+        {
+          "id": 25,
+          "name": "运维与 SRE"
+        }
+      ],
+      "majors": [
+        {
+          "id": 4,
+          "name": "软件工程"
+        },
+        {
+          "id": 5,
+          "name": "计算机科学与技术"
+        },
+        {
+          "id": 11,
+          "name": "应用统计学"
+        },
+        {
+          "id": 12,
+          "name": "人工智能"
+        },
+        {
+          "id": 13,
+          "name": "电子信息工程"
+        },
+        {
+          "id": 14,
+          "name": "电子科学与技术"
+        },
+        {
+          "id": 15,
+          "name": "自动化"
+        },
+        {
+          "id": 16,
+          "name": "机械电子工程"
+        },
+        {
+          "id": 17,
+          "name": "智能制造工程"
+        },
+        {
+          "id": 18,
+          "name": "土木工程"
+        },
+        {
+          "id": 19,
+          "name": "智能建造"
+        },
+        {
+          "id": 20,
+          "name": "建筑学"
+        },
+        {
+          "id": 21,
+          "name": "城乡规划"
+        }
+      ],
+      "companies": [
+        {
+          "id": 7,
+          "name": "网易伏羲"
+        }
+      ],
+      "topics": [
+        {
+          "id": 8,
+          "name": "经验复盘"
+        },
+        {
+          "id": 9,
+          "name": "投递与面试"
+        },
+        {
+          "id": 10,
+          "name": "项目准备"
+        }
+      ]
+    },
+    "articleId": 1,
+    "commentId": 1,
+    "caseId": 1,
+    "finalArticleRevision": 4
+  },
+  "userEmails": [
+    "qa.reader1@stu.hzcu.edu.cn",
+    "qa.author1@stu.hzcu.edu.cn",
+    "qa.reader2@stu.hzcu.edu.cn"
+  ]
+}

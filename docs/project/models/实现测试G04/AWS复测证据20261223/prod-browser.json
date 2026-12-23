@@ -1,0 +1,202 @@
+[
+  {
+    "page": "home",
+    "viewport": "desktop",
+    "status": 200,
+    "loadMs": 3992,
+    "title": "城院帮 · 校园经验",
+    "textLength": 467,
+    "h1": [
+      "下一次面试，\n从前人的经验出发。"
+    ],
+    "overflow": 0,
+    "bodyWidth": 1280,
+    "fcpMs": 1792,
+    "domContentLoadedMs": 1320,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\home-desktop.png"
+  },
+  {
+    "page": "discover",
+    "viewport": "desktop",
+    "status": 200,
+    "loadMs": 2780,
+    "title": "城院帮 · 校园经验",
+    "textLength": 1186,
+    "h1": [
+      "发现经验"
+    ],
+    "overflow": 0,
+    "bodyWidth": 1280,
+    "fcpMs": 704,
+    "domContentLoadedMs": 202,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\discover-desktop.png"
+  },
+  {
+    "page": "guide",
+    "viewport": "desktop",
+    "status": 200,
+    "loadMs": 2791,
+    "title": "城院帮 · 校园经验",
+    "textLength": 411,
+    "h1": [
+      "使用指南"
+    ],
+    "overflow": 0,
+    "bodyWidth": 1280,
+    "fcpMs": 500,
+    "domContentLoadedMs": 212,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\guide-desktop.png"
+  },
+  {
+    "page": "article",
+    "viewport": "desktop",
+    "status": 200,
+    "loadMs": 2799,
+    "title": "城院帮 · 校园经验",
+    "textLength": 929,
+    "h1": [
+      "被问到过拟合和数据泄漏，怎样结合自己的代码回答"
+    ],
+    "overflow": 0,
+    "bodyWidth": 1280,
+    "fcpMs": 504,
+    "domContentLoadedMs": 203,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\article-desktop.png"
+  },
+  {
+    "page": "account",
+    "viewport": "desktop",
+    "status": 200,
+    "loadMs": 2807,
+    "title": "城院帮 · 校园经验",
+    "textLength": 170,
+    "h1": [
+      "校园账号登录"
+    ],
+    "overflow": 0,
+    "bodyWidth": 1280,
+    "fcpMs": 516,
+    "domContentLoadedMs": 211,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\account-desktop.png"
+  },
+  {
+    "page": "home",
+    "viewport": "mobile",
+    "status": 200,
+    "loadMs": 3645,
+    "title": "城院帮 · 校园经验",
+    "textLength": 467,
+    "h1": [
+      "下一次面试，\n从前人的经验出发。"
+    ],
+    "overflow": 0,
+    "bodyWidth": 390,
+    "fcpMs": 1212,
+    "domContentLoadedMs": 1032,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\home-mobile.png"
+  },
+  {
+    "page": "discover",
+    "viewport": "mobile",
+    "status": 200,
+    "loadMs": 2791,
+    "title": "城院帮 · 校园经验",
+    "textLength": 1186,
+    "h1": [
+      "发现经验"
+    ],
+    "overflow": 0,
+    "bodyWidth": 390,
+    "fcpMs": 488,
+    "domContentLoadedMs": 218,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\discover-mobile.png"
+  },
+  {
+    "page": "guide",
+    "viewport": "mobile",
+    "status": 200,
+    "loadMs": 2777,
+    "title": "城院帮 · 校园经验",
+    "textLength": 391,
+    "h1": [
+      "使用指南"
+    ],
+    "overflow": 0,
+    "bodyWidth": 390,
+    "fcpMs": 488,
+    "domContentLoadedMs": 213,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\guide-mobile.png"
+  },
+  {
+    "page": "article",
+    "viewport": "mobile",
+    "status": 200,
+    "loadMs": 2773,
+    "title": "城院帮 · 校园经验",
+    "textLength": 865,
+    "h1": [
+      "被问到过拟合和数据泄漏，怎样结合自己的代码回答"
+    ],
+    "overflow": 0,
+    "bodyWidth": 390,
+    "fcpMs": 512,
+    "domContentLoadedMs": 215,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\article-mobile.png"
+  },
+  {
+    "page": "account",
+    "viewport": "mobile",
+    "status": 200,
+    "loadMs": 2773,
+    "title": "城院帮 · 校园经验",
+    "textLength": 170,
+    "h1": [
+      "校园账号登录"
+    ],
+    "overflow": 0,
+    "bodyWidth": 390,
+    "fcpMs": 488,
+    "domContentLoadedMs": 215,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "failed": [],
+    "shot": "C:\\Users\\wangc\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\qa-1223\\prod-shots\\account-mobile.png"
+  }
+]

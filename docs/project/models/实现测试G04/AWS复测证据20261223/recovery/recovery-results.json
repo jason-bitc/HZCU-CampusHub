@@ -1,0 +1,126 @@
+{
+  "startedAt": "2026-12-23T03:37:27+00:00",
+  "database": "campushub_delivery",
+  "steps": [
+    {
+      "step": "pre-backup state",
+      "ok": true,
+      "at": "2026-12-23T03:37:27+00:00",
+      "counts": {
+        "users": 3,
+        "articles": 1,
+        "comments": 2,
+        "coinEvents": 3,
+        "cases": 1,
+        "versions": 1
+      },
+      "mediaFiles": 1
+    },
+    {
+      "step": "backup database and media",
+      "ok": true,
+      "at": "2026-12-23T03:37:28+00:00",
+      "startedEpoch": 1797997047.9349198,
+      "finishedEpoch": 1797997048.212449,
+      "durationSeconds": 0.28,
+      "sqlBytes": 88192,
+      "sqlSha256": "9e2cfa042939cf43f18b4512689bd9944d69d87e49c8239c165bc06de7253436",
+      "mediaBytes": 321,
+      "mediaSha256": "b8b40d94c237528dc61a3f62ae1ba6a10fb7fa25a195183e3e2d54ace94887f8",
+      "completedAt": "2026-12-23T03:37:28+00:00"
+    },
+    {
+      "step": "simulated fault: service stopped, QA database emptied, media removed",
+      "ok": true,
+      "at": "2026-12-23T03:37:29+00:00",
+      "tablesAfter": 0,
+      "mediaFiles": 0
+    },
+    {
+      "step": "restore database and media",
+      "ok": true,
+      "at": "2026-12-23T03:37:33+00:00",
+      "counts": {
+        "users": 3,
+        "articles": 1,
+        "comments": 2,
+        "coinEvents": 3,
+        "cases": 1,
+        "versions": 1
+      },
+      "mediaFiles": 1
+    },
+    {
+      "step": "service restart health UP",
+      "ok": true,
+      "at": "2026-12-23T03:37:44+00:00"
+    },
+    {
+      "step": "public article and media readable after restore",
+      "ok": true,
+      "at": "2026-12-23T03:37:45+00:00",
+      "title": "AWS隔离验收文章：后端实习准备复盘",
+      "comments": 1,
+      "mediaShaMatch": true
+    }
+  ],
+  "articleId": 1,
+  "backup": {
+    "startedEpoch": 1797997047.9349198,
+    "finishedEpoch": 1797997048.212449,
+    "durationSeconds": 0.28,
+    "sqlBytes": 88192,
+    "sqlSha256": "9e2cfa042939cf43f18b4512689bd9944d69d87e49c8239c165bc06de7253436",
+    "mediaBytes": 321,
+    "mediaSha256": "b8b40d94c237528dc61a3f62ae1ba6a10fb7fa25a195183e3e2d54ace94887f8",
+    "completedAt": "2026-12-23T03:37:28+00:00"
+  },
+  "recovery": {
+    "faultStartedEpoch": 1797997048.21298,
+    "restoreStartedEpoch": 1797997049.4399977,
+    "verifiedEpoch": 1797997065.1812668,
+    "restoreDurationSeconds": 15.74,
+    "rtoSeconds": 16.97,
+    "rpoSeconds": 0.0,
+    "backupCompletedEpoch": 1797997048.212449,
+    "targets": {
+      "rtoSecondsMax": 600,
+      "rpoSecondsMax": 86400
+    },
+    "withinTargets": true,
+    "verified": true,
+    "finishedAt": "2026-12-23T03:37:45+00:00",
+    "countsBefore": {
+      "users": 3,
+      "articles": 1,
+      "comments": 2,
+      "coinEvents": 3,
+      "cases": 1,
+      "versions": 1
+    },
+    "countsAfter": {
+      "users": 3,
+      "articles": 1,
+      "comments": 2,
+      "coinEvents": 3,
+      "cases": 1,
+      "versions": 1
+    },
+    "mediaBefore": [
+      {
+        "path": "objects/a96ca00a-e434-4a4b-9242-1c4ea8e92626",
+        "size": 79,
+        "sha256": "92fce9e8f2ebc4a95f661de254765a381b3030eafff893b7bd42cc213ff88150"
+      }
+    ],
+    "mediaAfter": [
+      {
+        "path": "objects/a96ca00a-e434-4a4b-9242-1c4ea8e92626",
+        "size": 79,
+        "sha256": "92fce9e8f2ebc4a95f661de254765a381b3030eafff893b7bd42cc213ff88150"
+      }
+    ]
+  },
+  "finishedAt": "2026-12-23T03:37:45+00:00",
+  "ok": true
+}

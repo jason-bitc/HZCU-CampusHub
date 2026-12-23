@@ -1,0 +1,470 @@
+{
+  "checkedAt": "2026-12-23T02:40:31+00:00",
+  "catalog": {
+    "status": 200,
+    "ms": 669.9,
+    "jobs": 8,
+    "majors": 13,
+    "companies": 1,
+    "topics": 3
+  },
+  "pages": [
+    {
+      "page": 1,
+      "status": 200,
+      "ms": 553.1,
+      "count": 20,
+      "total": 41
+    },
+    {
+      "page": 2,
+      "status": 200,
+      "ms": 525.4,
+      "count": 20,
+      "total": 41
+    },
+    {
+      "page": 3,
+      "status": 200,
+      "ms": 541.3,
+      "count": 1,
+      "total": 41
+    }
+  ],
+  "listCount": 41,
+  "uniqueIds": 41,
+  "totalFromApi": 41,
+  "details": [
+    {
+      "id": 24,
+      "status": 200,
+      "ms": 526.2,
+      "title": "被问到过拟合和数据泄漏，怎样结合自己的代码回答",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.536325Z"
+    },
+    {
+      "id": 20,
+      "status": 200,
+      "ms": 573.2,
+      "title": "多次进入二面仍未拿到实习，怎样调整下一周的投递",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:30.429735Z"
+    },
+    {
+      "id": 11,
+      "status": 200,
+      "ms": 560.6,
+      "title": "只有开发项目，怎样准备测试实习的第一组用例",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:18.371728Z"
+    },
+    {
+      "id": 48,
+      "status": 200,
+      "ms": 543.7,
+      "title": "嘿嘿",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "FIRST_HAND",
+      "publishedAt": "2026-12-21T10:17:30.818389Z"
+    },
+    {
+      "id": 42,
+      "status": 200,
+      "ms": 531.4,
+      "title": "城乡规划实习：调研、制图和 GIS 该先把哪一样练熟",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.567492Z"
+    },
+    {
+      "id": 41,
+      "status": 200,
+      "ms": 546.6,
+      "title": "建筑设计实习面试：从概念、规范和落地三件事准备",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.566366Z"
+    },
+    {
+      "id": 40,
+      "status": 200,
+      "ms": 538.1,
+      "title": "建筑学作品集从哪开始：课程作业怎样挑和排",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.565288Z"
+    },
+    {
+      "id": 39,
+      "status": 200,
+      "ms": 531.6,
+      "title": "土木简历里的课程设计和测量实习，怎样写才不空",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.558683Z"
+    },
+    {
+      "id": 38,
+      "status": 200,
+      "ms": 533.0,
+      "title": "土木专业实习怎么找：施工、造价、设计院和检测各看什么",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.556614Z"
+    },
+    {
+      "id": 37,
+      "status": 200,
+      "ms": 545.2,
+      "title": "工业机器人和产线仿真的项目，面试会被追问什么",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.555595Z"
+    },
+    {
+      "id": 36,
+      "status": 200,
+      "ms": 558.5,
+      "title": "智能制造实习要准备什么：从车间数据到 MES 的入门",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.554431Z"
+    },
+    {
+      "id": 35,
+      "status": 200,
+      "ms": 553.5,
+      "title": "机械类的课程设计，怎样写成简历上的一行项目",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.553400Z"
+    },
+    {
+      "id": 34,
+      "status": 200,
+      "ms": 540.6,
+      "title": "机电专业的第一份实习：结构、电控和测试岗分别在做什么",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.552366Z"
+    },
+    {
+      "id": 33,
+      "status": 200,
+      "ms": 536.8,
+      "title": "自控原理的 PID、根轨迹和状态空间，面试会怎么问",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.551365Z"
+    },
+    {
+      "id": 32,
+      "status": 200,
+      "ms": 511.6,
+      "title": "自动化专业找实习，PLC、嵌入式和控制算法怎么选入口",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.550293Z"
+    },
+    {
+      "id": 31,
+      "status": 200,
+      "ms": 525.2,
+      "title": "从电路设计到测试岗：电子专业简历里怎样写课程项目",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.549218Z"
+    },
+    {
+      "id": 30,
+      "status": 200,
+      "ms": 741.7,
+      "title": "电子科学与技术求职：器件、工艺还是电路，方向怎么选",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.542737Z"
+    },
+    {
+      "id": 29,
+      "status": 200,
+      "ms": 582.4,
+      "title": "硬件岗面试里的模电数电题，怎样结合实验课复习",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.541619Z"
+    },
+    {
+      "id": 28,
+      "status": 200,
+      "ms": 1532.6,
+      "title": "嵌入式实习面试前，把一块开发板上的项目讲清楚",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.540598Z"
+    },
+    {
+      "id": 27,
+      "status": 200,
+      "ms": 809.4,
+      "title": "统计岗笔试里常见的概率题，复习从哪几块开始",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.539563Z"
+    },
+    {
+      "id": 26,
+      "status": 200,
+      "ms": 614.4,
+      "title": "投数据分析实习，先把一份问卷或实验分析讲成案例",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.538271Z"
+    },
+    {
+      "id": 25,
+      "status": 200,
+      "ms": 554.8,
+      "title": "模型上线不是终点：算法岗面试里的工程题怎样答",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.537288Z"
+    },
+    {
+      "id": 23,
+      "status": 200,
+      "ms": 562.0,
+      "title": "投算法实习前，先把一个机器学习项目讲完整",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T12:52:07.535139Z"
+    },
+    {
+      "id": 19,
+      "status": 200,
+      "ms": 535.8,
+      "title": "从手写列表到数组越界，Java 基础题怎样现场自查",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:29.067507Z"
+    },
+    {
+      "id": 18,
+      "status": 200,
+      "ms": 544.6,
+      "title": "第一段实习只做了基础增删改查，简历还能写什么",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:27.716259Z"
+    },
+    {
+      "id": 17,
+      "status": 200,
+      "ms": 577.7,
+      "title": "通过了杭州凌迪的前端面试，为什么还要重新衡量岗位",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:26.393174Z"
+    },
+    {
+      "id": 16,
+      "status": 200,
+      "ms": 573.5,
+      "title": "杭州一场前端面试之后，怎样复习组件通信和定时器",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:25.044651Z"
+    },
+    {
+      "id": 15,
+      "status": 200,
+      "ms": 552.3,
+      "title": "海康威视 C++ 面试记录里，项目压测怎样接上并发问题",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:23.728461Z"
+    },
+    {
+      "id": 14,
+      "status": 200,
+      "ms": 524.1,
+      "title": "两次 Java 面试之间，先补项目还是先补基础",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:22.411867Z"
+    },
+    {
+      "id": 13,
+      "status": 200,
+      "ms": 538.6,
+      "title": "约面时间有变，怎样把城市、到岗和返校安排一次说清",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:21.045628Z"
+    },
+    {
+      "id": 12,
+      "status": 200,
+      "ms": 535.6,
+      "title": "投了后端却收到测试面试邀请，去之前问什么",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:19.714423Z"
+    },
+    {
+      "id": 10,
+      "status": 200,
+      "ms": 517.5,
+      "title": "简历里的“首屏变快了”，怎样拿出可信的测量记录",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:16.997935Z"
+    },
+    {
+      "id": 9,
+      "status": 200,
+      "ms": 758.6,
+      "title": "美团前端一面后，怎样准备下一轮现场编码",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:15.645897Z"
+    },
+    {
+      "id": 8,
+      "status": 200,
+      "ms": 563.9,
+      "title": "小程序项目被追问开发动机，怎样回答更具体",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:14.007609Z"
+    },
+    {
+      "id": 7,
+      "status": 200,
+      "ms": 553.3,
+      "title": "大二投后端实习，课表和检索项目都要讲清楚",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:12.683368Z"
+    },
+    {
+      "id": 6,
+      "status": 200,
+      "ms": 564.9,
+      "title": "用过 AI 写代码，面试时怎样说明自己做了什么",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:11.332485Z"
+    },
+    {
+      "id": 5,
+      "status": 200,
+      "ms": 517.1,
+      "title": "杭州测开实习面试复盘：接口、压测和场景题怎样准备",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:09.984128Z"
+    },
+    {
+      "id": 4,
+      "status": 200,
+      "ms": 541.6,
+      "title": "从第一份实习到秋招：一位 Java 求职者如何做选择",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:08.661449Z"
+    },
+    {
+      "id": 3,
+      "status": 200,
+      "ms": 539.5,
+      "title": "一场面试结束后，怎样写出有用的复盘",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:07.354411Z"
+    },
+    {
+      "id": 2,
+      "status": 200,
+      "ms": 546.7,
+      "title": "接受实习面试前，先把工作安排问清楚",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:05.992427Z"
+    },
+    {
+      "id": 1,
+      "status": 200,
+      "ms": 757.8,
+      "title": "面试时，怎样讲清自己做过的项目",
+      "hasBody": true,
+      "hasSummary": true,
+      "sourceType": "CURATED",
+      "publishedAt": "2026-12-17T09:32:04.147491Z"
+    }
+  ],
+  "detailOk": 41,
+  "detailFail": 0,
+  "detailMs": {
+    "min": 511.6,
+    "max": 1532.6,
+    "median": 546.6,
+    "p95": 757.8
+  },
+  "adminWithoutToken": {
+    "status": 404,
+    "ms": 511.1,
+    "code": null
+  },
+  "missingArticle": {
+    "status": 404,
+    "code": "NOT_FOUND"
+  },
+  "invalidQuery": {
+    "status": 400,
+    "code": "INVALID_PARAMETER"
+  }
+}

@@ -1,0 +1,494 @@
+{
+  "mode": "srs",
+  "dataset": {
+    "users": 200,
+    "articles": 2000,
+    "comments": 5000,
+    "coinEvents": 0,
+    "walletMismatches": 0,
+    "brokenPublicVersions": 0
+  },
+  "thinkSeconds": 0.2,
+  "startSnapshotSha256": "d4c66859e6279b685df6c92f06e9607092e042f37ea1c3d6148d2d0fc83b5b90",
+  "appliedMigrations": [
+    "1",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18"
+  ],
+  "jarSha256": "9d36e7a633d88b2b4111eedbc80b02d4ee8950053527751445d5e3a595b25c2c",
+  "environment": {
+    "os": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.39",
+    "logicalCpu": 2,
+    "jvmHeapMaximumMiB": 512,
+    "mysqlVersion": "8.0.46-0ubuntu0.24.04.6"
+  },
+  "applicationPid": 3712,
+  "mysqlPid": 2209,
+  "loadGeneratorPid": 3709,
+  "stages": [
+    {
+      "stage": "precheck",
+      "concurrency": 3,
+      "plannedSeconds": 4,
+      "durationSeconds": 4.11,
+      "requests": 47,
+      "readP95Ms": 255.82,
+      "writeP95Ms": 277.35,
+      "errorRate": 0.0,
+      "requestsPerSecond": 11.43,
+      "operations": {
+        "read-list": 21,
+        "read-detail": 20,
+        "write-draft": 3,
+        "write-comment": 3
+      },
+      "operationP95Ms": {
+        "read-list": 259.76,
+        "read-detail": 27.41,
+        "write-draft": 277.35,
+        "write-comment": 113.03
+      },
+      "errors": {},
+      "start": 1797992095.0680327,
+      "end": 1797992099.1806052,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 5003,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "normal-ramp",
+      "concurrency": 30,
+      "plannedSeconds": 60,
+      "durationSeconds": 60.6,
+      "requests": 3285,
+      "readP95Ms": 235.44,
+      "writeP95Ms": 263.94,
+      "errorRate": 0.0,
+      "requestsPerSecond": 54.21,
+      "operations": {
+        "read-list": 1315,
+        "read-detail": 1310,
+        "write-draft": 331,
+        "write-comment": 329
+      },
+      "operationP95Ms": {
+        "read-list": 268.56,
+        "read-detail": 163.94,
+        "write-draft": 264.09,
+        "write-comment": 262.69
+      },
+      "errors": {},
+      "start": 1797992107.25234,
+      "end": 1797992167.8520696,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 5329,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "normal",
+      "concurrency": 30,
+      "plannedSeconds": 600,
+      "durationSeconds": 600.29,
+      "requests": 57562,
+      "readP95Ms": 251.56,
+      "writeP95Ms": 279.51,
+      "errorRate": 0.0,
+      "requestsPerSecond": 95.89,
+      "operations": {
+        "read-detail": 23022,
+        "read-list": 23029,
+        "write-comment": 5756,
+        "write-draft": 5755
+      },
+      "operationP95Ms": {
+        "read-detail": 171.21,
+        "read-list": 282.2,
+        "write-comment": 273.34,
+        "write-draft": 285.62
+      },
+      "errors": {},
+      "start": 1797992167.8826158,
+      "end": 1797992768.1961987,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 11085,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-10-ramp",
+      "concurrency": 10,
+      "plannedSeconds": 30,
+      "durationSeconds": 30.21,
+      "requests": 769,
+      "readP95Ms": 37.02,
+      "writeP95Ms": 20.9,
+      "errorRate": 0.0,
+      "requestsPerSecond": 25.46,
+      "operations": {
+        "read-list": 307,
+        "read-detail": 308,
+        "write-draft": 77,
+        "write-comment": 77
+      },
+      "operationP95Ms": {
+        "read-list": 40.63,
+        "read-detail": 8.06,
+        "write-draft": 20.56,
+        "write-comment": 21.96
+      },
+      "errors": {},
+      "start": 1797992774.6675005,
+      "end": 1797992804.8773263,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 5077,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-10",
+      "concurrency": 10,
+      "plannedSeconds": 120,
+      "durationSeconds": 120.19,
+      "requests": 5486,
+      "readP95Ms": 48.65,
+      "writeP95Ms": 31.49,
+      "errorRate": 0.0,
+      "requestsPerSecond": 45.64,
+      "operations": {
+        "read-detail": 2192,
+        "read-list": 2197,
+        "write-comment": 548,
+        "write-draft": 549
+      },
+      "operationP95Ms": {
+        "read-detail": 11.42,
+        "read-list": 55.99,
+        "write-comment": 31.49,
+        "write-draft": 29.87
+      },
+      "errors": {},
+      "start": 1797992804.9072828,
+      "end": 1797992925.0990498,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 5625,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-30-ramp",
+      "concurrency": 30,
+      "plannedSeconds": 30,
+      "durationSeconds": 30.27,
+      "requests": 1964,
+      "readP95Ms": 127.13,
+      "writeP95Ms": 96.14,
+      "errorRate": 0.0,
+      "requestsPerSecond": 64.88,
+      "operations": {
+        "read-list": 785,
+        "read-detail": 785,
+        "write-draft": 196,
+        "write-comment": 198
+      },
+      "operationP95Ms": {
+        "read-list": 147.4,
+        "read-detail": 55.8,
+        "write-draft": 101.27,
+        "write-comment": 88.75
+      },
+      "errors": {},
+      "start": 1797992925.1303267,
+      "end": 1797992955.399692,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 5823,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-30",
+      "concurrency": 30,
+      "plannedSeconds": 120,
+      "durationSeconds": 120.26,
+      "requests": 12477,
+      "readP95Ms": 195.83,
+      "writeP95Ms": 179.68,
+      "errorRate": 0.0,
+      "requestsPerSecond": 103.75,
+      "operations": {
+        "read-detail": 4994,
+        "read-list": 4992,
+        "write-draft": 1246,
+        "write-comment": 1245
+      },
+      "operationP95Ms": {
+        "read-detail": 119.79,
+        "read-list": 218.16,
+        "write-draft": 175.92,
+        "write-comment": 179.68
+      },
+      "errors": {},
+      "start": 1797992955.4301808,
+      "end": 1797993075.6980805,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 7068,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-50-ramp",
+      "concurrency": 50,
+      "plannedSeconds": 30,
+      "durationSeconds": 30.48,
+      "requests": 2473,
+      "readP95Ms": 294.29,
+      "writeP95Ms": 366.59,
+      "errorRate": 0.0,
+      "requestsPerSecond": 81.14,
+      "operations": {
+        "read-list": 990,
+        "read-detail": 988,
+        "write-draft": 247,
+        "write-comment": 248
+      },
+      "operationP95Ms": {
+        "read-list": 320.54,
+        "read-detail": 231.96,
+        "write-draft": 318.35,
+        "write-comment": 390.45
+      },
+      "errors": {},
+      "start": 1797993075.7511659,
+      "end": 1797993106.2298558,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 7316,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-50",
+      "concurrency": 50,
+      "plannedSeconds": 120,
+      "durationSeconds": 120.46,
+      "requests": 12594,
+      "readP95Ms": 483.04,
+      "writeP95Ms": 620.78,
+      "errorRate": 0.0,
+      "requestsPerSecond": 104.55,
+      "operations": {
+        "read-detail": 5038,
+        "read-list": 5031,
+        "write-comment": 1262,
+        "write-draft": 1263
+      },
+      "operationP95Ms": {
+        "read-detail": 436.01,
+        "read-list": 516.8,
+        "write-comment": 629.24,
+        "write-draft": 611.84
+      },
+      "errors": {},
+      "start": 1797993106.260781,
+      "end": 1797993226.7206736,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 8578,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-100-ramp",
+      "concurrency": 100,
+      "plannedSeconds": 30,
+      "durationSeconds": 31.05,
+      "requests": 2886,
+      "readP95Ms": 869.39,
+      "writeP95Ms": 1153.61,
+      "errorRate": 0.0,
+      "requestsPerSecond": 92.95,
+      "operations": {
+        "read-list": 1143,
+        "read-detail": 1157,
+        "write-draft": 296,
+        "write-comment": 290
+      },
+      "operationP95Ms": {
+        "read-list": 907.43,
+        "read-detail": 815.1,
+        "write-draft": 1290.64,
+        "write-comment": 1094.0
+      },
+      "errors": {},
+      "start": 1797993226.7512665,
+      "end": 1797993257.7995458,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 8868,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stress-100",
+      "concurrency": 100,
+      "plannedSeconds": 120,
+      "durationSeconds": 120.9,
+      "requests": 12303,
+      "readP95Ms": 1345.12,
+      "writeP95Ms": 1864.67,
+      "errorRate": 0.0,
+      "requestsPerSecond": 101.76,
+      "operations": {
+        "read-detail": 4917,
+        "read-list": 4919,
+        "write-comment": 1232,
+        "write-draft": 1235
+      },
+      "operationP95Ms": {
+        "read-detail": 1297.85,
+        "read-list": 1380.59,
+        "write-comment": 1843.58,
+        "write-draft": 1878.18
+      },
+      "errors": {},
+      "start": 1797993257.830612,
+      "end": 1797993378.7394166,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 10100,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "after-stress",
+      "concurrency": 10,
+      "plannedSeconds": 120,
+      "durationSeconds": 120.2,
+      "requests": 5465,
+      "readP95Ms": 50.68,
+      "writeP95Ms": 34.9,
+      "errorRate": 0.0,
+      "requestsPerSecond": 45.47,
+      "operations": {
+        "read-detail": 2185,
+        "read-list": 2187,
+        "write-draft": 546,
+        "write-comment": 547
+      },
+      "operationP95Ms": {
+        "read-detail": 13.44,
+        "read-list": 61.3,
+        "write-draft": 32.25,
+        "write-comment": 37.23
+      },
+      "errors": {},
+      "start": 1797993378.7700653,
+      "end": 1797993498.9715362,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 10647,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    },
+    {
+      "stage": "stability",
+      "concurrency": 10,
+      "plannedSeconds": 1800,
+      "durationSeconds": 1800.2,
+      "requests": 81821,
+      "readP95Ms": 49.94,
+      "writeP95Ms": 33.85,
+      "errorRate": 0.0,
+      "requestsPerSecond": 45.45,
+      "operations": {
+        "read-list": 32730,
+        "read-detail": 32727,
+        "write-draft": 8183,
+        "write-comment": 8181
+      },
+      "operationP95Ms": {
+        "read-list": 60.83,
+        "read-detail": 12.8,
+        "write-draft": 31.97,
+        "write-comment": 35.03
+      },
+      "errors": {},
+      "start": 1797993505.4663637,
+      "end": 1797995305.6984353,
+      "counts": {
+        "users": 200,
+        "articles": 2000,
+        "comments": 13181,
+        "coinEvents": 0,
+        "walletMismatches": 0,
+        "brokenPublicVersions": 0
+      }
+    }
+  ],
+  "after": {
+    "users": 200,
+    "articles": 2000,
+    "comments": 13181,
+    "coinEvents": 0,
+    "walletMismatches": 0,
+    "brokenPublicVersions": 0
+  }
+}
