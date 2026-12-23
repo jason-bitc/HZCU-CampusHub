@@ -183,7 +183,8 @@ function retryImage(event: MouseEvent) {
   }
 }
 function locateSection() {
-  const anchor = (tocButton.value?.getBoundingClientRect().bottom || 0) + 22;
+  const anchor =
+    (tocButton.value?.parentElement?.getBoundingClientRect().bottom || 0) + 24;
   let current = "";
   for (const heading of bodyElement.value?.querySelectorAll<HTMLElement>(
     "[id^=section-]",
@@ -203,10 +204,19 @@ function updateSection() {
 watch(
   () => props.toc,
   (enabled, _, cleanup) => {
+    const outside = (event: Event) => {
+      if (
+        tocOpen.value &&
+        !tocButton.value?.parentElement?.contains(event.target as Node)
+      )
+        tocOpen.value = false;
+    };
     if (!enabled) return;
+    document.addEventListener("pointerdown", outside);
     window.addEventListener("scroll", updateSection, { passive: true });
     window.addEventListener("resize", updateSection);
     cleanup(() => {
+      document.removeEventListener("pointerdown", outside);
       window.removeEventListener("scroll", updateSection);
       window.removeEventListener("resize", updateSection);
       cancelAnimationFrame(frame);
@@ -251,19 +261,21 @@ function jump(id: string) {
   currentHeading.value = id;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: "start" });
+  heading.scrollIntoView({
+    block: "start",
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+  });
 }
 defineExpose({ locateSection, jump, headings, currentHeading });
 </script>
 <template>
   <div class="markdown-shell">
-    <div
-      v-if="toc && headings.length"
-      class="toc-tools"
-      @keydown.esc.stop.prevent="closeToc"
-    >
+    <div v-if="toc" class="toc-tools" @keydown.esc.stop.prevent="closeToc">
       <button
         ref="tocButton"
+        v-show="headings.length"
         class="toc-trigger"
         :aria-expanded="tocOpen"
         aria-controls="reading-toc"
@@ -271,9 +283,11 @@ defineExpose({ locateSection, jump, headings, currentHeading });
       >
         目录
       </button>
+      <slot name="reading-tools" />
       <nav
         v-show="tocOpen"
         id="reading-toc"
+        tabindex="-1"
         ref="tocPanel"
         class="toc-panel"
         aria-label="文章目录"

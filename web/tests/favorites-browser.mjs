@@ -93,7 +93,7 @@ try {
     const state = await api(`/articles/${row.id}/interaction-state`);
     originals.push({ id: row.id, favorited: state.favorited });
   }
-  await page.goto(base);
+  await page.goto(base + "/#/discover");
   await page.locator(".article-card").first().waitFor();
   assert.equal(await page.locator(".discovery-sidebar").count(), 0);
   for (const row of articles) {

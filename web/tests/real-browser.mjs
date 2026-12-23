@@ -116,6 +116,7 @@ const report = {
 };
 try {
   await page.goto(base);
+  await page.locator(".hero-actions a[href*=discover]").click();
   await page.locator(".article-card").first().waitFor();
   await shot("W01-discover-desktop.png");
   await shot("W01-discover-mobile.png", 390, 844);
@@ -125,7 +126,7 @@ try {
   await page.getByRole("button", { name: "搜索", exact: true }).click();
   await page.getByRole("heading", { name: "当前条件下还没有经验" }).waitFor();
   assertions.push("real empty-result and clear-filter recovery");
-  await page.getByRole("button", { name: "清除所有条件", exact: true }).click();
+  await page.getByRole("button", { name: "清除全部", exact: true }).click();
   await page.locator(".article-card").first().waitFor();
   await page.locator(".article-card h2 a").first().click();
   await page.locator(".markdown :is(h1, h2, h3)").first().waitFor();

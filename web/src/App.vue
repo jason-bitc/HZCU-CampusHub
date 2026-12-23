@@ -10,8 +10,7 @@ import BackToTop from "./components/BackToTop.vue";
 const route = useRoute();
 const consoleRoute = surface !== "user";
 const staticDemo =
-  typeof __CAMPUSHUB_STATIC_DEMO__ !== "undefined" &&
-  __CAMPUSHUB_STATIC_DEMO__;
+  typeof __CAMPUSHUB_STATIC_DEMO__ !== "undefined" && __CAMPUSHUB_STATIC_DEMO__;
 const logoSrc = `${import.meta.env.BASE_URL}campushub-logo.png`;
 const siteHeader = ref<HTMLElement>();
 let headerObserver: ResizeObserver | undefined;
@@ -31,8 +30,13 @@ async function initializeMember() {
     session.me = await get<Me>("/me", true);
     session.status = "ready";
   } catch (error) {
-    if (session.status !== "limited" && !(error instanceof ApiError
-      && (error.status === 401 || error.code === "SESSION_CHANGED"))) {
+    if (
+      session.status !== "limited" &&
+      !(
+        error instanceof ApiError &&
+        (error.status === 401 || error.code === "SESSION_CHANGED")
+      )
+    ) {
       session.status = "error";
       session.message = message(error);
     }
@@ -44,7 +48,9 @@ function reloadRestoredPage(event: PageTransitionEvent) {
   if (event.persisted) window.location.reload();
 }
 onMounted(() => {
-  stopSessionListener = onBrowserSessionChange(surface, () => window.location.reload());
+  stopSessionListener = onBrowserSessionChange(surface, () =>
+    window.location.reload(),
+  );
   window.addEventListener("pageshow", reloadRestoredPage);
 });
 onBeforeUnmount(() => {
@@ -90,11 +96,17 @@ onBeforeUnmount(() => headerObserver?.disconnect());
         </RouterLink>
         <nav aria-label="主导航">
           <RouterLink to="/" :class="{ active: route.path === '/' }"
-            >发现</RouterLink
-          ><RouterLink to="/favorites" active-class="active"
-            >我的收藏</RouterLink
-          ><RouterLink to="/workspace" active-class="active"
-            >创作工作区</RouterLink
+            >首页</RouterLink
+          ><RouterLink to="/discover" active-class="active">发现</RouterLink
+          ><RouterLink to="/favorites" active-class="active">收藏</RouterLink
+          ><RouterLink
+            to="/workspace"
+            :class="{
+              active:
+                route.path === '/workspace' ||
+                route.path.startsWith('/editor/'),
+            }"
+            >创作</RouterLink
           ><RouterLink
             to="/me"
             :class="{
@@ -172,11 +184,15 @@ onBeforeUnmount(() => headerObserver?.disconnect());
     </div>
     <main id="main" tabindex="-1">
       <RouterView v-slot="{ Component }"
-        ><component
-          :is="Component"
-          :key="route.path === '/account' ? route.path
-            : `${route.path === '/me/cases/new' ? route.fullPath : route.path}:${session.epoch}`"
-      /></RouterView>
+        ><Transition name="page"
+          ><component
+            :is="Component"
+            :key="
+              route.path === '/account'
+                ? route.path
+                : `${route.path === '/me/cases/new' ? route.fullPath : route.path}:${session.epoch}`
+            "
+        /></Transition></RouterView>
     </main>
     <footer class="site-footer">
       <span>城院帮 · 分享经历，找到自己的起点</span

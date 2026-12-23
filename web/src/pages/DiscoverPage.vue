@@ -21,7 +21,7 @@ const route = useRoute();
 const router = useRouter();
 const catalog = ref<Catalog>();
 const result = ref<Page<Article>>();
-const resultPath = ref("/");
+const resultPath = ref("/discover");
 const profile = ref<Profile>();
 const busy = ref(false);
 const error = ref("");
@@ -69,26 +69,35 @@ function change(key: string, value: string) {
   const query: LocationQueryRaw = { ...route.query, page: "1" };
   if (value) query[key] = value;
   else delete query[key];
-  void router.push({ path: "/", query });
+  void router.push({ path: "/discover", query });
 }
 function applyFilters() {
-  if (!unapplied.value) return;
+  keyword.value = keyword.value.trim();
+  if (
+    !unapplied.value &&
+    selected("keyword") === keyword.value &&
+    !error.value
+  ) {
+    resultHeading.value?.scrollIntoView({ block: "start" });
+    return;
+  }
   revealPage = true;
   const query: LocationQueryRaw = { ...route.query, page: "1" };
+  if (keyword.value) query.keyword = keyword.value;
+  else delete query.keyword;
   for (const { param } of groups) {
     if (draft.value[param]) query[param] = draft.value[param];
     else delete query[param];
   }
-  void router.push({ path: "/", query });
-}
-function search() {
-  keyword.value = keyword.value.trim();
-  change("keyword", keyword.value);
+  if (router.resolve({ path: "/discover", query }).fullPath === route.fullPath)
+    void load();
+  else void router.push({ path: "/discover", query });
 }
 function clearFilters() {
   keyword.value = "";
+  draft.value = {};
   const sort = selected("sort");
-  void router.push({ path: "/", query: sort ? { sort } : {} });
+  void router.push({ path: "/discover", query: sort ? { sort } : {} });
 }
 async function loadCatalog() {
   catalogError.value = "";
@@ -169,7 +178,7 @@ function useSameMajor() {
   }
   const majorId = profile.value?.majorId;
   if (!majorId) {
-    void router.push("/me");
+    void router.push("/me/profile");
     return;
   }
   if (!catalog.value?.majors.some((major) => major.id === majorId)) {
@@ -196,15 +205,15 @@ onMounted(load);
 onMounted(loadCatalog);
 onMounted(loadOwnMajor);
 watch(
-  () => route.path === "/" && route.query.keyword,
+  () => route.path === "/discover" && route.query.keyword,
   () => {
-    if (route.path === "/") keyword.value = selected("keyword");
+    if (route.path === "/discover") keyword.value = selected("keyword");
   },
 );
 watch(
   () => route.query,
   () => {
-    if (route.path === "/") {
+    if (route.path === "/discover") {
       syncDraft();
       void load();
     }
@@ -217,214 +226,238 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div class="page-heading discovery-heading">
-    <h1>发现经验</h1>
-  </div>
-  <div class="discovery-layout discovery-single">
-    <div>
-      <form class="search-form discovery-search" role="search" @submit.prevent="search">
-        <label class="sr-only" for="search">搜索经验</label>
-        <div class="search-control">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m15.5 15.5 5 5" />
-          </svg>
-          <input
-            id="search"
-            v-model="keyword"
-            type="search"
-            maxlength="100"
-            placeholder="搜索经验标题或摘要"
-          />
-          <button class="primary" type="submit">搜索</button>
-        </div>
-      </form>
-      <section class="filters discovery-controls" aria-label="筛选经验">
-        <div class="filter-toolbar">
-          <FilterSelect
-            v-for="group in groups"
-            :key="group.key"
-            :label="group.label === '文章适用专业' ? '专业' : group.label"
-            :model-value="draft[group.param]"
-            :options="catalog?.[group.key] ?? []"
-            @update:model-value="draft[group.param] = $event"
-          />
-          <button class="primary filter-apply" type="button" :disabled="!unapplied || !catalog" @click="applyFilters">
-            应用筛选
-          </button>
-        </div>
-        <p v-if="unapplied" class="hint" role="status">
-          有待应用的筛选条件。点击「应用筛选」更新结果。
-        </p>
-        <div class="filter-footer">
-          <div class="same-major">
-            <p>登录并认证后可使用同专业快捷筛选</p>
-            <button
-              v-if="session.status !== 'ready'"
-              :disabled="session.status === 'checking'"
-              @click="useSameMajor"
-            >
-              登录后筛同专业
-            </button>
-            <button v-else-if="profileBusy" disabled>正在读取专业</button>
-            <button v-else-if="profileError" @click="loadOwnMajor">
-              重试读取本人专业
-            </button>
-            <RouterLink v-else-if="!profile?.majorId" class="button" to="/me">
-              完善本人专业
-            </RouterLink>
-            <button
-              v-else
-              :aria-pressed="selected('majorId') === String(profile.majorId)"
-              @click="useSameMajor"
-            >
-              只看同专业
-            </button>
-          </div>
-          <button
-            v-if="applied.length"
-            class="text-button clear-filters"
-            @click="clearFilters"
+  <div class="experience-feed">
+    <div class="flow-title">
+      <h1>发现经验</h1>
+    </div>
+    <div class="discovery-layout discovery-single">
+      <div>
+        <div class="search-desk">
+          <form
+            class="search-form discovery-search"
+            role="search"
+            @submit.prevent="applyFilters"
           >
-            清除全部
-          </button>
+            <label class="sr-only" for="search">搜索经验</label>
+            <div class="search-control">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m15.5 15.5 5 5" />
+              </svg>
+              <input
+                id="search"
+                v-model="keyword"
+                type="search"
+                maxlength="100"
+                placeholder="搜索经验标题或摘要"
+              />
+              <button class="primary" type="submit">搜索</button>
+            </div>
+          </form>
+          <section class="filters discovery-controls" aria-label="筛选经验">
+            <div class="filter-toolbar">
+              <FilterSelect
+                v-for="group in groups"
+                :key="group.key"
+                :label="group.label === '文章适用专业' ? '专业' : group.label"
+                :model-value="draft[group.param]"
+                :options="catalog?.[group.key] ?? []"
+                @update:model-value="draft[group.param] = $event"
+              />
+              <button
+                class="primary filter-apply"
+                type="button"
+                :disabled="!unapplied || !catalog"
+                @click="applyFilters"
+              >
+                应用筛选
+              </button>
+            </div>
+            <p v-if="unapplied" class="hint" role="status">
+              筛选条件已更改。<button class="text-button" @click="syncDraft">
+                撤销更改
+              </button>
+            </p>
+            <div class="filter-footer">
+              <div class="same-major">
+                <button
+                  v-if="session.status !== 'ready'"
+                  :disabled="session.status === 'checking'"
+                  @click="useSameMajor"
+                >
+                  登录后筛同专业
+                </button>
+                <button v-else-if="profileBusy" disabled>正在读取专业</button>
+                <button v-else-if="profileError" @click="loadOwnMajor">
+                  重试读取本人专业
+                </button>
+                <RouterLink
+                  v-else-if="!profile?.majorId"
+                  class="button"
+                  to="/me/profile"
+                >
+                  完善本人专业
+                </RouterLink>
+                <button
+                  v-else
+                  :aria-pressed="
+                    selected('majorId') === String(profile.majorId)
+                  "
+                  @click="useSameMajor"
+                >
+                  只看同专业
+                </button>
+              </div>
+              <button
+                v-if="applied.length || unapplied || keyword"
+                class="text-button clear-filters"
+                @click="clearFilters"
+              >
+                清除全部
+              </button>
+            </div>
+            <p v-if="catalogError" class="hint" role="status">
+              {{ catalogError }}
+              <button class="text-button" @click="loadCatalog">重试分类</button>
+            </p>
+          </section>
         </div>
-        <p v-if="catalogError" class="hint" role="status">
-          {{ catalogError }}
-          <button class="text-button" @click="loadCatalog">重试分类</button>
-        </p>
-      </section>
-      <div ref="resultHeading" class="result-heading" tabindex="-1">
-        <h2>
-          {{
-            busy
-              ? "正在查找经验…"
-              : error
-                ? "当前条件读取失败"
-                : applied.length
-                  ? "筛选结果"
-                  : "公开经验"
-          }}
-        </h2>
-        <span v-if="result && !busy && !error" class="hint" role="status">
-          当前条件共 {{ result.total }} 篇
-        </span>
-        <div class="result-tools">
-          <span class="free-reading">游客可读完整正文</span>
-          <div class="segmented" aria-label="排序">
-            <button
-              :aria-pressed="selected('sort') !== 'latest'"
-              @click="change('sort', 'recognized')"
-            >
-              认可优先</button
-            ><button
-              :aria-pressed="selected('sort') === 'latest'"
-              @click="change('sort', 'latest')"
-            >
-              最新发布
-            </button>
+        <div ref="resultHeading" class="result-heading" tabindex="-1">
+          <h2>
+            {{
+              busy
+                ? "正在查找经验…"
+                : error
+                  ? "当前条件读取失败"
+                  : applied.length
+                    ? "筛选结果"
+                    : "公开经验"
+            }}
+          </h2>
+          <span v-if="result && !busy && !error" class="hint" role="status">
+            {{ result.total }} 篇
+          </span>
+          <div class="result-tools">
+            <div class="segmented" aria-label="排序">
+              <button
+                :aria-pressed="selected('sort') !== 'latest'"
+                @click="change('sort', 'recognized')"
+              >
+                认可优先</button
+              ><button
+                :aria-pressed="selected('sort') === 'latest'"
+                @click="change('sort', 'latest')"
+              >
+                最新发布
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-      <ul
-        v-if="applied.length"
-        class="applied-filters"
-        aria-label="已应用的条件"
-      >
-        <li v-for="filter in applied" :key="filter.param">
-          <button
-            type="button"
-            :aria-label="`移除 ${filter.text}`"
-            @click="change(filter.param, '')"
-          >
-            {{ filter.text }}
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4 4 8 8m0-8-8 8" />
-            </svg>
-          </button>
-        </li>
-      </ul>
-      <section v-if="error" class="panel state-panel" role="alert">
-        <span class="state-icon" aria-hidden="true">!</span>
-        <h2>暂时无法读取经验</h2>
-        <p>{{ error }}</p>
-        <p v-if="result?.items.length">
-          下方显示的是上次读取成功的结果，当前条件尚未读到结果。
-        </p>
-        <button @click="load">重试当前条件</button>
-      </section>
-      <template v-if="!busy && (!error || result?.items.length)">
-        <div v-if="result?.items.length" class="discovery-results">
-          <ArticleCard
-            v-for="article in result.items"
-            :key="article.id"
-            :back-to="resultPath"
-            :article="article"
-            show-favorite
-          />
-        </div>
-        <section
-          v-if="result && !result.items.length"
-          class="panel state-panel"
+        <ul
+          v-if="applied.length"
+          class="applied-filters"
+          aria-label="已应用的条件"
         >
-          <svg
-            class="empty-icon"
-            viewBox="0 0 48 48"
-            fill="none"
+          <li v-for="filter in applied" :key="filter.param">
+            <button
+              type="button"
+              :aria-label="`移除 ${filter.text}`"
+              @click="change(filter.param, '')"
+            >
+              {{ filter.text }}
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m4 4 8 8m0-8-8 8" />
+              </svg>
+            </button>
+          </li>
+        </ul>
+        <section v-if="error" class="panel state-panel" role="alert">
+          <span class="state-icon" aria-hidden="true">!</span>
+          <h2>暂时无法读取经验</h2>
+          <p>{{ error }}</p>
+          <p v-if="result?.items.length">
+            下方显示的是上次读取成功的结果，当前条件尚未读到结果。
+          </p>
+          <button @click="load">重试当前条件</button>
+        </section>
+        <template v-if="!busy && (!error || result?.items.length)">
+          <div v-if="result?.items.length" class="discovery-results">
+            <ArticleCard
+              v-for="(article, index) in result.items"
+              :key="article.id"
+              :style="{ '--card-index': index }"
+              :back-to="resultPath"
+              :highlight="!error ? selected('keyword') : ''"
+              :article="article"
+              show-favorite
+            />
+          </div>
+          <section
+            v-if="result && !result.items.length"
+            class="panel state-panel"
+          >
+            <svg
+              class="empty-icon"
+              viewBox="0 0 48 48"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="21" cy="21" r="12" />
+              <path d="m30 30 9 9M15 21h12" />
+            </svg>
+            <h2>
+              {{ applied.length ? "当前条件下还没有经验" : "还没有公开经验" }}
+            </h2>
+            <p>
+              {{
+                applied.length
+                  ? "可以减少筛选条件，或清除条件重新查找。"
+                  : "有新经验公开后会在这里显示。"
+              }}
+            </p>
+            <button v-if="applied.length" @click="clearFilters">
+              清除条件
+            </button>
+          </section>
+        </template>
+        <div v-if="busy" class="loading-list" role="status">
+          <span class="sr-only">正在读取公开文章，请稍候。</span>
+          <div
+            v-for="index in 4"
+            :key="index"
+            class="panel article-skeleton"
             aria-hidden="true"
           >
-            <circle cx="21" cy="21" r="12" />
-            <path d="m30 30 9 9M15 21h12" />
-          </svg>
-          <h2>
-            {{ applied.length ? "当前条件下还没有经验" : "还没有公开经验" }}
-          </h2>
-          <p>
-            {{
-              applied.length
-                ? "可以减少筛选条件，或清除条件重新查找。"
-                : "有新经验公开后会在这里显示。"
-            }}
-          </p>
-          <button v-if="applied.length" @click="clearFilters">清除条件</button>
-        </section>
-      </template>
-      <div v-if="busy" class="loading-list" role="status">
-        <span class="sr-only">正在读取公开文章，请稍候。</span>
-        <div
-          v-for="index in 4"
-          :key="index"
-          class="panel article-skeleton"
-          aria-hidden="true"
-        >
-          <span class="skeleton-line skeleton-title"></span>
-          <span class="skeleton-line"></span>
-          <span class="skeleton-line skeleton-short"></span>
+            <span class="skeleton-line skeleton-title"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line skeleton-short"></span>
+          </div>
         </div>
-      </div>
-      <div
-        v-if="result && !busy && !error && result.total > result.size"
-        class="discovery-foot"
-      >
-        <nav
-          class="pagination"
-          aria-label="经验翻页"
+        <div
+          v-if="result && !busy && !error && result.total > result.size"
+          class="discovery-foot"
         >
-          <button
-            :aria-label="'上一页'"
-            :disabled="result.page <= 1"
-            @click="changePage(result.page - 1)"
+          <small
+            >第 {{ result.page }} /
+            {{ Math.ceil(result.total / result.size) }} 页</small
           >
-            ‹</button
-          ><span aria-current="page">{{ result.page }}</span
-          ><button
-            :aria-label="'下一页'"
-            :disabled="result.page * result.size >= result.total"
-            @click="changePage(result.page + 1)"
-          >
-            ›
-          </button>
-        </nav>
+          <nav class="pagination" aria-label="经验翻页">
+            <button
+              :aria-label="'上一页'"
+              :disabled="result.page <= 1"
+              @click="changePage(result.page - 1)"
+            >
+              ‹</button
+            ><span aria-current="page">{{ result.page }}</span
+            ><button
+              :aria-label="'下一页'"
+              :disabled="result.page * result.size >= result.total"
+              @click="changePage(result.page + 1)"
+            >
+              ›
+            </button>
+          </nav>
+        </div>
       </div>
     </div>
   </div>

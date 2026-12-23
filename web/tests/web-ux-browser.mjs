@@ -143,8 +143,7 @@ try {
     );
     const selector = "#experience-" + longId + " h2 a";
     try {
-      await signIn(page, fixture.readerEmail, "/");
-      await button(page, "组合筛选").click();
+      await signIn(page, fixture.readerEmail, "/discover");
       await page.getByRole("combobox", { name: /^目标岗位/ }).click();
       await page
         .getByRole("option", {
@@ -152,6 +151,7 @@ try {
           exact: true,
         })
         .click();
+      await button(page, "应用筛选").click();
       await page
         .getByRole("list", { name: "已应用的条件" })
         .getByText(full.categories.jobs[0].name, { exact: false })

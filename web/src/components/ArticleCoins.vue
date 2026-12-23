@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { get, message, send } from "../lib/api";
 import { readPrivate, removePrivate, writePrivate } from "../lib/session";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import ActionIcon from "./ActionIcon.vue";
 import type { Wallet } from "../types";
 
 const props = defineProps<{ articleId: number; articleTitle: string }>();
@@ -142,7 +143,7 @@ onBeforeUnmount(() => {
       <RouterLink to="/me/wallet">我的硬币</RouterLink> 查看奖励。
     </p>
     <button v-if="pending" :disabled="busy" @click="submit()">
-      核对上次投 {{ pending.amount }} 币
+      <ActionIcon name="coin" />核对上次投 {{ pending.amount }} 币
     </button>
     <div v-else-if="state?.eligible && max > 0" class="card-actions">
       <button
@@ -151,7 +152,7 @@ onBeforeUnmount(() => {
         :disabled="busy"
         @click="submit(amount)"
       >
-        投 {{ amount }} 币
+        <ActionIcon name="coin" />投 {{ amount }} 币
       </button>
     </div>
     <p v-if="notice" class="success" role="status">{{ notice }}</p>
@@ -163,11 +164,15 @@ onBeforeUnmount(() => {
         :disabled="busy"
         @click="finishPending"
       >
-        读取最新状态并结束待确认记录
+        <ActionIcon name="refresh" />读取最新状态并结束待确认记录
       </button>
       <button v-else class="text-button" :disabled="busy" @click="load">
-        重新核对投币状态
+        <ActionIcon name="refresh" />重新核对投币状态
       </button>
     </p>
   </div>
 </template>
+
+<style scoped>
+.stack .action-icon { width: 16px; height: 16px; }
+</style>

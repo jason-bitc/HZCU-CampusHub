@@ -55,6 +55,7 @@ try {
     const failures = await watch(page);
     const response = await page.goto(`${base}/app/`, { waitUntil: "networkidle" });
     report("app status 200", response?.status() === 200, String(response?.status()));
+    await page.locator(".hero-actions a[href*=discover]").click();
     await page.waitForSelector(".article-card", { timeout: 15000 });
     const cards = await page.locator(".article-card").count();
     report("demo articles rendered", cards === 6, `cards=${cards}`);

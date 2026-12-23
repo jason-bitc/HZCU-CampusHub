@@ -3,6 +3,8 @@ import App from "./App.vue";
 import { router } from "./router";
 import "./style.css";
 import "./member-theme.css";
+import "./reader.css";
+import "./studio.css";
 
 const app = createApp(App).use(router);
 // Resolve the initial identity domain before App starts any session recovery.

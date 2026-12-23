@@ -157,7 +157,7 @@ try {
   await go(ops, 5175, "/ops/overview");
   await ops.getByText("受控进程运行中", { exact: false }).waitFor();
   await shot(ops, "O02-overview-real.png");
-  await go(user, 5173, "/");
+  await go(user, 5173, "/discover");
   await user.locator(".article-card").first().waitFor();
   assert.equal(
     await user.getByRole("link", { name: /社区管理|独立运维/ }).count(),
@@ -183,7 +183,7 @@ try {
   await pass(
     "public surface has no management links, no management routes and no privileged API proxy",
   );
-  await go(user, 5173, "/");
+  await go(user, 5173, "/discover");
   const card = user.locator(".article-card").first();
   const before = await card.evaluate((e) => getComputedStyle(e).borderColor);
   await card.hover();
@@ -195,7 +195,7 @@ try {
   await pass(
     "hover highlights article card and clicking its summary enters reading",
   );
-  await go(user, 5173, "/");
+  await go(user, 5173, "/discover");
   await user.locator(".article-card").first().waitFor();
   await user.evaluate(() =>
     window.scrollTo(0, document.documentElement.scrollHeight),
@@ -668,7 +668,7 @@ try {
   const log = ok(await api(ops, "/ops/logs", "ops"));
   assert.ok(log.taskEvents.length > 0);
   await shot(ops, "O03-logs-real.png");
-  await go(user, 5173, "/");
+  await go(user, 5173, "/discover");
   await user.getByRole("searchbox").fill(title);
   await user.getByRole("button", { name: "搜索", exact: true }).click();
   const ownCard = user.locator(".article-card").filter({ hasText: title });
@@ -692,7 +692,7 @@ try {
     "nested favorite button stays on discovery and keyboard link opens the card’s article",
   );
   for (const [page, port, path, name] of [
-    [user, 5173, "/", "W01-mobile-real.png"],
+    [user, 5173, "/discover", "W01-mobile-real.png"],
     [admin, 5174, "/admin/cases", "A02-mobile-real.png"],
     [ops, 5175, "/ops/overview", "O02-mobile-real.png"],
   ]) {
