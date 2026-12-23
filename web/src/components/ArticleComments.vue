@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ConfirmDialog from "./ConfirmDialog.vue";
 import OperationFeedback from "./OperationFeedback.vue";
+import ActionIcon from "./ActionIcon.vue";
 import { operationFailure, type Feedback } from "../lib/feedback";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -388,9 +389,9 @@ onBeforeUnmount(() => {
     <p v-if="notice" class="success" role="status">{{ notice }}</p>
     <p v-if="deletedMessage" class="success" role="status">{{ deletedMessage }}</p>
     <p v-if="locationNotice" class="location-note" role="status">{{ locationNotice }}</p>
-    <button v-if="linked" class="text-button" :disabled="busy" @click="perform(() => locate(true))">继续定位评论</button>
+    <button v-if="linked" class="text-button" :disabled="busy" @click="perform(() => locate(true))"><ActionIcon name="chevron-down" />继续定位评论</button>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <button v-if="error" class="text-button" :disabled="busy" @click="perform(() => linked ? locate(true) : readRoots())">重试读取</button>
+    <button v-if="error" class="text-button" :disabled="busy" @click="perform(() => linked ? locate(true) : readRoots())"><ActionIcon name="refresh" />重试读取</button>
     <p v-if="roots && !roots.total" class="discussion-empty">还没有评论，欢迎分享你的看法。</p>
 
     <section v-for="root in visibleRoots" :key="root.commentId" class="discussion-thread">
@@ -416,12 +417,12 @@ onBeforeUnmount(() => {
               <CommentImage v-for="image in comment.images" :key="image.imageId" :image-id="image.imageId" />
             </div>
             <div class="comment-actions">
-              <button class="text-button reply-action" :disabled="busy || !!pending || !!composerBusy" @click="startWriting(comment)">回复</button>
+              <button class="text-button reply-action" :disabled="busy || !!pending || !!composerBusy" @click="startWriting(comment)"><ActionIcon name="reply" />回复</button>
               <details class="comment-menu">
-                <summary :aria-label="(comment.commenter?.nickname || '校园用户') + '的评论，更多操作'">更多</summary>
+                <summary :aria-label="(comment.commenter?.nickname || '校园用户') + '的评论，更多操作'"><ActionIcon name="more" />更多</summary>
                 <div class="comment-menu-options">
-                  <RouterLink :to="{ path: '/me/cases/new', query: { type: 'COMMENT', target: comment.commentId } }">举报评论</RouterLink>
-                  <button v-if="comment.canDelete" type="button" class="text-button" :disabled="busy || !!deleting" @click="remove(comment)">删除本人评论</button>
+                  <RouterLink :to="{ path: '/me/cases/new', query: { type: 'COMMENT', target: comment.commentId } }"><ActionIcon name="flag" />举报评论</RouterLink>
+                  <button v-if="comment.canDelete" type="button" class="text-button" :disabled="busy || !!deleting" @click="remove(comment)"><ActionIcon name="trash" />删除本人评论</button>
                 </div>
               </details>
             </div>
@@ -437,25 +438,25 @@ onBeforeUnmount(() => {
           :aria-expanded="Boolean(expanded[root.commentId])"
           :disabled="busy"
           @click="toggleThread(root.commentId)"
-        >{{ expanded[root.commentId] ? "收起回复" : "查看 " + root.replyCount + " 条回复" }}</button>
+        ><ActionIcon :name="expanded[root.commentId] ? 'chevron-up' : 'chevron-down'" />{{ expanded[root.commentId] ? "收起回复" : "查看 " + root.replyCount + " 条回复" }}</button>
         <button
           v-if="expanded[root.commentId] && replies[root.commentId] && replies[root.commentId].page * replies[root.commentId].size < replies[root.commentId].total"
           class="text-button"
           :disabled="busy"
           @click="perform(() => readReplies(root.commentId, replies[root.commentId].page + 1, true).then(() => undefined))"
-        >加载更多回复</button>
+        ><ActionIcon name="chevron-down" />加载更多回复</button>
       </div>
       <div :id="'comment-editor-' + root.commentId"></div>
     </section>
 
     <nav v-if="roots && roots.total > roots.size" class="pagination" aria-label="评论翻页">
-      <button :disabled="busy || roots.page <= 1" @click="perform(() => readRoots(roots!.page - 1))">上一页评论</button>
+      <button :disabled="busy || roots.page <= 1" @click="perform(() => readRoots(roots!.page - 1))"><ActionIcon name="chevron-left" />上一页评论</button>
       <span>第 {{ roots.page }} 页</span>
-      <button :disabled="busy || roots.page * roots.size >= roots.total" @click="perform(() => readRoots(roots!.page + 1))">下一页评论</button>
+      <button :disabled="busy || roots.page * roots.size >= roots.total" @click="perform(() => readRoots(roots!.page + 1))">下一页评论<ActionIcon name="chevron-right" /></button>
     </nav>
     <div class="discussion-footer">
-      <button v-if="roots" class="text-button refresh-comments" :disabled="busy" @click="perform(() => readRoots())">刷新评论</button>
-      <button v-if="!showComposer || target" id="write-article-comment" class="primary" :disabled="busy || !!pending || !!composerBusy" @click="startWriting()">写评论</button>
+      <button v-if="roots" class="text-button refresh-comments" :disabled="busy" @click="perform(() => readRoots())"><ActionIcon name="refresh" />刷新评论</button>
+      <button v-if="!showComposer || target" id="write-article-comment" class="primary" :disabled="busy || !!pending || !!composerBusy" @click="startWriting()"><ActionIcon name="write" />写评论</button>
     </div>
     <div id="comment-editor-main"></div>
 
@@ -463,8 +464,8 @@ onBeforeUnmount(() => {
       <form class="comment-editor" @submit.prevent="submit">
         <div class="comment-editor-heading">
           <label for="comment-body">{{ target ? "回复 " + (target.commenter?.nickname || "校园用户") : replyId ? "回复这条评论" : "写评论" }}</label>
-          <button v-if="replyId && !pending" type="button" class="text-button" @click="startWriting()">取消回复</button>
-          <button v-else-if="!pending" type="button" class="text-button" :disabled="!!composerBusy" @click="closeComposer">收起编辑</button>
+          <button v-if="replyId && !pending" type="button" class="text-button" @click="startWriting()"><ActionIcon name="close" />取消回复</button>
+          <button v-else-if="!pending" type="button" class="text-button" :disabled="!!composerBusy" @click="closeComposer"><ActionIcon name="chevron-up" />收起编辑</button>
         </div>
         <textarea id="comment-body" ref="composer" v-model="body" rows="3" maxlength="10000" :placeholder="replyId ? '写下你的追问…' : '分享经验，或问一个具体的问题…'" :disabled="!!composerBusy || busy || !!pending" />
         <div v-if="imageIds.length" class="comment-attachments">
@@ -485,11 +486,11 @@ onBeforeUnmount(() => {
         <OperationFeedback :feedback="composerFeedback" :processing="composerBusy || undefined" />
         <div class="comment-editor-footer">
           <label v-if="!pending && !upload" class="attach-comment-file">
-            添加图片
+            <ActionIcon name="image" />添加图片
             <input type="file" accept="image/jpeg,image/png" :disabled="!!composerBusy || busy" @change="markFile" />
           </label>
           <button v-if="pending" type="button" class="text-button" :disabled="!!composerBusy || busy" @click="releasePending">结束待确认记录</button>
-          <button class="primary" :disabled="!!composerBusy || busy || (!!upload && !pending) || (!pending && !body.trim() && !imageIds.length)">{{ pending ? "按原请求核对评论" : replyId ? "发送回复" : "发表评论" }}</button>
+          <button class="primary" :disabled="!!composerBusy || busy || (!!upload && !pending) || (!pending && !body.trim() && !imageIds.length)"><ActionIcon :name="pending ? 'refresh' : 'send'" />{{ pending ? "按原请求核对评论" : replyId ? "发送回复" : "发表评论" }}</button>
         </div>
       </form>
     </Teleport>
@@ -525,11 +526,12 @@ onBeforeUnmount(() => {
 .reply-context { margin: 4px 0; color: var(--brand, #0d6b57); font-size: 13px; }
 .discussion-copy { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.65; }
 .comment-actions, .thread-actions, .comment-attachments { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: center; }
+.article-discussion .action-icon { width: 16px; height: 16px; }
 .comment-actions button, .comment-menu summary, .thread-actions button, .refresh-comments { min-height: 44px; font-size: 14px; }
-.comment-menu summary { display: flex; align-items: center; cursor: pointer; color: var(--ink-2); }
+.comment-menu summary { display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--ink-2); }
 .comment-menu summary::-webkit-details-marker { display: none; }
 .comment-menu-options { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 7px; border-radius: 8px; background: var(--soft, #eaf3ee); }
-.comment-menu-options a { display: inline-flex; align-items: center; min-height: 44px; }
+.comment-menu-options a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 .thread-actions { margin-left: 35px; }
 .thread-actions:empty { display: none; }
 .location-note { padding: 9px 12px; border-radius: 8px; color: var(--brand, #0d6b57); background: var(--soft, #eaf3ee); }
@@ -543,7 +545,7 @@ onBeforeUnmount(() => {
 .comment-upload.upload-error { background: #fff0ed; color: #8b2828; }
 .comment-upload img { width: 76px; height: 58px; object-fit: contain; border-radius: 5px; }
 .upload-copy strong, .upload-copy span { display: block; font-size: 13px; overflow-wrap: anywhere; }
-.attach-comment-file { display: inline-flex; min-height: 44px; align-items: center; color: var(--brand, #0d6b57); position: relative; cursor: pointer; }
+.attach-comment-file { display: inline-flex; gap: 6px; min-height: 44px; align-items: center; color: var(--brand, #0d6b57); position: relative; cursor: pointer; }
 .attach-comment-file input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; cursor: pointer; }
 .attach-comment-file:focus-within { outline: 2px solid var(--brand, #0d6b57); outline-offset: 2px; }
 @media (max-width: 500px) {

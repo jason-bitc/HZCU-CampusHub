@@ -188,7 +188,7 @@ async function sendCode() {
     fields.value.code = "";
     notice.value =
       mode.value === "register"
-        ? "验证码请求已受理，请检查收件箱和垃圾邮件。"
+        ? "请查收验证码，也可查看垃圾邮件。"
         : "请求已受理。若此邮箱对应的账号可以重置，你将收到验证码。";
     focusField("code");
   } catch (cause) {
@@ -334,14 +334,73 @@ async function submit() {
 <template>
   <div class="account-layout account-compact">
     <section class="account-intro">
+      <svg class="campus-art" viewBox="0 0 360 198" aria-hidden="true">
+        <circle cx="262" cy="57" r="32" fill="#efbb6c" />
+        <path fill="#acdaca" d="M0 133Q67 45 145 94T289 95T360 72V177H0Z" />
+        <path fill="#64b2a0" d="M0 97Q78 154 155 130T360 100V178H0Z" />
+        <g
+          fill="#fffaf1"
+          stroke="#186359"
+          stroke-width="2.4"
+          stroke-linejoin="round"
+        >
+          <path d="M67 158V96H243V158Z" />
+          <path d="M57 96L78 78H232L254 96Z" fill="#247f6b" />
+          <path d="M128 160V59L155 38L182 59V160Z" />
+          <path d="M119 63L155 30L191 63H180L155 44L130 63Z" fill="#166a5a" />
+          <circle cx="155" cy="76" r="12" />
+          <path d="M155 68V76L161 79" fill="none" />
+          <path d="M142 160V126a13 13 0 0 1 26 0V160Z" fill="#256957" />
+          <path
+            v-for="x in [80, 98, 116, 194, 212, 230]"
+            :key="x"
+            :d="'M' + x + ' 107v15m0 8v15'"
+            stroke-width="6"
+          />
+        </g>
+        <g fill="#0d6555">
+          <path d="M0 156Q65 138 154 164Q251 121 360 150V198H0Z" />
+          <path
+            v-for="x in [35, 276, 304]"
+            :key="x"
+            :d="'M' + x + ' 162q-33-18 0-83q33 65 0 83Z'"
+          />
+        </g>
+        <path d="M211 157Q132 174 239 198H138Q93 169 211 157" fill="#fcf2d6" />
+        <path
+          d="M204 34q8-3 12 5q2-9 10-10M66 46q9 0 13 8q6-8 14-6"
+          stroke="#176858"
+          fill="none"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        />
+      </svg>
       <h1 ref="heading" tabindex="-1">{{ title }}</h1>
-      <p v-if="mode === 'login'">登录后可收藏经验、参与评论和创作。</p>
+      <p v-if="mode === 'login'">收藏经验，交流求职心得。</p>
       <p v-else-if="mode === 'register'">
-        通过校园邮箱验证后，即可创建城院帮账号。
+        验证校园邮箱，创建账号。
       </p>
-      <p v-else>用校园邮箱接收验证码，重新设置城院帮密码。</p>
+      <p v-else>通过校园邮箱重设密码。</p>
     </section>
     <section class="panel account-panel">
+      <div v-if="mode !== 'reset'" class="access-tabs">
+        <button
+          v-for="key in ['login', 'register'] as const"
+          :key="key"
+          type="button"
+          :aria-pressed="mode === key"
+          :disabled="busy || verifyPending"
+          @click="key !== mode && switchMode(key)"
+        >
+          {{ key === "login" ? "登录" : "注册校园账号" }}
+        </button>
+      </div>
+      <div v-if="signup" class="steps" aria-label="验证进度">
+        <span :aria-current="!challenge ? 'step' : undefined">① 校园邮箱</span>
+        <span :aria-current="challenge ? 'step' : undefined"
+          >② 验证并设置密码</span
+        >
+      </div>
       <p v-if="notice" class="success" role="status">{{ notice }}</p>
       <div
         v-if="error"
@@ -385,7 +444,11 @@ async function submit() {
               @input="fields.email = ''"
             />
             <p id="account-email-help" class="hint">
-              使用 @stu.hzcu.edu.cn 校园邮箱。
+              {{
+                email && normalizeCampusEmail(email)
+                  ? "校园邮箱格式正确"
+                  : "使用 @stu.hzcu.edu.cn 校园邮箱。"
+              }}
             </p>
             <p
               v-if="fields.email"
@@ -496,7 +559,17 @@ async function submit() {
               </button>
             </div>
             <p v-if="signup" id="account-password-help" class="hint">
-              请为城院帮单独设置 8–64 个字符的密码，支持字母、数字和符号。
+              <span
+                :class="{
+                  'valid-hint': password && !newPasswordError(password),
+                }"
+                aria-live="polite"
+                >{{
+                  password
+                    ? newPasswordError(password) || "✓ 密码格式符合要求"
+                    : "请单独设置 8–64 个字符的密码。"
+                }}</span
+              >
             </p>
             <p
               v-if="fields.password"
@@ -526,21 +599,20 @@ async function submit() {
           </button>
         </fieldset>
       </form>
-      <div class="account-secondary">
-        <span v-if="mode === 'login'">还没有账号？</span>
+      <div v-if="mode !== 'login'" class="account-secondary">
         <button
           type="button"
           class="text-button"
           :disabled="busy || verifyPending"
-          @click="switchMode(mode === 'login' ? 'register' : 'login')"
+          @click="switchMode('login')"
         >
-          {{ mode === "login" ? "注册校园账号" : "返回登录" }}
+          返回登录
         </button>
       </div>
       <RouterLink v-if="fromArticle" class="account-return" :to="destination"
         >继续阅读文章</RouterLink
       >
-      <RouterLink v-else class="account-return" to="/">返回发现经验</RouterLink>
+      <RouterLink v-else class="account-return" to="/discover">返回发现经验</RouterLink>
     </section>
   </div>
 </template>

@@ -8,7 +8,18 @@ const props = defineProps<{
   article: Article;
   backTo?: string;
   showFavorite?: boolean;
+  highlight?: string;
 }>();
+function parts(text: string) {
+  const term = props.highlight?.trim();
+  if (!term) return [text];
+  return text.split(
+    new RegExp(
+      "(" + term.replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch) + ")",
+      "ig",
+    ),
+  );
+}
 const emit = defineEmits<{ open: [] }>();
 const router = useRouter();
 const destination = computed(() => {
@@ -43,10 +54,20 @@ function open(event: MouseEvent) {
   >
     <div class="article-card-heading">
       <h2>
-        <RouterLink :to="destination">{{ article.title }}</RouterLink>
+        <RouterLink :to="destination"
+          ><template v-for="(part, i) in parts(article.title)" :key="i"
+            ><mark v-if="i % 2">{{ part }}</mark
+            ><template v-else>{{ part }}</template></template
+          ></RouterLink
+        >
       </h2>
     </div>
-    <p class="summary">{{ article.summary }}</p>
+    <p class="summary">
+      <template v-for="(part, i) in parts(article.summary || '')" :key="i"
+        ><mark v-if="i % 2">{{ part }}</mark
+        ><template v-else>{{ part }}</template></template
+      >
+    </p>
     <p class="article-tags">
       <span
         v-for="category in [
@@ -67,7 +88,9 @@ function open(event: MouseEvent) {
         }}</time>
       </p>
       <div class="article-card-actions">
-        <FavoriteButton v-if="showFavorite" :article-id="article.id" />
+        <slot name="actions"
+          ><FavoriteButton v-if="showFavorite" :article-id="article.id"
+        /></slot>
         <span class="card-read" aria-hidden="true">阅读</span>
       </div>
     </div>

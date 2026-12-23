@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { rememberCard, restoreCard } from "../lib/reading";
+import { nextTick } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import ArticleCard from "../components/ArticleCard.vue";
 import AuthorHonor from "../components/AuthorHonor.vue";
 import MemberGate from "../components/MemberGate.vue";
@@ -10,6 +12,25 @@ import { session } from "../lib/session";
 import type { Article, Author, AuthorContact, Page } from "../types";
 
 const route = useRoute();
+const router = useRouter();
+const expanded = ref(false);
+const pageNo = computed(() =>
+  /^\d{1,6}$/.test(String(route.query.page))
+    ? Math.max(1, Number(route.query.page))
+    : 1,
+);
+function turn(page: number) {
+  void router.push({
+    path: route.path,
+    query: { ...route.query, page: String(page) },
+  });
+  window.scrollTo(0, 0);
+}
+const returnId = computed(() =>
+  typeof route.query.article === "string" && /^\d+$/.test(route.query.article)
+    ? route.query.article
+    : "",
+);
 const id = computed(() => Number(route.params.id));
 const author = ref<Author>();
 const articles = ref<Page<Article>>();
@@ -21,7 +42,8 @@ const contactError = ref("");
 const copied = ref(false);
 let generation = 0;
 let contactRound = 0;
-async function load(page = 1) {
+async function load(page = pageNo.value) {
+  expanded.value = false;
   const current = ++generation;
   contact.value = undefined;
   contactBusy.value = false;
@@ -44,6 +66,8 @@ async function load(page = 1) {
     if (current !== generation) return;
     author.value = profile;
     articles.value = list;
+    await nextTick();
+    if (current === generation) restoreCard(route.fullPath);
   } catch (e) {
     if (current === generation) error.value = message(e);
   } finally {
@@ -85,9 +109,13 @@ function clearContact() {
   copied.value = false;
 }
 document.addEventListener("visibilitychange", clearContact);
-watch([id, () => session.status, () => session.epoch], () => void load(), {
-  immediate: true,
-});
+watch(
+  [pageNo, id, () => session.status, () => session.epoch],
+  () => void load(),
+  {
+    immediate: true,
+  },
+);
 onBeforeUnmount(() => {
   generation++;
   document.removeEventListener("visibilitychange", clearContact);
@@ -102,7 +130,16 @@ onBeforeUnmount(() => {
       <button @click="load()">重新读取</button>
     </section>
     <template v-else-if="author && articles">
+      <RouterLink
+        v-if="returnId"
+        class="profile-back"
+        :to="'/articles/' + returnId"
+        >‹ 返回原文</RouterLink
+      >
       <section class="panel author-summary">
+        <span class="reader-avatar" aria-hidden="true">{{
+          [...author.nickname][0]
+        }}</span>
         <h1>{{ author.nickname }}</h1>
         <p class="meta">
           <span>校园邮箱已验证</span>
@@ -111,7 +148,22 @@ onBeforeUnmount(() => {
           <span v-if="author.currentStage === 'GRADUATED'">已毕业</span>
           <AuthorHonor v-if="author.honor" :honor="author.honor" />
         </p>
-        <p v-if="author.bio">{{ author.bio }}</p>
+        <p v-if="author.bio">
+          {{
+            expanded
+              ? author.bio
+              : [...author.bio].slice(0, 80).join("") +
+                ([...author.bio].length > 80 ? "…" : "")
+          }}
+        </p>
+        <button
+          class="text-button"
+          v-if="author.bio && [...author.bio].length > 80"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? "收起简介" : "展开简介" }}
+        </button>
         <button :disabled="contactBusy" @click="readContact()">
           查看作者联系方式
         </button>
@@ -151,6 +203,8 @@ onBeforeUnmount(() => {
         v-for="article in articles.items"
         :key="article.id"
         :article="article"
+        :back-to="route.fullPath"
+        @open="rememberCard(route.fullPath, article.id)"
       />
       <nav
         v-if="articles.total > articles.size"
@@ -159,14 +213,14 @@ onBeforeUnmount(() => {
       >
         <button
           :disabled="articles.page === 1"
-          @click="load(articles.page - 1)"
+          @click="turn(articles.page - 1)"
         >
           上一页
         </button>
         <span>第 {{ articles.page }} 页</span>
         <button
           :disabled="articles.page * articles.size >= articles.total"
-          @click="load(articles.page + 1)"
+          @click="turn(articles.page + 1)"
         >
           下一页
         </button>
