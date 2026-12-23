@@ -1,0 +1,59 @@
+PASS health UP :: {'code': 'OK', 'data': {'status': 'UP'}, 'traceId': '95bcaca3-2b40-4b73-8f2b-3cd1af7447af'}
+PASS catalog categories :: jobs=8 majors=13 companies=1 topics=3
+PASS fresh empty public list :: {'items': [], 'total': 0, 'page': 1, 'size': 20}
+PASS register qa.reader1 :: mail=mail-1797996641-12.eml subject==?UTF-8?B?5Z+O6Zmi5biu5rOo5YaM6aqM6K+B56CB?= user=1 cert=VALID
+PASS consumed challenge rejected :: CODE_INVALID
+PASS wrong password rejected :: LOGIN_FAILED
+PASS login and /me :: expiresAt=2026-12-30T03:30:42.236912347Z
+PASS old password rejected after reset :: LOGIN_FAILED
+PASS password reset and relogin :: mail=mail-1797996642-13.eml
+PASS register qa.author1 :: mail=mail-1797996643-14.eml subject==?UTF-8?B?5Z+O6Zmi5biu5rOo5YaM6aqM6K+B56CB?= user=2 cert=VALID
+PASS profile update revision :: {'put': {'revision': 1, 'nickname': 'QA作者', 'majorId': 4, 'currentStage': 'ENROLLED', 'bio': '隔离验收作者账号'}, 'get': {'revision': 1, 'nickname': 'QA作者', 'majorId': 4, 'currentStage': 'ENROLLED', 'bio': '隔离验收作者账号'}}
+PASS article create idempotency :: articleId=1
+PASS initial draft state :: revision=0
+PASS draft image upload :: {'imageId': 'a96ca00a-e434-4a4b-9242-1c4ea8e92626', 'url': '/api/v1/media/images/a96ca00a-e434-4a4b-9242-1c4ea8e92626', 'mimeType': 'image/png', 'sizeBytes': 79, 'width': 16, 'height': 16}
+PASS draft save revision+1 :: revision=1
+PASS stale revision rejected 409 :: REVISION_CONFLICT
+PASS publish preview canPublish :: missing=[] blockedBy=None images=1
+PASS publish success :: {'articleId': 1, 'versionId': 1, 'revision': 2, 'publishedAt': '2026-12-23T03:30:44.870283023Z', 'updatedAt': '2026-12-23T03:30:44.870283023Z'}
+PASS publish receipt idempotency :: {'articleId': 1, 'versionId': 1, 'revision': 2, 'publishedAt': '2026-12-23T03:30:44.870283Z', 'updatedAt': '2026-12-23T03:30:44.870283Z'}
+PASS public list contains published :: total=1
+PASS public detail readable :: title=AWS隔离验收文章：后端实习准备复盘 likes=0
+PASS keyword search finds article :: total=1
+PASS public image binary + digest :: bytes=79 content-type=image/png
+PASS favorite add and list :: items=[1]
+PASS favorite remove :: total=0
+PASS like add :: {'articleId': 1, 'liked': True, 'effectiveLikes': 1}
+PASS like re-add :: {'articleId': 1, 'liked': True, 'effectiveLikes': 1}
+PASS comment create :: {'commentId': 1, 'articleId': 1, 'rootCommentId': 1, 'replyToCommentId': None}
+PASS reply create :: {'commentId': 2, 'articleId': 1, 'rootCommentId': 1, 'replyToCommentId': 1}
+PASS comment list readable :: total=1
+PASS reading session started :: {'sessionId': 'fcf7d7fa-bd3e-40a9-8259-40cb7b398533', 'articleId': 1, 'businessDate': '2026-12-23', 'startedAt': '2026-12-23T03:30:45.417284Z', 'claimableAt': '2026-12-23T03:33:45.417284Z', 'requiredSeconds': 180}
+PASS login reward eligible :: {'eligible': True, 'claimed': False}
+PASS login reward claimed :: {'eventId': '183acdf9-e03d-4b5c-a027-e9d56748e6d1', 'action': 'LOGIN_REWARD', 'businessDate': '2026-12-23', 'articleId': None, 'sessionId': None, 'delta': 2, 'balanceAfter': 2, 'walletRevision': 1, 'occurredAt': '2026-12-23T03:30:45.515061Z', 'rules': {'version': 'v1-2-1-180-2', 'timezone': 'Asia/Sh
+PASS wallet credited :: {'balance': 2, 'receivedContribution': 0}
+PASS register qa.reader2 :: mail=mail-1797996645-15.eml subject==?UTF-8?B?5Z+O6Zmi5biu5rOo5YaM6aqM6K+B56CB?= user=3 cert=VALID
+PASS report submit :: {'caseId': 1, 'revision': 1, 'state': 'OPEN'}
+PASS report request idempotency :: {'caseId': 1, 'revision': 1, 'state': 'OPEN'}
+PASS admin login :: expiresAt=2026-12-23T11:30:46.469923258Z
+PASS admin capabilities :: ['CASE_READ', 'CASE_HANDLE', 'CONTENT_MODERATE', 'CATEGORY_MANAGE', 'GOVERNANCE_READ', 'USER_RESTRICT', 'CERTIFICATION_REVOKE', 'APPEAL_HANDLE', 'CONTRIBUTION_INVALIDATE']
+PASS admin case list contains report :: total=1
+PASS admin case claim :: {'caseId': 1, 'revision': 2, 'state': 'PROCESSING'}
+PASS admin case decision :: {'caseId': 1, 'revision': 3, 'state': 'CLOSED'}
+PASS case closed state :: state=CLOSED latestHistoryOutcome=NO_VIOLATION
+PASS case audit records :: events=3
+PASS reporter sees closed result and reply :: state=CLOSED
+PASS coin spend idempotency :: delta=-1 event=5bbf8fdc-7521-4bf1-8baa-2ca8971ac5fd
+PASS wallet debited once :: before=2 after=1 delta=-1
+PASS coin ledger rows :: ['ARTICLE_COIN', 'LOGIN_REWARD']
+waiting 182.4s for reading timer...
+PASS reading timer eligible :: reading={'eligible': True, 'claimed': False} session={'sessionId': 'fcf7d7fa-bd3e-40a9-8259-40cb7b398533', 'articleId': 1, 'businessDate': '2026-12-23', 'startedAt': '2026-12-23T03:30:45.417284Z', 'claimableAt': '2026-12-23T03:33:45.417284Z', 'requiredSeconds': 180}
+PASS reading reward claimed :: {'eventId': '09f9fa8a-7e54-423b-86fb-5ab259024959', 'action': 'READING_REWARD', 'businessDate': '2026-12-23', 'articleId': 1, 'sessionId': 'fcf7d7fa-bd3e-40a9-8259-40cb7b398533', 'delta': 1, 'balanceAfter': 2, 'walletRevision': 3, 'occurredAt': '2026-12-23T03:33:49.486269Z', 'rules': {'version': 'v1
+PASS unpublish :: {'articleId': 1, 'state': 'AUTHOR_OFFLINE', 'revision': 3}
+PASS unpublished hidden from public :: NOT_FOUND
+PASS restore :: {'articleId': 1, 'state': 'PUBLISHED', 'revision': 4}
+PASS restored article public :: updatedAt=2026-12-23T03:30:44.870283Z
+PASS reader blocked from admin API :: status=401 code=ADMIN_UNAUTHORIZED
+PASS other user blocked from draft :: status=404 code=NOT_FOUND
+PASS logout invalidates token :: UNAUTHORIZED
+RESULT passed=57 failed=0 output=/home/ubuntu/qa/functional-results.json

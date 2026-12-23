@@ -1,0 +1,8 @@
+PASS pre-backup state {"counts": {"users": 3, "articles": 1, "comments": 2, "coinEvents": 3, "cases": 1, "versions": 1}, "mediaFiles": 1}
+PASS backup database and media {"startedEpoch": 1797997047.9349198, "finishedEpoch": 1797997048.212449, "durationSeconds": 0.28, "sqlBytes": 88192, "sqlSha256": "9e2cfa042939cf43f18b4512689bd9944d69d87e49c8239c165bc06de7253436", "mediaBytes": 321, "mediaSha256": "b8b40d94c237528dc61a3f62ae1ba6a10fb7fa25a195183e3e2d54ace94887f8", "completedAt": "2026-12-23T03:37:28+00:00"}
+PASS simulated fault: service stopped, QA database emptied, media removed {"tablesAfter": 0, "mediaFiles": 0}
+PASS restore database and media {"counts": {"users": 3, "articles": 1, "comments": 2, "coinEvents": 3, "cases": 1, "versions": 1}, "mediaFiles": 1}
+started pid 14059
+PASS service restart health UP {}
+PASS public article and media readable after restore {"title": "AWS隔离验收文章：后端实习准备复盘", "comments": 1, "mediaShaMatch": true}
+RECOVERY {"startedAt": "2026-12-23T03:37:27+00:00", "database": "campushub_delivery", "articleId": 1, "finishedAt": "2026-12-23T03:37:45+00:00", "ok": true} RTO 16.97 RPO 0.0 OK True
