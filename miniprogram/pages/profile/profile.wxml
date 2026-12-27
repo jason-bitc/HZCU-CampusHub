@@ -5,19 +5,62 @@
   <view wx:else>
     <view wx:if="{{profile && contact}}">
       <view class="flow-card profile-section">
-        <text class="section-title">个人资料</text>
-      <view class="field"><text class="field-label">昵称</text><input class="field-input" value="{{nickname}}" maxlength="-1" data-field="nickname" bindinput="input" disabled="{{busy || conflict}}" aria-label="昵称" /></view>
-      <view class="field"><text class="field-label">当前专业（可选）</text><picker range="{{majors}}" range-key="name" bindchange="major" disabled="{{busy || conflict}}"><view class="field-picker">{{majorName}}</view></picker></view>
-      <view class="field"><text class="field-label">当前在校／毕业阶段</text><picker range="{{stageNames}}" value="{{stageIndex}}" bindchange="stage" disabled="{{busy || conflict}}"><view class="field-picker">{{stageNames[stageIndex]}}</view></picker></view>
-      <view class="field"><text class="field-label">个人简介（可选）</text><textarea class="field-textarea" value="{{bio}}" maxlength="-1" data-field="bio" bindinput="input" disabled="{{busy || conflict}}" aria-label="个人简介" /></view>
-      <text class="hint">这里是当前阶段，文章的经历阶段需单独确认。校园邮箱仅本人可见。</text><button class="button-primary form-section" data-kind="profile" bindtap="save" loading="{{busy}}" disabled="{{busy || conflict}}">保存个人资料</button>
+        <view class="profile-section-head">
+          <view class="profile-section-icon"><app-icon name="user" size="34" /></view>
+          <text class="section-title">个人资料</text>
+        </view>
+        <view class="field">
+          <text class="field-label">昵称</text>
+          <input class="field-input" value="{{nickname}}" maxlength="-1" data-field="nickname" bindinput="input" disabled="{{busy || conflict}}" aria-label="昵称" />
+        </view>
+        <view class="field">
+          <text class="field-label">当前专业（可选）</text>
+          <picker range="{{majors}}" range-key="name" bindchange="major" disabled="{{busy || conflict}}">
+            <view class="field-picker profile-picker"><text class="profile-picker-value">{{majorName}}</text><view class="profile-picker-arrow"><app-icon name="chevron-right" size="28" /></view></view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="field-label">当前在校／毕业阶段</text>
+          <picker range="{{stageNames}}" value="{{stageIndex}}" bindchange="stage" disabled="{{busy || conflict}}">
+            <view class="field-picker profile-picker"><text class="profile-picker-value">{{stageNames[stageIndex]}}</text><view class="profile-picker-arrow"><app-icon name="chevron-right" size="28" /></view></view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="field-label">个人简介（可选）</text>
+          <textarea class="field-textarea" value="{{bio}}" maxlength="-1" data-field="bio" bindinput="input" disabled="{{busy || conflict}}" aria-label="个人简介" />
+        </view>
+        <view class="profile-note">
+          <view class="profile-note-icon"><app-icon name="lock" size="28" /></view>
+          <text class="profile-note-text">这里是当前阶段，文章的经历阶段需单独确认。校园邮箱仅本人可见。</text>
+        </view>
+        <button class="button-primary form-section profile-save profile-save-primary" data-kind="profile" bindtap="save" loading="{{busy}}" disabled="{{busy || conflict}}">保存个人资料</button>
         <text wx:if="{{feedbackKind === 'profile' && notice}}" class="success-note" role="status">{{notice}}</text>
         <text wx:if="{{feedbackKind === 'profile' && error}}" class="field-error" role="alert">{{error}}</text>
       </view>
       <view class="flow-card profile-section">
-      <text class="section-title">联系设置</text><view class="menu-row"><text>向认证读者公开联系方式</text><switch checked="{{enabled}}" color="#0d6b57" bindchange="enabled" disabled="{{busy || conflict}}" aria-label="公开联系方式" /></view>
-      <view class="field"><text class="field-label">联系类型</text><picker range="{{typeNames}}" value="{{typeIndex}}" bindchange="type" disabled="{{busy || conflict}}"><view class="field-picker">{{typeNames[typeIndex]}}</view></picker></view>
-      <view class="field"><text class="field-label">联系方式（可选，清空后保存可删除）</text><input class="field-input" value="{{contactValue}}" data-field="contactValue" bindinput="input" maxlength="-1" disabled="{{busy || conflict}}" aria-label="联系方式" /></view><text class="hint">关闭后仍为你保留已填内容。作者有公开文章且开关开启时，认证读者才能查看。</text><button class="button-secondary form-section" data-kind="contact" bindtap="save" loading="{{busy}}" disabled="{{busy || conflict}}">保存联系设置</button>
+        <view class="profile-section-head">
+          <view class="profile-section-icon"><app-icon name="link" size="34" /></view>
+          <text class="section-title">联系设置</text>
+        </view>
+        <view class="menu-row profile-switch">
+          <text class="profile-switch-label">向认证读者公开联系方式</text>
+          <switch checked="{{enabled}}" color="#0d6b57" bindchange="enabled" disabled="{{busy || conflict}}" aria-label="公开联系方式" />
+        </view>
+        <view class="field">
+          <text class="field-label">联系类型</text>
+          <picker range="{{typeNames}}" value="{{typeIndex}}" bindchange="type" disabled="{{busy || conflict}}">
+            <view class="field-picker profile-picker"><text class="profile-picker-value">{{typeNames[typeIndex]}}</text><view class="profile-picker-arrow"><app-icon name="chevron-right" size="28" /></view></view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="field-label">联系方式（可选，清空后保存可删除）</text>
+          <input class="field-input" value="{{contactValue}}" data-field="contactValue" bindinput="input" maxlength="-1" disabled="{{busy || conflict}}" aria-label="联系方式" />
+        </view>
+        <view class="profile-note profile-note-tint">
+          <view class="profile-note-icon"><app-icon name="eye" size="28" /></view>
+          <text class="profile-note-text">关闭后仍为你保留已填内容。作者有公开文章且开关开启时，认证读者才能查看。</text>
+        </view>
+        <button class="button-secondary form-section profile-save profile-save-secondary" data-kind="contact" bindtap="save" loading="{{busy}}" disabled="{{busy || conflict}}"><app-icon name="check" size="30" /><text>保存联系设置</text></button>
         <text wx:if="{{feedbackKind === 'contact' && notice}}" class="success-note" role="status">{{notice}}</text>
         <text wx:if="{{feedbackKind === 'contact' && error}}" class="field-error" role="alert">{{error}}</text>
       </view>

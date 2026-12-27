@@ -4,6 +4,7 @@
 
   <view class="page-content">
     <view class="discover-controls">
+    <view class="discover-decor" aria-hidden="true"></view>
     <view class="search-box">
       <view class="search-field">
         <app-icon name="search" size="36" />
@@ -17,12 +18,21 @@
     <text wx:if="{{searchError}}" class="field-error" role="alert">{{searchError}}</text>
 
     <view class="filter-toolbar">
-      <picker wx:if="{{jobChoices.length > 1}}" class="quick-job" range="{{jobChoices}}" range-key="name" value="{{jobChoiceIndex}}" bindchange="selectJob" aria-label="按目标岗位筛选">
-        <view class="quick-control {{filters.jobId ? 'quick-selected' : ''}}">
-          <text>岗位</text>
-          <view class="picker-chevron" aria-hidden="true"><app-icon name="chevron-right" size="22" /></view>
+      <view wx:if="{{jobChoices.length > 1}}" class="quick-job-wrap">
+        <button class="quick-control quick-job-trigger {{filters.jobId ? 'quick-selected' : ''}} {{jobMenuVisible ? 'quick-open' : ''}}" bindtap="toggleJobMenu" aria-label="按目标岗位筛选" aria-expanded="{{jobMenuVisible}}">
+          <text class="quick-job-label">{{jobLabel}}</text>
+          <view class="quick-job-chevron {{jobMenuVisible ? 'is-open' : ''}}" aria-hidden="true"><app-icon name="chevron-right" size="22" /></view>
+        </button>
+        <view wx:if="{{jobMenuVisible}}" class="job-menu-layer">
+          <view class="job-menu-mask" bindtap="closeJobMenu" catchtouchmove="noop"></view>
+          <view class="job-menu" role="listbox" aria-label="岗位筛选选项" catchtouchmove="noop">
+            <button wx:for="{{jobChoices}}" wx:key="id" class="job-option {{filters.jobId === item.id ? 'job-option-active' : ''}}" data-index="{{index}}" bindtap="selectJob" role="option" aria-selected="{{filters.jobId === item.id}}">
+              <text class="job-option-label">{{item.name}}</text>
+              <view wx:if="{{filters.jobId === item.id}}" class="job-option-check" aria-hidden="true"><app-icon name="check" size="26" /></view>
+            </button>
+          </view>
         </view>
-      </picker>
+      </view>
       <button wx:if="{{sameMajorAvailable}}" class="quick-control same-major-entry {{filters.majorId === ownMajorId ? 'quick-selected' : ''}}" aria-pressed="{{filters.majorId === ownMajorId}}" bindtap="toggleSameMajor">
         同专业<app-icon wx:if="{{filters.majorId === ownMajorId}}" name="check" size="26" />
       </button>
@@ -63,8 +73,10 @@
       </view>
     </view>
 
-    <text class="reader-rule">公开经验免费阅读。登录校园账号后可查看作者资料、收藏并参与交流。</text>
+    <text class="reader-rule">公开经验免费阅读。登录校园账号（学生、教师均可）后可查看作者资料、收藏并参与交流。</text>
   </view>
 
   <filter-panel id="discover-filters" visible="{{filterVisible}}" filters="{{filters}}" catalog="{{catalog}}" catalog-loading="{{catalogLoading}}" catalog-error="{{catalogError}}" signed-in="{{signedIn}}" own-major-id="{{ownMajorId}}" profile-error="{{profileError}}" bindlogin="login" bindprofile="editProfile" bindretry="loadCatalog" bindclose="closeFilter" bindapply="applyFilter" />
+
+  <button wx:if="{{showBackTop && !filterVisible}}" class="back-to-top pressable" bindtap="backToTop" aria-label="回到顶部"><app-icon name="arrow-up" size="48" /></button>
 </view>

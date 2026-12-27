@@ -1,12 +1,33 @@
 const api = require('../../services/member');
+const articlesApi = require('../../services/articles');
 const access = require('../../utils/member-page');
 Page({
-  data: { authStatus: 'checking', items: [], page: 0, total: 0, busy: false, loaded: false, error: '', retryFromStart: true },
+  data: { authStatus: 'checking', items: [], page: 0, total: 0, busy: false, loaded: false, error: '', retryFromStart: true,
+    recommendations: [], recommendTotal: 0, recommendStatus: 'idle' },
   onLoad() { access.attach(this, { items: [], page: 0, total: 0, loaded: false, retryFromStart: true }); },
-  async onShow() { if (await access.enter(this, 'favorites')) this.load(true); },
+  async onShow() {
+    if (await access.enter(this, 'favorites')) this.load(true);
+    else if (this.data.authStatus === 'guest') this.loadRecommendations();
+  },
   onUnload() { access.leave(this); }, login: access.login, discover: access.discover,
   onReachBottom() { if (!this.data.error && this.data.items.length < this.data.total) this.load(false); },
-  onPullDownRefresh() { this.load(true).finally(() => wx.stopPullDownRefresh()); },
+  async onPullDownRefresh() {
+    try {
+      if (this.data.authStatus === 'ready') await this.load(true);
+      else if (this.data.authStatus === 'guest') { this.setData({ recommendStatus: 'idle' }); this.loadRecommendations(); }
+    } finally { wx.stopPullDownRefresh(); }
+  },
+  loadRecommendations() {
+    if (this.data.recommendStatus === 'loading' || this.data.recommendStatus === 'ready') return;
+    this.setData({ recommendStatus: 'loading' });
+    articlesApi.listArticles({ sort: 'recognized', page: 1, size: 3 }).promise
+      .then((result) => {
+        this.setData({ recommendations: (result.items || []).slice(0, 3), recommendTotal: result.total || 0, recommendStatus: 'ready' });
+      })
+      .catch(() => { this.setData({ recommendStatus: 'error' }); });
+  },
+  retryRecommendations() { this.setData({ recommendStatus: 'idle' }); this.loadRecommendations(); },
+  openRecommendation(e) { wx.navigateTo({ url: `/pages/article-detail/article-detail?id=${e.detail.id}` }); },
   async load(reset, preserveError = false) {
     if (this.data.authStatus !== 'ready' || this.data.busy) return;
     const epoch = this._epoch;
@@ -25,7 +46,9 @@ Page({
         result.items.forEach((row) => seen.set(row.articleId, row));
         if (!result.items.length || seen.size >= total) break;
       }
-      this.setData({ items: [...seen.values()], total, page: lastPage, loaded: true, retryFromStart: false });
+      const items = [...seen.values()];
+      this.setData({ items, total, page: lastPage, loaded: true, retryFromStart: false });
+      if (!items.length) this.loadRecommendations();
     } catch (error) {
       if (epoch === this._epoch) this.setData({ error: access.errorText(error), retryFromStart: reset });
     } finally {

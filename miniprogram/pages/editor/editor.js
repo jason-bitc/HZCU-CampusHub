@@ -7,13 +7,13 @@ const { bytes } = require('../../utils/validation');
 const config = require('../../config/env');
 const sourceTypes = [null, 'FIRST_HAND', 'CURATED'];
 const tagFields = [
-  { name: 'jobs', field: 'jobIds', label: '目标岗位' },
-  { name: 'majors', field: 'majorIds', label: '文章适用专业' },
-  { name: 'companies', field: 'companyIds', label: '公司（可选）', optional: true },
-  { name: 'topics', field: 'topicIds', label: '主题（可选）', optional: true }
+  { name: 'jobs', field: 'jobIds', label: '目标岗位', hint: '请至少选择一个目标岗位' },
+  { name: 'majors', field: 'majorIds', label: '文章适用专业', hint: '请至少选择一个适用专业' },
+  { name: 'companies', field: 'companyIds', label: '公司', optional: true },
+  { name: 'topics', field: 'topicIds', label: '主题', optional: true }
 ];
 const stateNames = { DRAFT: '草稿', PUBLISHED: '已发布', AUTHOR_OFFLINE: '作者已下架', ADMIN_HIDDEN: '管理员已隐藏', DELETED: '已删除' };
-const blank = { form: null, revision: 0, articleState: '', stateText: '', readOnly: false, complexSource: false, uploads: [], uploading: false, recovery: null, conflict: null, pendingPublish: null, reconciled: null, preview: false, blocks: [], blockSupported: true, dirty: false, saving: false, confirmingPublish: false, tagGroups: [], sourceIndex: 0, tocDrawerVisible: false, hasBackup: false, publishRestricted: false, prompts: null, promptsError: '', loadingPrompts: false, detailsOpen: false, publishIssues: [] };
+const blank = { form: null, revision: 0, articleState: '', stateText: '', readOnly: false, complexSource: false, uploads: [], uploading: false, recovery: null, conflict: null, pendingPublish: null, reconciled: null, preview: false, blocks: [], blockSupported: true, dirty: false, saving: false, confirmingPublish: false, tagGroups: [], sourceIndex: 0, tocDrawerVisible: false, hasBackup: false, publishRestricted: false, prompts: null, promptsError: '', loadingPrompts: false, detailsOpen: false, publishIssues: [], invalidFields: {}, shakeClass: 'shake-a' };
 Object.assign(blank, { checkingPublish: false, moreDetailsOpen: false, publicationTags: '', localSaved: false, cloudSaved: false, showAllDifferences: false, keyboardVisible: false, publishReceipt: null });
 Page({
   data: Object.assign({ authStatus: 'checking', articleId: 0, busy: false, cloudSaved: false, error: '', notice: '', catalog: null, tagGroups: [], assetBaseUrl: config.apiBaseUrl, webHandoff: !!config.webBaseUrl, tocDrawerVisible: false, sourceNames: ['请选择来源', '亲历分享', '资料整理'], sourceIndex: 0, hintsVisible: false, orderVisible: false }, blank),
@@ -36,8 +36,8 @@ Page({
     else this._writingScroll = scrollTop;
   },
   syncNavigationTitle() {
-    const { publishReceipt, pendingPublish, checkingPublish } = this.data;
-    const title = publishReceipt ? '发布结果' : pendingPublish ? '核对发布' : checkingPublish ? '发布检查' : '编辑经验';
+    const { publishReceipt, pendingPublish, detailsOpen } = this.data;
+    const title = publishReceipt ? '发布结果' : pendingPublish ? '核对发布' : detailsOpen ? '发布文章' : '编辑经验';
     if (this._navigationTitle === title) return;
     this._navigationTitle = title;
     wx.setNavigationBarTitle({ title });
@@ -79,12 +79,27 @@ Page({
   },
   applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false, localSaved: false }); this.updateForm(form, false); },
   updateForm(form, dirty = true) {
-    const groups = this.data.catalog ? tagFields.map(({ name, field, label, optional = false }) => ({
-      name, field, label, optional,
+    // 发布信息步骤里实时刷新缺项：补齐一项就少一项，标红也随之摘掉；没点过发布的字段不会突然变红。
+    let invalidFields = this.data.invalidFields;
+    let issues = this.data.publishIssues;
+    if (this.data.detailsOpen) {
+      issues = this.publishIssues(form);
+      if (Object.keys(invalidFields).length) {
+        const still = {};
+        for (const issue of issues) still[issue.target] = true;
+        invalidFields = {};
+        for (const target of Object.keys(this.data.invalidFields)) if (still[target]) invalidFields[target] = true;
+      }
+    }
+    const groups = this.data.catalog ? tagFields.map(({ name, field, label, hint, optional = false }) => ({
+      name, field, label, hint, optional,
+      invalid: !!invalidFields[`draft-tags-${field}`],
       items: this.data.catalog[name].map((item) => Object.assign({}, item, { selected: form[field].includes(item.id) }))
     })) : [];
     const blocks = content.blocks(form.body);
-    this.setData({ form, tagGroups: groups, dirty: dirty && JSON.stringify(form) !== this.saved, blocks: blocks || [], blockSupported: !!blocks, sourceIndex: Math.max(0, sourceTypes.indexOf(form.sourceType)) });
+    const next = { form, tagGroups: groups, dirty: dirty && JSON.stringify(form) !== this.saved, blocks: blocks || [], blockSupported: !!blocks, sourceIndex: Math.max(0, sourceTypes.indexOf(form.sourceType)) };
+    if (this.data.detailsOpen) { next.publishIssues = issues; next.invalidFields = invalidFields; }
+    this.setData(next);
     if (dirty) {
       if (this.hasUnsavedChanges()) this.checkpoint();
       else if (this._ownerId) {
@@ -93,6 +108,12 @@ Page({
       }
     }
     this.syncLeaveAlert();
+  },
+  // 发布前的缺项清单：字段缺项 + 尚未上传成功的图片。
+  publishIssues(form = this.data.form) {
+    const issues = content.publishChecklist(form);
+    if (this.data.uploads.some((file) => file.state !== 'done')) issues.push({ target: 'draft-images', label: '重试或移除尚未上传成功的图片' });
+    return issues;
   },
   input(e) {
     if (!this.editable()) return;
@@ -106,7 +127,7 @@ Page({
   },
   editable() { return this.data.authStatus === 'ready' && !!this.data.form && !this.data.readOnly && !this.data.busy && !this.data.conflict && !this.data.pendingPublish && !this.data.recovery && !this.data.publishReceipt; },
   toggleTag(e) { if (!this.editable()) return; const field = e.currentTarget.dataset.field; if (!['jobIds', 'majorIds', 'companyIds', 'topicIds'].includes(field)) return; const id = Number(e.currentTarget.dataset.id); const ids = this.data.form[field]; this.updateForm(Object.assign({}, this.data.form, { [field]: ids.includes(id) ? ids.filter((n) => n !== id) : ids.concat(id) })); },
-  source(e) { if (this.editable()) this.updateForm(Object.assign({}, this.data.form, { sourceType: sourceTypes[Number(e.detail.value)] })); },
+  chooseSource(e) { if (!this.editable()) return; const type = e.currentTarget.dataset.type; if (!['FIRST_HAND', 'CURATED'].includes(type)) return; this.updateForm(Object.assign({}, this.data.form, { sourceType: type })); },
   linkInput(e) { if (!this.editable()) return; const index = Number(e.currentTarget.dataset.index); const field = e.currentTarget.dataset.field; if (!['label', 'url'].includes(field)) return; const links = this.data.form.sourceLinks.map((row) => Object.assign({}, row)); links[index][field] = e.detail.value; this.updateForm(Object.assign({}, this.data.form, { sourceLinks: links })); },
   addLink() { if (this.editable()) this.updateForm(Object.assign({}, this.data.form, { sourceLinks: this.data.form.sourceLinks.concat({ label: '', url: '' }) })); },
   removeLink(e) { if (this.editable()) this.updateForm(Object.assign({}, this.data.form, { sourceLinks: this.data.form.sourceLinks.filter((_, i) => i !== Number(e.currentTarget.dataset.index)) })); },
@@ -160,6 +181,7 @@ Page({
             this._bodyCursor = position + inserted.length;
             this.updateForm(Object.assign({}, this.data.form, { body: before + inserted + after }));
           }
+          wx.showToast({ title: '图片已插入正文', icon: 'success', duration: 1500 });
         } catch (error) {
           if (epoch !== this._epoch) return;
           this.setData({ [`uploads[${index}].state`]: 'failed', [`uploads[${index}].error`]: access.errorText(error) });
@@ -249,19 +271,23 @@ Page({
     this.setData({ preview, checkingPublish: false, detailsOpen: false, tocDrawerVisible: false, keyboardVisible: false }, () => wx.pageScrollTo({ scrollTop, duration: 0 }));
     this.syncNavigationTitle();
   },
-  checkPublish() {
+  // 「发布」入口：先进发布信息步骤，最终发布按钮始终可见，信息不全也能看到表单。
+  openPublish() {
     if (!this.editable()) return;
-    const publishIssues = content.publishChecklist(this.data.form);
-    if (this.data.uploads.some((file) => file.state !== 'done')) publishIssues.push({ target: 'draft-images', label: '重试或移除尚未上传成功的图片' });
     const publicationTags = this.data.tagGroups
       .filter((group) => group.field === 'jobIds' || group.field === 'majorIds')
       .flatMap((group) => group.items.filter((item) => item.selected).map((item) => item.name)).join(' · ');
-    this.setData({ checkingPublish: true, detailsOpen: false, publishIssues, publicationTags, keyboardVisible: false, tocDrawerVisible: false, error: '' }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
+    this.setData({ detailsOpen: true, preview: false, checkingPublish: false, publishIssues: this.publishIssues(), invalidFields: {}, tagGroups: this.data.tagGroups.map((group) => Object.assign({}, group, { invalid: false })), publicationTags, keyboardVisible: false, tocDrawerVisible: false, error: '' }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
     this.syncNavigationTitle();
   },
-  showDetails() {
-    if (!this.editable()) return;
-    this.setData({ detailsOpen: true, keyboardVisible: false }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
+  // 点「发布文章」才校验：未达要求的行标红并抖动，同时滚到第一项；补齐后自动摘掉。
+  markPublishIssues(issues) {
+    const invalidFields = {};
+    for (const issue of issues) invalidFields[issue.target] = true;
+    const tagGroups = this.data.tagGroups.map((group) => Object.assign({}, group, { invalid: !!invalidFields[`draft-tags-${group.field}`] }));
+    const first = issues[0].target;
+    const selector = first === 'draft-title' || first === 'draft-body' ? '#row-content' : first === 'draft-images' ? '#row-images' : `#${first}`;
+    this.setData({ invalidFields, tagGroups, publishIssues: issues, shakeClass: this.data.shakeClass === 'shake-a' ? 'shake-b' : 'shake-a', error: `还有 ${issues.length} 项未达到要求，已在下方标红。` }, () => wx.pageScrollTo({ selector, duration: 200 }));
   },
   toggleMoreDetails() { this.setData({ moreDetailsOpen: !this.data.moreDetailsOpen }); },
   completePublishDetails(event) {
@@ -274,9 +300,9 @@ Page({
   drawer(e) { this.setData({ tocDrawerVisible: e.detail.visible }); },
   previewSources() { wx.createSelectorQuery().select('#preview-sources').boundingClientRect((rect) => { if (rect) wx.createSelectorQuery().selectViewport().scrollOffset((view) => { if (view) wx.pageScrollTo({ scrollTop: view.scrollTop + rect.top - 20, duration: 200 }); }).exec(); }).exec(); },
   requestPublish() {
-    if (!this.editable() || !this.data.checkingPublish || this.data.uploading || this.data.confirmingPublish) return;
-    const missing = content.publishErrors(this.data.form); if (missing.length) { this.setData({ error: `发布前请：${missing.join('、')}` }); return; }
-    if (this.data.uploads.some((f) => f.state !== 'done')) { this.setData({ error: '仍有图片尚未上传成功，请重试或移除失败项' }); return; }
+    if (!this.editable() || !this.data.detailsOpen || this.data.uploading || this.data.confirmingPublish) return;
+    const issues = this.publishIssues();
+    if (issues.length) { this.markPublishIssues(issues); return; }
     const epoch = this._epoch;
     this.setData({ confirmingPublish: true });
     const release = () => { if (epoch === this._epoch) this.setData({ confirmingPublish: false }); };

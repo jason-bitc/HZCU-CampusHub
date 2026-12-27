@@ -9,6 +9,12 @@
   <text class="state-title">{{title}}</text>
   <text wx:if="{{description}}" class="state-description">{{description}}</text>
   <text wx:if="{{traceId}}" class="state-trace">追踪编号：{{traceId}}</text>
-  <button wx:if="{{actionText}}" class="button-primary state-action" bindtap="handleAction">{{actionText}}</button>
-  <button wx:if="{{secondaryText}}" class="button-secondary state-action" bindtap="handleSecondary">{{secondaryText}}</button>
+  <view wx:if="{{actionText || secondaryText}}" class="state-actions">
+    <view wx:if="{{actionText}}" class="state-action-slot">
+      <button class="button-primary state-action" bindtap="handleAction">{{actionText}}</button>
+    </view>
+    <view wx:if="{{secondaryText}}" class="state-action-slot">
+      <button class="button-secondary state-action" bindtap="handleSecondary">{{secondaryText}}</button>
+    </view>
+  </view>
 </view>

@@ -43,7 +43,7 @@ public class CoinService {
     public Rewards rewards(long user){return read.execute(tx->{
         RequestTrace.stage(RequestTrace.Stage.READ);Instant now=clock.instant();LocalDate date=day(now);boolean login=db.claimed(user,Kind.LOGIN_REWARD,date),reading=db.claimed(user,Kind.READING_REWARD,date);
         var sessions=db.readings(user,date);
-        long amount=db.rewarded(user,date);return new Rewards(date,now,CoinModels.rules(rules),new Task(db.login(user,date)&&!login,login),new Task(!reading&&db.ready(user,date,now),reading),amount,Math.max(0,rules.dailyMaximum()-amount),sessions);
+        long amount=db.rewarded(user,date);return new Rewards(date,now,CoinModels.rules(rules),new Task(db.login(user,now)&&!login,login),new Task(!reading&&db.ready(user,date,now),reading),amount,Math.max(0,rules.dailyMaximum()-amount),sessions);
     });}
     public Reading start(long user,long article){return RequestTrace.write(write,tx->{
         // Article precedes wallet in every flow that needs both; never lock an author wallet.
@@ -57,7 +57,7 @@ public class CoinService {
     public Receipt login(long user,String key){return RequestTrace.write(write,tx->{
         var wallet=db.wallet(user,true);var prior=replay(user,Kind.LOGIN_REWARD,key,null,null,null);if(prior!=null)return prior;
         Instant now=clock.instant();LocalDate date=day(now);if(db.claimed(user,Kind.LOGIN_REWARD,date))throw conflict("REWARD_ALREADY_CLAIMED","今日该奖励已领取");
-        if(!db.login(user,date))throw conflict("LOGIN_REQUIRED_TODAY","请先在今日重新登录");return commit(user,Kind.LOGIN_REWARD,key,null,null,null,rules.loginReward(),wallet,now);
+        if(!db.login(user,now))throw conflict("LOGIN_REQUIRED_TODAY","当前登录状态已失效，请重新登录");return commit(user,Kind.LOGIN_REWARD,key,null,null,null,rules.loginReward(),wallet,now);
     });}
     public Receipt reading(long user,String session,String key){return RequestTrace.write(write,tx->{
         var prior=replay(user,Kind.READING_REWARD,key,null,session,null);if(prior!=null)return prior;

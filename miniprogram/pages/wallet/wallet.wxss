@@ -69,6 +69,7 @@
 .wallet-label { font-size: 14px; font-weight: 700; line-height: 1.45; }
 .wallet-meta, .wallet-error { font-size: 12px; line-height: 1.55; }
 .wallet-meta { color: var(--color-text-secondary); }
+.wallet-reason { color: var(--color-text); font-weight: 600; }
 .wallet-error { color: var(--color-danger); }
 .wallet-status {
   flex: none;
@@ -87,7 +88,12 @@
   background: var(--color-control);
 }
 .wallet-page .wallet-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  line-height: 1.35;
+  text-align: center;
   min-width: 60px;
   min-height: var(--touch-target);
   padding: 0 10px;

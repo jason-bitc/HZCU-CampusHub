@@ -20,7 +20,7 @@ function mapSummary(raw) {
     title: String(raw.title || '未命名经验'),
     summary: String(raw.summary || ''),
     categories: mappedCategories,
-    jobText: jobs || '岗位未分类',
+    jobText: jobs,
     majorText: majors || '专业未标注',
     companyText: companies,
     topicText: topics,

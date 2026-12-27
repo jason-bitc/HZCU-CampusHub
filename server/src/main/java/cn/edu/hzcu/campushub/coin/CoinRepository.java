@@ -22,8 +22,9 @@ public class CoinRepository {
         if(lock)db.update("INSERT INTO coin_wallet(user_id) VALUES(:user) ON DUPLICATE KEY UPDATE user_id=coin_wallet.user_id",p(user));
         return db.query("SELECT balance,revision FROM coin_wallet WHERE user_id=:user"+(lock?" FOR UPDATE":""),p(user),(r,n)->new Wallet(r.getLong(1),r.getLong(2))).stream().findFirst().orElse(new Wallet(0,0));
     }
-    public boolean login(long user,LocalDate date){
-        return db.queryForObject("SELECT COUNT(*) FROM auth_session WHERE user_id=:user AND created_at>=:start AND created_at<:end",p(user).addValue("start",time(date.atStartOfDay(CoinRules.ZONE).toInstant())).addValue("end",time(date.plusDays(1).atStartOfDay(CoinRules.ZONE).toInstant())),Long.class)>0;
+    /** 当日到场资格：持有仍未失效的会话即视为今日已进入小程序，无需当天重新登录。 */
+    public boolean login(long user,Instant now){
+        return db.queryForObject("SELECT COUNT(*) FROM auth_session WHERE user_id=:user AND revoked_at IS NULL AND expires_at>:now",p(user).addValue("now",time(now)),Long.class)>0;
     }
     public boolean claimed(long user,Kind action,LocalDate date){return db.queryForObject("SELECT COUNT(*) FROM coin_event WHERE user_id=:user AND action=:action AND reward_date=:date",p(user).addValue("action",action.name()).addValue("date",date),Long.class)>0;}
     public long rewarded(long user,LocalDate date){return db.queryForObject("SELECT COALESCE(SUM(delta),0) FROM coin_event WHERE user_id=:user AND reward_date=:date",p(user).addValue("date",date),Long.class);}

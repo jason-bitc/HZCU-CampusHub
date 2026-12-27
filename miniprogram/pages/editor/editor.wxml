@@ -1,8 +1,9 @@
 <page-meta page-style="{{tocDrawerVisible ? 'overflow: hidden;' : ''}}" />
 <template name="tag-field">
-  <view id="draft-tags-{{group.field}}" class="field">
-    <text class="field-label">{{group.label}}</text>
+  <view id="draft-tags-{{group.field}}" class="field form-row {{group.invalid ? 'form-row-invalid ' + shakeClass : ''}}">
+    <text class="field-label"><text wx:if="{{!group.optional}}" class="req">*</text>{{group.label}}<text class="field-badge {{group.optional ? 'badge-optional' : 'badge-required'}}">{{group.optional ? '可选' : '必选'}}</text></text>
     <view class="tag-options"><button wx:for="{{group.items}}" wx:for-item="tag" wx:key="id" class="tag-option {{tag.selected ? 'tag-selected' : ''}}" data-id="{{tag.id}}" data-field="{{group.field}}" bindtap="toggleTag" disabled="{{locked}}" aria-pressed="{{tag.selected}}">{{tag.selected ? '✓ ' : ''}}{{tag.name}}</button></view>
+    <text wx:if="{{group.invalid}}" class="field-error">{{group.hint}}</text>
   </view>
 </template>
 <view class="member-page flow-page editor-page">
@@ -20,7 +21,7 @@
       </view>
     </view>
     <block wx:else>
-    <text wx:if="{{form && detailsOpen && !checkingPublish && !conflict && !pendingPublish}}" class="form-title editor-title">发布信息</text>
+    <text wx:if="{{form && detailsOpen && !conflict && !pendingPublish}}" class="form-title editor-title">发布文章</text>
     <button wx:if="{{hasBackup && !conflict}}" class="button-text" bindtap="backup">查看保留的冲突副本</button>
     <view wx:if="{{complexSource}}" class="notice">复杂 Markdown 暂不支持在小程序内修改。原文已完整保留，可预览或复制到完整编辑器继续处理。</view>
     <view wx:elif="{{readOnly}}" class="notice">这篇内容处于不可编辑状态，可以查看和复制草稿，不能自行发布或恢复。</view>
@@ -71,22 +72,24 @@
         <button wx:if="{{reconciled}}" class="button-secondary" bindtap="endPending" disabled="{{busy}}">停止重试并比较草稿</button>
       </view>
       <block wx:else>
-      <view wx:if="{{!checkingPublish && !detailsOpen}}" class="editor-mode flow-tabs" role="tablist" aria-label="切换写正文和预览">
+      <view wx:if="{{!detailsOpen}}" class="editor-mode flow-tabs" role="tablist" aria-label="切换写正文和预览">
         <button class="{{preview ? '' : 'selected'}}" bindtap="showWriting" disabled="{{complexSource}}" role="tab" aria-selected="{{!preview}}">写正文</button>
         <button class="{{preview ? 'selected' : ''}}" bindtap="showPreview" disabled="{{busy}}" role="tab" aria-selected="{{preview}}">看预览</button>
       </view>
-      <view wx:if="{{!preview && !checkingPublish && !detailsOpen}}" id="draft-writing">
+      <view wx:if="{{!preview && !detailsOpen}}" id="draft-writing">
         <view class="flow-card editor-section">
         <view id="draft-title" class="field editor-title-field"><text class="field-label">标题</text><input class="field-input" cursor-spacing="20" bindkeyboardheightchange="keyboard" value="{{form.title}}" maxlength="-1" data-field="title" bindinput="input" disabled="{{busy || readOnly || conflict || pendingPublish || recovery}}" placeholder="填写经验标题" aria-label="文章标题" /></view>
         <view id="draft-body" class="field"><text class="field-label">正文</text><textarea auto-height cursor-spacing="20" bindkeyboardheightchange="keyboard" class="field-textarea body-input" value="{{form.body}}" data-field="body" bindinput="input" bindblur="rememberBodyCursor" maxlength="-1" disabled="{{busy || readOnly || conflict || pendingPublish || recovery}}" placeholder="写下经历、准备过程和复盘" aria-label="文章正文" /></view>
           <view id="draft-images" wx:if="{{uploads.length}}" class="editor-images">
-            <view wx:for="{{uploads}}" wx:key="requestId" class="editor-upload {{item.state === 'failed' ? 'editor-upload-failed' : ''}}">
-              <text class="editor-upload-status" role="status">{{item.state === 'done' ? '图片已插入正文' : item.state === 'failed' ? '图片上传失败' : item.state === 'uploading' ? '正在上传图片…' : '图片等待上传'}}</text>
-              <block wx:if="{{item.state === 'failed'}}">
-                <text wx:if="{{item.error}}" class="hint">{{item.error}}</text>
-                <view class="editor-upload-actions"><button class="button-secondary" data-index="{{index}}" bindtap="retryUpload" disabled="{{uploading || busy}}">重试原图片</button><button class="button-text" data-index="{{index}}" bindtap="removeUpload" disabled="{{uploading || busy}}">移除图片</button></view>
-              </block>
-            </view>
+            <block wx:for="{{uploads}}" wx:key="requestId">
+              <view wx:if="{{item.state !== 'done'}}" class="editor-upload {{item.state === 'failed' ? 'editor-upload-failed' : ''}}">
+                <text class="editor-upload-status" role="status">{{item.state === 'failed' ? '图片上传失败' : item.state === 'uploading' ? '正在上传图片…' : '图片等待上传'}}</text>
+                <block wx:if="{{item.state === 'failed'}}">
+                  <text wx:if="{{item.error}}" class="hint">{{item.error}}</text>
+                  <view class="editor-upload-actions"><button class="button-secondary" data-index="{{index}}" bindtap="retryUpload" disabled="{{uploading || busy}}">重试原图片</button><button class="button-text" data-index="{{index}}" bindtap="removeUpload" disabled="{{uploading || busy}}">移除图片</button></view>
+                </block>
+              </view>
+            </block>
           </view>
         </view>
         <view class="flow-card editor-section editor-disclosure">
@@ -96,40 +99,38 @@
         <view wx:if="{{orderVisible && blockSupported}}"><view wx:for="{{blocks}}" wx:key="index" class="list-row"><text class="field-label">第 {{index + 1}} 段 · {{item.kind}}</text><text class="block-caption">{{item.caption}}</text><view class="inline-actions"><button class="button-text" data-index="{{index}}" data-delta="-1" bindtap="move" disabled="{{busy || readOnly || conflict || pendingPublish || recovery || index === 0}}">上移</button><button class="button-text" data-index="{{index}}" data-delta="1" bindtap="move" disabled="{{busy || readOnly || conflict || pendingPublish || recovery || index === blocks.length - 1}}">下移</button><button class="button-text danger-action" data-index="{{index}}" bindtap="removeBlock" disabled="{{busy || readOnly || conflict || pendingPublish || recovery}}">移除</button></view></view></view>
         <text wx:if="{{!blockSupported}}" class="hint">当前格式支持直接编辑正文，段落重排暂不可用。</text>
         </view>
-        <button class="button-secondary editor-details-link" bindtap="showDetails" disabled="{{busy || readOnly || recovery}}">发布信息</button>
       </view>
-      <view wx:if="{{detailsOpen && !checkingPublish}}" id="publish-details" class="flow-card editor-section publish-details">
-        <block wx:for="{{tagGroups}}" wx:key="field"><template wx:if="{{!item.optional}}" is="tag-field" data="{{group: item, locked: busy || readOnly || recovery}}" /></block>
-        <view id="draft-stage" class="field"><text class="field-label">经历阶段</text><input class="field-input" cursor-spacing="20" bindkeyboardheightchange="keyboard" value="{{form.experienceStage}}" data-field="experienceStage" bindinput="input" maxlength="-1" disabled="{{busy || readOnly || recovery}}" placeholder="如：大二暑假" aria-label="经历发生时的阶段" /></view>
-        <view id="draft-source" class="field"><text class="field-label">内容来源</text><picker range="{{sourceNames}}" value="{{sourceIndex}}" bindchange="source" disabled="{{busy || readOnly || recovery}}"><view class="field-picker">{{sourceNames[sourceIndex]}}</view></picker></view>
-        <view wx:if="{{form.sourceType === 'CURATED' || moreDetailsOpen}}" id="draft-source-note" class="field"><text class="field-label">{{form.sourceType === 'CURATED' ? '来源说明（必填）' : '来源说明（可选）'}}</text><textarea auto-height cursor-spacing="20" bindkeyboardheightchange="keyboard" class="field-textarea" value="{{form.sourceNote}}" data-field="sourceNote" bindinput="input" maxlength="-1" disabled="{{busy || readOnly || recovery}}" aria-label="来源说明" /></view>
+      <view wx:if="{{detailsOpen}}" id="publish-details" class="flow-card editor-section publish-details">
+        <text class="hint publish-hint">标 <text class="req">*</text> 的为必选。发布后标题、正文、图片、分类与来源将向游客公开。</text>
+        <view wx:if="{{invalidFields['draft-title'] || invalidFields['draft-body']}}" id="row-content" class="field form-row {{invalidFields['draft-title'] || invalidFields['draft-body'] ? 'form-row-invalid ' + shakeClass : ''}}">
+          <text class="field-label"><text class="req">*</text>标题与正文<text class="field-badge badge-required">必选</text></text>
+          <text class="field-error">{{invalidFields['draft-title'] ? '还没填写标题' : '还没填写正文或上传图片'}}</text>
+          <button class="button-text" data-target="{{invalidFields['draft-title'] ? 'draft-title' : 'draft-body'}}" bindtap="completePublishDetails">回到编辑页补上</button>
+        </view>
+        <view wx:if="{{invalidFields['draft-images']}}" id="row-images" class="field form-row form-row-invalid {{shakeClass}}">
+          <text class="field-label"><text class="req">*</text>正文图片<text class="field-badge badge-required">必选</text></text>
+          <text class="field-error">仍有图片尚未上传成功，请返回编辑页重试或移除。</text>
+          <button class="button-text" data-target="draft-images" bindtap="completePublishDetails">回到编辑页处理</button>
+        </view>
+        <block wx:for="{{tagGroups}}" wx:key="field"><template wx:if="{{!item.optional}}" is="tag-field" data="{{group: item, locked: busy || readOnly || recovery, shakeClass: shakeClass}}" /></block>
+        <view id="draft-stage" class="field form-row {{invalidFields['draft-stage'] ? 'form-row-invalid ' + shakeClass : ''}}"><text class="field-label"><text class="req">*</text>经历阶段<text class="field-badge badge-required">必选</text></text><input class="field-input" cursor-spacing="20" bindkeyboardheightchange="keyboard" value="{{form.experienceStage}}" data-field="experienceStage" bindinput="input" maxlength="-1" disabled="{{busy || readOnly || recovery}}" placeholder="如：大二暑假" aria-label="经历发生时的阶段" /><text wx:if="{{invalidFields['draft-stage']}}" class="field-error">请填写经历发生阶段</text></view>
+        <view id="draft-source" class="field form-row {{invalidFields['draft-source'] ? 'form-row-invalid ' + shakeClass : ''}}"><text class="field-label"><text class="req">*</text>内容来源<text class="field-badge badge-required">必选</text></text><view class="source-options"><button class="tag-option {{form.sourceType === 'FIRST_HAND' ? 'tag-selected' : ''}}" data-type="FIRST_HAND" bindtap="chooseSource" disabled="{{busy || readOnly || recovery}}" aria-pressed="{{form.sourceType === 'FIRST_HAND'}}">{{form.sourceType === 'FIRST_HAND' ? '✓ ' : ''}}亲历分享</button><button class="tag-option {{form.sourceType === 'CURATED' ? 'tag-selected' : ''}}" data-type="CURATED" bindtap="chooseSource" disabled="{{busy || readOnly || recovery}}" aria-pressed="{{form.sourceType === 'CURATED'}}">{{form.sourceType === 'CURATED' ? '✓ ' : ''}}资料整理</button></view><text wx:if="{{invalidFields['draft-source']}}" class="field-error">请选择内容来源</text></view>
+        <view wx:if="{{form.sourceType === 'CURATED' || moreDetailsOpen}}" id="draft-source-note" class="field form-row {{invalidFields['draft-source-note'] ? 'form-row-invalid ' + shakeClass : ''}}"><text class="field-label"><text wx:if="{{form.sourceType === 'CURATED'}}" class="req">*</text>来源说明<text class="field-badge {{form.sourceType === 'CURATED' ? 'badge-required' : 'badge-optional'}}">{{form.sourceType === 'CURATED' ? '必选' : '可选'}}</text></text><textarea auto-height cursor-spacing="20" bindkeyboardheightchange="keyboard" class="field-textarea" value="{{form.sourceNote}}" data-field="sourceNote" bindinput="input" maxlength="-1" disabled="{{busy || readOnly || recovery}}" aria-label="来源说明" /><text wx:if="{{invalidFields['draft-source-note']}}" class="field-error">资料整理需要补充来源说明</text></view>
         <button class="menu-row editor-optional" bindtap="toggleMoreDetails" aria-expanded="{{moreDetailsOpen}}"><text>摘要、其他标签与资料</text><text class="menu-note">{{moreDetailsOpen ? '收起' : '展开'}}</text></button>
         <block wx:if="{{moreDetailsOpen}}">
-          <block wx:for="{{tagGroups}}" wx:key="field"><template wx:if="{{item.optional && item.items.length}}" is="tag-field" data="{{group: item, locked: busy || readOnly || recovery}}" /></block>
-          <view class="field"><text class="field-label">摘要（可选，发布时可自动生成）</text><textarea auto-height cursor-spacing="20" bindkeyboardheightchange="keyboard" class="field-textarea" value="{{form.summary}}" data-field="summary" bindinput="input" maxlength="-1" disabled="{{busy || readOnly || recovery}}" aria-label="文章摘要" /></view>
+          <block wx:for="{{tagGroups}}" wx:key="field"><template wx:if="{{item.optional && item.items.length}}" is="tag-field" data="{{group: item, locked: busy || readOnly || recovery, shakeClass: shakeClass}}" /></block>
+          <view class="field"><text class="field-label">摘要<text class="field-badge badge-optional">可选</text></text><textarea auto-height cursor-spacing="20" bindkeyboardheightchange="keyboard" class="field-textarea" value="{{form.summary}}" data-field="summary" bindinput="input" maxlength="-1" disabled="{{busy || readOnly || recovery}}" aria-label="文章摘要" /></view>
           <view wx:for="{{form.sourceLinks}}" wx:key="index" class="list-row"><text class="field-label">资料 {{index + 1}} 名称</text><input class="field-input" cursor-spacing="20" bindkeyboardheightchange="keyboard" value="{{item.label}}" data-index="{{index}}" data-field="label" bindinput="linkInput" maxlength="-1" disabled="{{busy || readOnly || recovery}}" /><text class="field-label">http / https 链接</text><input class="field-input" cursor-spacing="20" bindkeyboardheightchange="keyboard" value="{{item.url}}" data-index="{{index}}" data-field="url" bindinput="linkInput" maxlength="-1" disabled="{{busy || readOnly || recovery}}" /><button class="button-text" data-index="{{index}}" bindtap="removeLink" disabled="{{busy || readOnly || recovery}}">移除链接</button></view>
           <button class="button-secondary form-section" bindtap="addLink" disabled="{{busy || readOnly || recovery}}">添加资料链接</button>
         </block>
       </view>
-      <view wx:if="{{preview && !checkingPublish && !detailsOpen}}" class="editor-preview">
+      <view wx:if="{{preview && !detailsOpen}}" class="editor-preview">
         <text class="form-title">{{form.title || '未填写标题'}}</text><text class="hint">经历阶段：{{form.experienceStage || '未填写'}} · {{sourceNames[sourceIndex]}}</text><markdown-view body="{{form.body}}" asset-base-url="{{assetBaseUrl}}" private-mode="{{true}}" source-links="{{form.sourceLinks}}" source-note="{{form.sourceNote}}" binddrawerchange="drawer" bindsources="previewSources" /><text id="preview-sources" class="section-title">来源说明</text><text class="plain-text">{{form.sourceNote || '未填写'}}</text><view wx:for="{{form.sourceLinks}}" wx:key="index" class="hint">{{item.label}} · {{item.url}}</view><view class="notice form-section">发布后标题、正文、图片、分类与来源将向游客公开。未发布草稿仍只对本人可见。</view>
       </view>
-      <view wx:if="{{checkingPublish}}" class="flow-card publish-checklist">
-        <text class="section-title">{{publishIssues.length ? '发布前还需完成' : '可以确认公开发布'}}</text>
-        <text class="hint">{{publishIssues.length ? '补齐信息后可以继续发布。' : '标题、正文、分类、来源和正文图片会公开展示。'}}</text>
-        <view wx:if="{{publishIssues.length}}" class="editor-receipt-actions"><button wx:for="{{publishIssues}}" wx:key="target" class="button-secondary publish-issue" data-target="{{item.target}}" bindtap="completePublishDetails">{{item.label}}</button></view>
-        <view wx:else class="publish-summary">
-          <text class="row-title">{{form.title}}</text>
-          <text wx:if="{{publicationTags}}" class="hint">{{publicationTags}}</text>
-          <text class="hint">{{form.experienceStage}} · {{sourceNames[sourceIndex]}}</text>
-          <view class="editor-receipt-actions"><button class="button-primary" bindtap="requestPublish" disabled="{{uploading || busy || confirmingPublish}}">确认并发布</button></view>
-        </view>
-      </view>
       <view wx:if="{{!keyboardVisible && !tocDrawerVisible && !readOnly && !recovery}}" class="form-footer editor-footer">
-        <text wx:if="{{!checkingPublish}}" class="editor-footer-status" role="status">{{saving ? '正在保存到云端…' : localSaved ? '已保留在本机 · 尚未保存到云端' : dirty || uploading ? '有修改未保存' : cloudSaved ? '已保存到云端' : '已载入云端草稿'}}</text>
-        <view class="editor-footer-actions" wx:if="{{checkingPublish}}"><button class="button-secondary" bindtap="showWriting" disabled="{{busy || confirmingPublish}}">返回编辑</button></view>
-        <view class="editor-footer-actions" wx:else><button class="button-secondary" bindtap="save" disabled="{{uploading || busy}}" loading="{{saving}}">保存草稿</button><button class="button-primary" bindtap="checkPublish" disabled="{{busy || uploading}}">发布检查</button></view>
-        <button wx:if="{{detailsOpen && !checkingPublish}}" class="button-text editor-back" bindtap="showWriting" disabled="{{busy}}">返回编辑</button>
+        <text wx:if="{{!detailsOpen}}" class="editor-footer-status" role="status">{{saving ? '正在保存到云端…' : localSaved ? '已保留在本机 · 尚未保存到云端' : dirty || uploading ? '有修改未保存' : cloudSaved ? '已保存到云端' : '已载入云端草稿'}}</text>
+        <view class="editor-footer-actions" wx:if="{{detailsOpen}}"><button class="button-secondary" bindtap="showWriting" disabled="{{busy || confirmingPublish}}">取消</button><button class="button-primary editor-publish" bindtap="requestPublish" disabled="{{uploading || busy || confirmingPublish}}"><image class="editor-publish-icon" src="/assets/icons/send-white.svg" mode="aspectFit" />发布文章</button></view>
+        <view class="editor-footer-actions" wx:else><button class="button-secondary" bindtap="save" disabled="{{uploading || busy}}" loading="{{saving}}">保存草稿</button><button class="button-primary editor-publish" bindtap="openPublish" disabled="{{busy || uploading}}"><image class="editor-publish-icon" src="/assets/icons/send-white.svg" mode="aspectFit" />发布</button></view>
       </view>
       </block>
     </view>

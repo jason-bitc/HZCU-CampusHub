@@ -28,7 +28,8 @@ function fromHttp(status, payload, traceId) {
     return new ApiError({ kind: status === 409 ? 'CONFLICT' : status === 429 ? 'RATE_LIMIT' : 'INVALID', status, code: body.code, traceId: tracking, message: body.message || (status === 429 ? '请求过于频繁，请稍后重试' : '请检查输入后重试') });
   }
   if (status === 503) {
-    return new ApiError({ kind: 'SERVICE', status, code: body.code, traceId: tracking, message: '服务暂时不可用，请稍后重试' });
+    const message = body.code === 'MAIL_UNAVAILABLE' ? '邮件服务暂不可用，请稍后重新获取验证码' : '服务暂时不可用，请稍后重试';
+    return new ApiError({ kind: 'SERVICE', status, code: body.code, traceId: tracking, message });
   }
   if (status >= 500) {
     return new ApiError({ kind: 'SERVICE', status, code: body.code, traceId: tracking, message: '服务处理出现异常，请稍后重试' });
@@ -39,11 +40,19 @@ function fromHttp(status, payload, traceId) {
 function fromNetwork(error) {
   const message = error && error.errMsg ? String(error.errMsg) : '';
   if (/file not found|no such file|ENOENT|fail file|invalid file/i.test(message)) return new ApiError({ kind: 'FILE', message: '本机临时图片已不可读，请移除失败项并重新选择' });
-  const timeout = /timeout/i.test(message);
-  return new ApiError({
-    kind: timeout ? 'TIMEOUT' : 'NETWORK',
-    message: timeout ? '连接超时，请检查网络后重试' : '无法连接服务，请检查网络和服务地址'
-  });
+  if (/url not in domain list|domain not (?:in|allowed)|合法域名/i.test(message)) {
+    return new ApiError({ kind: 'NETWORK', code: 'REQUEST_DOMAIN', message: '微信限制了此版本的接口访问，请重新扫描最新小程序码' });
+  }
+  if (/certificate|ssl|tls|ERR_CERT/i.test(message)) {
+    return new ApiError({ kind: 'NETWORK', code: 'REQUEST_TLS', message: '连接校验失败，请检查手机日期和时间后再试' });
+  }
+  if (/timeout|timed out/i.test(message)) {
+    return new ApiError({ kind: 'TIMEOUT', code: 'REQUEST_TIMEOUT', message: '连接超时，请检查网络后重试' });
+  }
+  if (/name_not_resolved|unknown host|dns/i.test(message)) {
+    return new ApiError({ kind: 'NETWORK', code: 'REQUEST_DNS', message: '网络未能解析城院帮地址，请切换 Wi-Fi 或移动网络后重试' });
+  }
+  return new ApiError({ kind: 'NETWORK', code: 'REQUEST_NETWORK', message: '暂时无法连接城院帮，请切换网络后重试' });
 }
 
 module.exports = { ApiError, fromHttp, fromNetwork };

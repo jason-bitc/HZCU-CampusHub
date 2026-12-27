@@ -33,7 +33,7 @@ GET与阅读开始均不支持正文，表中未列的查询参数拒绝。写JS
 | 415 UNSUPPORTED_MEDIA_TYPE | 写入接口不支持的媒体类型 |
 | 409 REQUEST_KEY_REUSED | 已成功请求键更改内容 |
 | 409 REWARD_ALREADY_CLAIMED | 当日该任务已领，使用另一个键 |
-| 409 LOGIN_REQUIRED_TODAY | 今日尚无成功登录 |
+| 409 LOGIN_REQUIRED_TODAY | 当前会话已失效，需重新登录 |
 | 409 READING_NOT_READY | 服务端计时未达到该会话门槛 |
 | 409 READING_DAY_EXPIRED | 未领阅读会话已跨业务日 |
 | 409 SELF_ARTICLE／NO_REAL_AUTHOR | 本人文章／没有真实关联作者的文章不能收币 |

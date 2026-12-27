@@ -167,6 +167,7 @@
   gap: 12px;
   margin: 8px auto 24px;
   flex-wrap: wrap;
+  max-width: 880px;
 }
 #main .shelf-heading h1 {
   display: flex;
@@ -208,11 +209,38 @@
   height: 18px;
 }
 #main .favorites-aside {
-  background: white;
-  border-radius: 16px;
-  padding: 18px;
-  border: 1px solid #dce7e1;
+  display: grid;
+  gap: 12px;
   align-self: start;
+  padding: 16px 18px;
+  border: 1px solid #dce7e1;
+  border-radius: 16px;
+  background: #f7fbf9;
+}
+#main .favorites-aside .collection-footnote {
+  margin: 0;
+  padding: 0;
+  color: #5d6b64;
+  font-size: 12px;
+  line-height: 1.6;
+}
+#main .favorites-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+#main .favorites-empty svg {
+  width: 34px;
+  height: 34px;
+  color: var(--brand);
+  fill: #daf0e6;
+}
+#main .favorites-empty p {
+  margin: 0;
+  color: #5d6b64;
+}
+#main .favorites-empty .button {
+  margin-top: 6px;
 }
 #main .shelf-feedback {
   display: flex;

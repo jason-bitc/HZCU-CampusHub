@@ -9,7 +9,8 @@ const settledFailures = ['REWARD_ALREADY_CLAIMED', 'READING_DAY_EXPIRED', 'LOGIN
 const blank = {
   wallet: null, rewards: null, ledger: [], page: 0, total: 0, snapshot: null, areas: initialAreas,
   readingSeconds: null, readySession: null, pendingLogin: null, pendingReading: null,
-  claiming: '', claimError: '', notice: ''
+  claiming: '', claimError: '', notice: '',
+  reasons: { login: '', loginShort: '', reading: '', readingShort: '' }
 };
 const loadArea = {
   balance: () => api.wallet(),
@@ -17,6 +18,19 @@ const loadArea = {
   ledger: (page, snapshot) => api.ledger(page, snapshot)
 };
 const pendingField = (kind) => kind === 'login' ? 'pendingLogin' : 'pendingReading';
+const durationText = (seconds) => {
+  const total = Number(seconds) || 0;
+  const minutes = total / 60;
+  return Number.isInteger(minutes) && minutes > 0 ? minutes + ' 分钟' : total + ' 秒';
+};
+const remainingText = (seconds) => {
+  const total = Math.max(0, Math.ceil(Number(seconds) || 0));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (minutes && rest) return minutes + ' 分 ' + rest + ' 秒';
+  return minutes ? minutes + ' 分钟' : rest + ' 秒';
+};
+const emptyReasons = () => ({ login: '', loginShort: '', reading: '', readingShort: '' });
 
 Page({
   data: Object.assign({ authStatus: 'checking', error: '', rewardsFirst: false }, blank),
@@ -70,9 +84,7 @@ Page({
         if (area === 'balance') this.setData({ wallet: result });
         if (area === 'rewards') {
           this.offset = Date.parse(result.serverTime) - Date.now();
-          const minutes = result.rules.readingSeconds / 60;
-          const duration = Number.isInteger(minutes) ? minutes + ' 分钟' : result.rules.readingSeconds + ' 秒';
-          this.setData({ rewards: { ...result, duration } });
+          this.setData({ rewards: { ...result, duration: durationText(result.rules.readingSeconds) } });
           this.tick();
         }
         if (area === 'ledger') {
@@ -97,16 +109,68 @@ Page({
     if (!rewards) return;
     if (rewards.reading.claimed) {
       if (this.data.readySession || this.data.readingSeconds !== null) this.setData({ readingSeconds: null, readySession: null });
-      return;
+    } else {
+      const now = Date.now() + (this.offset || 0);
+      const nearest = rewards.readingSessions.reduce((earliest, row) =>
+        !earliest || Date.parse(row.claimableAt) < Date.parse(earliest.claimableAt) ? row : earliest, null);
+      const seconds = nearest ? Math.max(0, Math.ceil((Date.parse(nearest.claimableAt) - now) / 1000)) : null;
+      const ready = seconds === 0 ? nearest : null;
+      if (seconds !== this.data.readingSeconds || ready?.sessionId !== this.data.readySession?.sessionId) {
+        this.setData({ readingSeconds: seconds, readySession: ready });
+      }
     }
-    const now = Date.now() + (this.offset || 0);
-    const nearest = rewards.readingSessions.reduce((earliest, row) =>
-      !earliest || Date.parse(row.claimableAt) < Date.parse(earliest.claimableAt) ? row : earliest, null);
-    const seconds = nearest ? Math.max(0, Math.ceil((Date.parse(nearest.claimableAt) - now) / 1000)) : null;
-    const ready = seconds === 0 ? nearest : null;
-    if (seconds !== this.data.readingSeconds || ready?.sessionId !== this.data.readySession?.sessionId) {
-      this.setData({ readingSeconds: seconds, readySession: ready });
+    this.syncReasons();
+  },
+
+  daySecondsLeft(rewards) {
+    if (!rewards.businessDate || !/^\d{4}-\d{2}-\d{2}$/.test(rewards.businessDate)) return null;
+    const end = Date.parse(rewards.businessDate + 'T00:00:00+08:00') + 86400000;
+    if (!Number.isFinite(end)) return null;
+    return Math.floor((end - (Date.now() + (this.offset || 0))) / 1000);
+  },
+
+  syncReasons() {
+    const rewards = this.data.rewards;
+    const next = emptyReasons();
+    if (rewards) {
+      const required = Number(rewards.rules && rewards.rules.readingSeconds) || 0;
+      const duration = rewards.duration || durationText(required);
+      const dayLeft = this.daySecondsLeft(rewards);
+      const login = rewards.login || {};
+      const reading = rewards.reading || {};
+      const claimedText = '今天已领取，明天 0 点后可再领';
+      const expired = '今天剩余时间不够读满 ' + duration + '，明天再来领取';
+      if (this.data.pendingLogin) next.login = '';
+      else if (login.claimed) next.login = claimedText;
+      else if (!login.eligible) {
+        next.login = '登录状态已失效，重新登录后即可领取';
+        next.loginShort = '需重新登录';
+      }
+      if (this.data.pendingReading) next.reading = '';
+      else if (reading.claimed) next.reading = claimedText;
+      else if (!this.data.readySession) {
+        const seconds = this.data.readingSeconds;
+        const sessions = rewards.readingSessions || [];
+        if (seconds > 0 && dayLeft !== null && seconds > dayLeft) {
+          next.reading = expired;
+          next.readingShort = '明天再来';
+        } else if (seconds > 0) {
+          next.reading = '继续阅读即可领取';
+          next.readingShort = '还差 ' + remainingText(seconds);
+        } else if (dayLeft !== null && dayLeft < required) {
+          next.reading = expired;
+          next.readingShort = '明天再来';
+        } else if (!sessions.length) {
+          next.reading = '今天还没有开始阅读，先读满 ' + duration;
+          next.readingShort = '还没开始读';
+        } else {
+          next.reading = '今天的阅读时长还不够，读满 ' + duration + '即可领取';
+          next.readingShort = '未读满';
+        }
+      }
     }
+    const previous = this.data.reasons;
+    if (!previous || Object.keys(next).some((key) => previous[key] !== next[key])) this.setData({ reasons: next });
   },
 
   async claim(e) {
@@ -146,6 +210,7 @@ Page({
         patch['wallet.balance'] = receipt.balanceAfter;
       }
       this.setData(patch);
+      this.syncReasons();
     } catch (error) {
       if (epoch === this._epoch) {
         this.setData({ claimError: access.errorText(error) });

@@ -24,12 +24,13 @@
     <view class="wallet-row-copy">
       <text class="wallet-label">{{title}}</text>
       <text wx:if="{{description}}" class="wallet-meta">{{description}}</text>
+      <text wx:if="{{reason}}" class="wallet-meta wallet-reason">{{reason}}</text>
     </view>
     <text wx:if="{{claimed && !pending}}" class="wallet-status">已领取</text>
     <button wx:elif="{{pending || eligible}}" class="wallet-button wallet-primary"
       data-kind="{{kind}}" bindtap="claim" disabled="{{claiming || !pending && unavailable}}"
-      loading="{{claiming === kind}}">{{claiming === kind ? '领取中' : pending ? '核对结果' : '领取 +' + amount}}</button>
-    <text wx:else class="wallet-status wallet-status-muted">{{unavailable ? '待刷新' : '未达条件'}}</text>
+      loading="{{claiming === kind}}"><text>{{claiming === kind ? '领取中' : pending ? '核对结果' : '领取 ' + amount + ' 币'}}</text></button>
+    <text wx:else class="wallet-status wallet-status-muted">{{unavailable ? '待刷新' : shortReason}}</text>
   </view>
 </template>
 
@@ -51,11 +52,13 @@
     <view class="wallet-card wallet-reward-card">
       <block wx:if="{{rewards || pendingLogin || pendingReading}}">
         <template is="wallet-reward" data="{{kind: 'login', title: '登录奖励', amount: rewards.rules.loginReward,
-          description: rewards ? '每日登录可领 ' + rewards.rules.loginReward + ' 币' : '',
+          description: rewards ? '每日进入小程序可领 ' + rewards.rules.loginReward + ' 币' : '',
+          reason: reasons.login, shortReason: reasons.loginShort,
           pending: pendingLogin, claimed: rewards.login.claimed, eligible: rewards.login.eligible,
           claiming: claiming, unavailable: areas.rewards.loading || areas.rewards.error || !rewards}}" />
         <template is="wallet-reward" data="{{kind: 'reading', title: '阅读奖励', amount: rewards.rules.readingReward,
-          description: rewards ? readingSeconds > 0 && !rewards.reading.claimed ? '约 ' + readingSeconds + ' 秒后可领取' : '读满 ' + rewards.duration + ' 可领 ' + rewards.rules.readingReward + ' 币' : '',
+          description: rewards ? '读满 ' + rewards.duration + ' 可领 ' + rewards.rules.readingReward + ' 币' : '',
+          reason: reasons.reading, shortReason: reasons.readingShort,
           pending: pendingReading, claimed: rewards.reading.claimed, eligible: readySession,
           claiming: claiming, unavailable: areas.rewards.loading || areas.rewards.error || !rewards}}" />
       </block>

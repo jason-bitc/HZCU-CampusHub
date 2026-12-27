@@ -4,8 +4,20 @@
 .appeal-card.selected { border: 2rpx solid var(--color-primary); }
 .appeal-footer { margin-top: 28rpx; }
 
-.appeal-navigation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.appeal-navigation button { flex: 1; min-width: 0; }
+.appeal-tabs { display: flex; gap: 6rpx; padding: 6rpx; margin-bottom: 24rpx; border-radius: 20rpx; background: var(--color-control); }
+.appeal-tab { display: flex; flex: 1; align-items: center; justify-content: center; gap: 10rpx; min-width: 0; min-height: 84rpx; padding: 0 10rpx; border-radius: 14rpx; color: var(--color-text-secondary); font-size: 28rpx; font-weight: 550; line-height: 1.4; text-align: center; }
+.appeal-tab-icon { display: flex; flex: none; opacity: .5; }
+.appeal-tab.selected { background: var(--color-surface); color: var(--color-primary-dark); font-weight: 650; box-shadow: 0 2rpx 10rpx rgba(26, 58, 45, 0.08); }
+.appeal-tab.selected .appeal-tab-icon { opacity: 1; }
+
+.appeal-clear { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 26rpx; border: 1rpx solid var(--color-border); border-radius: 22rpx; background: var(--color-surface); }
+.appeal-clear-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; border-radius: 22rpx; background: var(--color-primary-soft); }
+.appeal-clear-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2rpx; }
+.appeal-clear-title { color: var(--color-text); font-size: 32rpx; font-weight: 650; line-height: 1.45; }
+.appeal-clear-text { color: var(--color-text-secondary); font-size: 26rpx; line-height: 1.5; }
+
+.appeal-pick { gap: 8rpx; }
+
 .appeals-page .record-section-title { display: block; margin: 12rpx 0 14rpx; font-size: 32rpx; font-weight: 650; }
 .appeals-page .record-answer { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid var(--color-border); }
 .record-answer .section-copy { margin-top: 0; }

@@ -11,12 +11,19 @@ test("campus email normalization matches the server domain and local-part rules"
     normalizeCampusEmail(" A.b+1@STU.HZCU.EDU.CN "),
     "a.b+1@stu.hzcu.edu.cn",
   );
+  assert.equal(
+    normalizeCampusEmail(" Teacher+1@HZCU.EDU.CN "),
+    "teacher+1@hzcu.edu.cn",
+  );
   for (const address of [
     "_student@stu.hzcu.edu.cn",
     "student+@stu.hzcu.edu.cn",
     "s..t@stu.hzcu.edu.cn",
     "student@stu.hzcu.edu.cn.example",
+    "teacher@hzcu.edu.cn.example",
+    "teacher@mail.hzcu.edu.cn",
     "a".repeat(65) + "@stu.hzcu.edu.cn",
+    "a".repeat(65) + "@hzcu.edu.cn",
   ])
     assert.equal(normalizeCampusEmail(address), "");
 });

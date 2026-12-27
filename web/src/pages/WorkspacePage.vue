@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ActionIcon from "../components/ActionIcon.vue";
-import { nextTick, onMounted, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { get, message, send } from "../lib/api";
 import {
@@ -28,6 +28,24 @@ const working = ref<Record<number, boolean>>({});
 const rowFeedback = ref<Record<number, Feedback>>({});
 const creating = ref(false);
 const createFeedback = ref<Feedback>();
+const openMenuId = ref<number | null>(null);
+function closeMenu() {
+  openMenuId.value = null;
+}
+function toggleMenu(id: number) {
+  openMenuId.value = openMenuId.value === id ? null : id;
+}
+function onPointerDown(event: PointerEvent) {
+  if (openMenuId.value === null) return;
+  if (!(event.target as HTMLElement | null)?.closest(".work-menu")) closeMenu();
+}
+function onMenuKeydown(event: KeyboardEvent) {
+  if (event.key !== "Escape" || openMenuId.value === null) return;
+  event.preventDefault();
+  const wrapper = event.currentTarget as HTMLElement;
+  closeMenu();
+  wrapper.querySelector<HTMLElement>(".work-menu-trigger")?.focus();
+}
 let loadVersion = 0;
 let asking = false;
 const transitions = {
@@ -44,14 +62,15 @@ const transitions = {
     detail: "删除后，文章无法公开访问，也无法继续编辑或恢复。",
   },
 };
-const states = [
-  "ALL",
-  "DRAFT",
-  "PUBLISHED",
-  "AUTHOR_OFFLINE",
-  "ADMIN_HIDDEN",
-  "DELETED",
-];
+const tabs = [
+  { state: "ALL", label: "全部", icon: "list" },
+  { state: "DRAFT", label: "草稿", icon: "document" },
+  { state: "PUBLISHED", label: "已发布", icon: "check" },
+  { state: "AUTHOR_OFFLINE", label: "已下架", icon: "close" },
+  { state: "ADMIN_HIDDEN", label: "管理员已隐藏", icon: "lock" },
+  { state: "DELETED", label: "已删除", icon: "trash" },
+] as const;
+const states: string[] = tabs.map((tab) => tab.state);
 function restoreFilter() {
   const requested =
     typeof route.query.state === "string" ? route.query.state : "ALL";
@@ -128,13 +147,13 @@ async function create() {
 async function transition(
   item: Owned,
   action: keyof typeof transitions,
-  origin: Event,
+  anchor?: HTMLElement | null,
 ) {
   const id = item.articleId;
   if (busy.value || asking || working.value[id]) return;
   const change = transitions[action];
   const title = item.title || "未命名草稿";
-  const previousButton = origin.currentTarget as HTMLElement;
+  const previousButton = anchor ?? null;
   asking = true;
   try {
     if (
@@ -190,7 +209,7 @@ async function transition(
     };
     await nextTick();
     const focus = document.getElementById("work-title-" + id);
-    if (!previousButton.isConnected && document.activeElement === document.body)
+    if (!previousButton?.isConnected && document.activeElement === document.body)
       focus?.focus({ preventScroll: true });
   } catch (e) {
     rowFeedback.value[id] = operationFailure(
@@ -202,15 +221,51 @@ async function transition(
   }
 }
 onMounted(() => {
+  document.addEventListener("pointerdown", onPointerDown);
   void load();
   autoCreate();
 });
+onBeforeUnmount(() => document.removeEventListener("pointerdown", onPointerDown));
 function permits(
   item: Owned,
   action: NonNullable<Owned["allowedActions"]>[number],
   fallback: boolean,
 ) {
   return item.allowedActions?.includes(action) ?? fallback;
+}
+type MenuItem = { key: string; label: string; to?: string; danger?: boolean };
+// 卡片只保留「···」入口，编辑、查看与状态操作都收进这个菜单。
+function menuItems(item: Owned): MenuItem[] {
+  // 接口仍会返回已删除记录，但类型里没有这个状态，这里按运行时值判断。
+  const state = item.state as string;
+  if (state === "DELETED") return [];
+  const items: MenuItem[] = [];
+  if (permits(item, "VIEW_DRAFT", state !== "DELETED"))
+    items.push({
+      key: "edit",
+      label: state === "ADMIN_HIDDEN" ? "查看草稿" : "继续编辑",
+      to: `/editor/${item.articleId}`,
+    });
+  if (permits(item, "VIEW_PUBLIC", item.state === "PUBLISHED"))
+    items.push({
+      key: "read",
+      label: "查看公开文章",
+      to: `/articles/${item.articleId}`,
+    });
+  if (permits(item, "UNPUBLISH", item.state === "PUBLISHED"))
+    items.push({ key: "unpublish", label: "下架", danger: true });
+  if (permits(item, "RESTORE", item.state === "AUTHOR_OFFLINE"))
+    items.push({ key: "restore", label: "恢复上次公开版本" });
+  if (permits(item, "DELETE", false))
+    items.push({ key: "delete", label: "删除", danger: true });
+  return items;
+}
+function runAction(item: Owned, key: string, event: Event) {
+  const anchor = (event.currentTarget as HTMLElement | null)
+    ?.closest(".work-menu")
+    ?.querySelector<HTMLElement>(".work-menu-trigger");
+  closeMenu();
+  void transition(item, key as keyof typeof transitions, anchor);
 }
 watch(
   () => session.status,
@@ -235,9 +290,10 @@ function autoCreate() {
         <h1>我的作品</h1>
         <p>记录准备过程，分享面试复盘。</p>
       </div>
-      <button class="primary" :disabled="creating" @click="create">
-        <ActionIcon name="write" />{{ pending ? "继续上次创建" : "写一篇经验" }}
-      </button>
+      <RouterLink class="button primary workspace-write" to="/write">
+        <ActionIcon name="pen" />
+        写新经验
+      </RouterLink>
     </div>
     <OperationFeedback
       :feedback="createFeedback"
@@ -249,19 +305,15 @@ function autoCreate() {
     <section class="panel workspace-card" aria-label="作品列表">
       <div class="workspace-tabs" aria-label="文章状态">
         <button
-          v-for="state in states"
-          :key="state"
-          :aria-pressed="filter === state"
+          v-for="tab in tabs"
+          :key="tab.state"
+          class="workspace-tab"
+          :aria-pressed="filter === tab.state"
           :disabled="busy"
-          @click="chooseFilter(state)"
+          @click="chooseFilter(tab.state)"
         >
-          {{
-            state === "ALL"
-              ? "全部"
-              : state === "AUTHOR_OFFLINE"
-                ? "已下架"
-                : stateName[state]
-          }}
+          <ActionIcon :name="tab.icon" />
+          <span>{{ tab.label }}</span>
         </button>
       </div>
       <p v-if="error" class="error workspace-inline-note" role="alert">
@@ -311,57 +363,38 @@ function autoCreate() {
             </p>
           </div>
           <div class="work-item-controls">
-            <div class="workspace-row-actions">
-              <RouterLink
-                v-if="
-                  item.allowedActions?.includes('VIEW_DRAFT') ??
-                  item.state !== 'DELETED'
-                "
-                :class="{
-                  button: item.state === 'DRAFT',
-                  primary: item.state === 'DRAFT',
-                }"
-                :to="`/editor/${item.articleId}`"
-                >{{
-                  item.state === "ADMIN_HIDDEN" ? "查看草稿" : "继续编辑"
-                }}</RouterLink
-              ><RouterLink
-                v-if="
-                  item.allowedActions?.includes('VIEW_PUBLIC') ??
-                  item.state === 'PUBLISHED'
-                "
-                :to="`/articles/${item.articleId}`"
-                >查看公开文章</RouterLink
-              >
+            <div class="work-menu" @keydown="onMenuKeydown">
               <button
-                v-if="
-                  item.allowedActions?.includes('UNPUBLISH') ??
-                  item.state === 'PUBLISHED'
-                "
-                class="text-button workspace-danger"
+                v-if="menuItems(item).length"
+                type="button"
+                class="work-menu-trigger"
+                :aria-label="'更多操作：' + (item.title || '未命名草稿')"
+                aria-haspopup="true"
+                :aria-expanded="openMenuId === item.articleId"
                 :disabled="busy || working[item.articleId]"
-                @click="transition(item, 'unpublish', $event)"
+                @click="toggleMenu(item.articleId)"
               >
-                下架</button
-              ><button
-                v-if="
-                  item.allowedActions?.includes('RESTORE') ??
-                  item.state === 'AUTHOR_OFFLINE'
-                "
-                class="text-button"
-                :disabled="busy || working[item.articleId]"
-                @click="transition(item, 'restore', $event)"
-              >
-                恢复上次公开版本
+                <ActionIcon name="more" />
               </button>
-              <button
-                v-if="item.allowedActions?.includes('DELETE')"
-                class="text-button workspace-danger"
-                :disabled="busy || working[item.articleId]"
-                @click="transition(item, 'delete', $event)"
-              >
-                删除
-              </button>
+              <ul v-if="openMenuId === item.articleId" class="work-menu-list">
+                <li v-for="entry in menuItems(item)" :key="entry.key">
+                  <RouterLink
+                    v-if="entry.to"
+                    :to="entry.to"
+                    @click="closeMenu"
+                    >{{ entry.label }}</RouterLink
+                  >
+                  <button
+                    v-else
+                    type="button"
+                    :class="{ 'workspace-danger': entry.danger }"
+                    :disabled="busy || working[item.articleId]"
+                    @click="runAction(item, entry.key, $event)"
+                  >
+                    {{ entry.label }}
+                  </button>
+                </li>
+              </ul>
             </div>
             <OperationFeedback
               :feedback="rowFeedback[item.articleId]"
@@ -394,7 +427,7 @@ function autoCreate() {
         <p>
           {{
             filter === "ALL"
-              ? "点击「写一篇经验」创建第一份草稿。"
+              ? "点击上方「写新经验」创建第一份草稿。"
               : "切换到「全部」可查看其他状态的作品。"
           }}
         </p>
@@ -435,7 +468,17 @@ function autoCreate() {
           </button>
         </nav>
       </div>
-    </section></MemberGate
+    </section>
+    <button
+      class="workspace-fab"
+      type="button"
+      :disabled="creating || busy"
+      :aria-label="pending ? '继续上次创建' : '写一篇经验'"
+      :title="pending ? '继续上次创建' : '写一篇经验'"
+      @click="create"
+    >
+      <ActionIcon name="pen" />
+    </button></MemberGate
   >
 </template>
 
@@ -453,25 +496,64 @@ function autoCreate() {
   max-width: 1120px;
   margin-inline: auto;
 }
-#main .workspace-tabs {
-  padding: 0;
+/* 创作区明显的文章编辑入口：图案 + 文字，不再只靠右下角图标。 */
+#main .workspace-write {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgb(15 110 86 / 24%);
+}
+#main .workspace-write .action-icon {
+  width: 18px;
+  height: 18px;
+}
+#main .workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
   border: 0;
   background: transparent;
 }
-#main .workspace-tabs button {
+#main .workspace-tabs .workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  min-width: 44px;
   margin-bottom: 0;
-  padding: 6px 12px;
+  padding: 6px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: white;
+  color: var(--ink-2);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
 }
-#main .workspace-tabs button[aria-pressed="true"] {
-  background: var(--brand);
+#main .workspace-tabs .workspace-tab .action-icon {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.18s ease;
+}
+#main .workspace-tabs .workspace-tab:hover:not([aria-pressed="true"]) {
   border-color: var(--brand);
+  color: var(--brand);
+}
+#main .workspace-tabs .workspace-tab[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
   color: white;
+  transform: translateY(-1px);
+}
+#main .workspace-tabs .workspace-tab[aria-pressed="true"] .action-icon {
+  transform: scale(1.1);
 }
 .work-list {
   display: grid;
@@ -516,40 +598,125 @@ function autoCreate() {
 .work-item-info .state-label {
   margin: 0;
 }
-.workspace-row-actions {
+.work-menu {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  align-items: center;
-  gap: 4px 14px;
 }
-.workspace-row-actions :is(a, button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+#main .work-menu-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
 }
-.workspace-row-actions .workspace-danger {
+#main .work-menu-trigger:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+#main .work-menu-trigger .action-icon {
+  width: 20px;
+  height: 20px;
+}
+.work-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 176px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 10px 28px rgb(15 23 20 / 12%);
+}
+#main .work-menu-list :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+#main .work-menu-list :is(a, button):hover {
+  background: #f3f6f4;
+}
+#main .work-menu-list .workspace-danger {
   color: var(--danger-ink);
 }
 .work-item-controls > :last-child {
   margin-bottom: 0;
 }
+#main .workspace-card {
+  margin-bottom: 88px;
+}
+#main .workspace-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 16px;
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--brand);
+  box-shadow: 0 6px 18px rgb(15 110 86 / 24%);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+#main .workspace-fab:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgb(15 110 86 / 30%);
+}
+#main .workspace-fab:disabled {
+  opacity: 0.6;
+}
+#main .workspace-fab .action-icon {
+  width: 24px;
+  height: 24px;
+}
 @media (max-width: 640px) {
-  .workspace-heading > button {
-    width: 100%;
-    min-height: 44px;
-  }
   .work-item {
     grid-template-columns: minmax(0, 1fr);
     padding: 14px;
     gap: 8px;
   }
-  .workspace-row-actions {
-    justify-content: flex-start;
+  #main .workspace-fab {
+    right: 16px;
   }
-  .workspace-row-actions .primary {
-    width: 100%;
-    justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  #main .workspace-tabs .workspace-tab,
+  #main .workspace-tabs .workspace-tab .action-icon,
+  #main .workspace-fab {
+    transition: none;
+  }
+  #main .workspace-tabs .workspace-tab[aria-pressed="true"],
+  #main .workspace-fab:hover:not(:disabled) {
+    transform: none;
   }
 }
 </style>

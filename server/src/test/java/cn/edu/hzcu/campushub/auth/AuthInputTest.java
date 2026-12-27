@@ -8,7 +8,8 @@ import static org.assertj.core.api.Assertions.*;
 
 class AuthInputTest {
     @Test void canonicalMailboxDoesNotAssumeStudentIdLength(){assertThat(AuthInput.email("  Alumni+abc@STU.HZCU.EDU.CN  ")).isEqualTo("alumni+abc@stu.hzcu.edu.cn");assertThat(AuthInput.email("1@stu.hzcu.edu.cn")).isEqualTo("1@stu.hzcu.edu.cn");}
-    @ParameterizedTest @ValueSource(strings={"x@gmail.com","x@stu.hzcu.edu.cn.evil.com","x@evil-stu.hzcu.edu.cn","x@hzcu.edu.cn","x..y@stu.hzcu.edu.cn","x@stu.hzcu.edu.cn\r\nBcc:x@y.com","中文@stu.hzcu.edu.cn"})
+    @Test void acceptsTeacherAndStudentSchoolDomains(){assertThat(AuthInput.email("  Prof.Wang+cs@HZCU.EDU.CN ")).isEqualTo("prof.wang+cs@hzcu.edu.cn");assertThat(AuthInput.email("t1@hzcu.edu.cn")).isEqualTo("t1@hzcu.edu.cn");}
+    @ParameterizedTest @ValueSource(strings={"x@gmail.com","x@stu.hzcu.edu.cn.evil.com","x@evil-stu.hzcu.edu.cn","x@hzcu.edu.cn.evil.com","x@evil-hzcu.edu.cn","x@mail.hzcu.edu.cn","x@teacher.hzcu.edu.cn","x..y@stu.hzcu.edu.cn","x..y@hzcu.edu.cn","x@stu.hzcu.edu.cn\r\nBcc:x@y.com","x@hzcu.edu.cn\r\nBcc:x@y.com","中文@stu.hzcu.edu.cn","中文@hzcu.edu.cn"})
     void onlyExactSchoolDomain(String value){assertThatThrownBy(()->AuthInput.email(value)).isInstanceOf(ApiException.class);}
     @Test void passwordCharacterAndByteLimitsPreventBcryptTruncation(){
         assertThat(AuthInput.password("x".repeat(64))).hasSize(64); assertThat(AuthInput.password("汉".repeat(24))).hasSize(24);

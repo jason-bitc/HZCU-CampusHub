@@ -17,6 +17,8 @@ Page({
     catalogLoading: true,
     jobChoices: [{ id: 0, name: '全部岗位' }],
     jobChoiceIndex: 0,
+    jobLabel: '岗位',
+    jobMenuVisible: false,
     chips: [],
     sameMajorAvailable: false,
     searchError: '',
@@ -32,6 +34,7 @@ Page({
     loadMoreError: '',
     refreshError: '',
     filterVisible: false,
+    showBackTop: false,
     demoMode: config.demoMode,
     demoScenario: 'normal',
     signedIn: false,
@@ -63,11 +66,19 @@ Page({
     }
   },
 
-  onHide() { this.restoreScrollTop = this.lastScrollTop; },
+  onHide() {
+    this.restoreScrollTop = this.lastScrollTop;
+    if (this.data.jobMenuVisible) this.setData({ jobMenuVisible: false });
+  },
 
   onPageScroll(event) {
     this.lastScrollTop = event.scrollTop;
+    if (this.data.jobMenuVisible) this.setData({ jobMenuVisible: false });
+    const showBackTop = event.scrollTop > 320;
+    if (showBackTop !== this.data.showBackTop) this.setData({ showBackTop });
   },
+
+  backToTop() { wx.pageScrollTo({ scrollTop: 0, duration: 300 }); },
 
   onUnload() {
     if (this._unsubscribe) this._unsubscribe();
@@ -110,8 +121,10 @@ Page({
     const chips = activeFilterChips(current, this.data.catalog);
     const jobChoices = [{ id: 0, name: '全部岗位' }, ...this.data.catalog.jobs];
     const jobChoiceIndex = jobChoices.findIndex((job) => job.id === current.jobId);
+    const selectedJob = jobChoiceIndex > 0 ? jobChoices[jobChoiceIndex] : null;
     this.setData({
       chips, jobChoices, jobChoiceIndex: Math.max(0, jobChoiceIndex),
+      jobLabel: selectedJob ? selectedJob.name : '岗位',
       sameMajorAvailable: this.data.catalog.majors.some((major) => major.id === this.data.ownMajorId)
     });
   },
@@ -221,7 +234,7 @@ Page({
     }
     const next = Object.assign(emptyFilters(), filters, { keyword: cleanKeyword(filters.keyword) });
     const keywordInput = next.keyword === this.data.filters.keyword ? this.data.keywordInput : next.keyword;
-    this.setData({ filters: next, keywordInput, searchError: '' });
+    this.setData({ filters: next, keywordInput, searchError: '', jobMenuVisible: false });
     this.syncFilterPresentation(next);
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
     this.fetchArticles(true);
@@ -243,21 +256,40 @@ Page({
   },
 
   selectJob(event) {
-    const job = this.data.jobChoices[Number(event.detail.value)];
-    if (!job || job.id === this.data.filters.jobId) return;
+    const detail = event.detail || {};
+    const rawIndex = detail.value !== undefined ? detail.value : event.currentTarget && event.currentTarget.dataset.index;
+    const job = this.data.jobChoices[Number(rawIndex)];
+    if (!job) return;
+    if (job.id === this.data.filters.jobId) {
+      this.closeJobMenu();
+      return;
+    }
     this.updateFilters(Object.assign({}, this.data.filters, { jobId: job.id }));
   },
+
+  toggleJobMenu() {
+    if (this.data.jobChoices.length <= 1) return;
+    wx.hideKeyboard();
+    this.setData({ jobMenuVisible: !this.data.jobMenuVisible });
+  },
+
+  closeJobMenu() {
+    if (this.data.jobMenuVisible) this.setData({ jobMenuVisible: false });
+  },
+
+  noop() {},
 
   selectSort(event) {
     const sort = event.currentTarget.dataset.sort === 'latest' ? 'latest' : 'recognized';
     if (sort === this.data.sort) return;
-    this.setData({ sort });
+    this.setData({ sort, jobMenuVisible: false });
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
     this.fetchArticles(true);
   },
 
   openFilter() {
     wx.hideKeyboard();
+    if (this.data.jobMenuVisible) this.setData({ jobMenuVisible: false });
     wx.setNavigationBarTitle({ title: '筛选经验' });
     this.setFilterVisible(true);
   },

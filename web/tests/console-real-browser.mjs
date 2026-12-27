@@ -257,7 +257,9 @@ try {
     const oldCard = user
       .locator(".workspace-card")
       .filter({ hasText: prior.title });
+    await oldCard.locator(".work-menu-trigger").click();
     await oldCard.getByRole("button", { name: "下架", exact: true }).click();
+    await oldCard.locator(".work-menu-trigger").click();
     await oldCard
       .getByRole("button", { name: "恢复上次公开版本", exact: true })
       .waitFor();
@@ -720,7 +722,9 @@ try {
   await go(user, 5173, "/workspace");
   const owned = user.locator(".workspace-card").filter({ hasText: title });
   user.once("dialog", (dialog) => dialog.accept());
+  await owned.locator(".work-menu-trigger").click();
   await owned.getByRole("button", { name: "下架", exact: true }).click();
+  await owned.locator(".work-menu-trigger").click();
   await owned
     .getByRole("button", { name: "恢复上次公开版本", exact: true })
     .waitFor();

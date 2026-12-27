@@ -34,12 +34,17 @@
 }
 .flow-tabs button {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
   min-height: var(--touch-target);
   border: 0;
   background: transparent;
   color: var(--color-text-secondary);
   font-size: 26rpx;
   line-height: 1.4;
+  text-align: center;
 }
 .flow-tabs button.selected { color: var(--color-primary-dark); font-weight: 650; }
 .flow-tabs button.selected::before {
@@ -54,3 +59,28 @@
   background: var(--color-primary);
   content: '';
 }
+
+/* 图标 + 文字的胶囊操作按钮，用于流程页的主要辅助操作。 */
+.pill-action-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 24rpx;
+}
+.pill-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  min-height: var(--touch-target);
+  padding: 0 36rpx;
+  border-radius: 999rpx;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+.pill-action.button-hover,
+.pill-action:active { background: var(--color-selected); }
+.pill-action-icon { display: flex; flex: none; }

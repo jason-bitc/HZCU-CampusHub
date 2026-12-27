@@ -3,18 +3,33 @@
   <page-state wx:elif="{{authStatus === 'guest'}}" status="permission" title="登录后查看本人限制与申诉" action-text="登录校园账号" bindaction="login" />
   <page-state wx:elif="{{authStatus === 'error'}}" status="error" title="会话核验失败" description="{{error}}" action-text="重试" bindaction="onShow" />
   <view wx:else>
-    <view class="segmented flow-tabs appeal-navigation" role="tablist" aria-label="我的限制与申诉">
-      <button data-section="restrictions" bindtap="showSection" role="tab" aria-selected="{{visibleSection === 'restrictions'}}" class="{{visibleSection === 'restrictions' ? 'selected' : ''}}">当前行为限制</button>
-      <button data-section="records" bindtap="showSection" role="tab" aria-selected="{{visibleSection === 'records'}}" class="{{visibleSection === 'records' ? 'selected' : ''}}">申诉记录</button>
+    <view class="appeal-tabs" role="tablist" aria-label="我的限制与申诉">
+      <button class="appeal-tab {{visibleSection === 'restrictions' ? 'selected' : ''}}" data-section="restrictions" bindtap="showSection" role="tab" aria-selected="{{visibleSection === 'restrictions'}}">
+        <view class="appeal-tab-icon"><app-icon name="lock" size="32" /></view>
+        <text>当前行为限制</text>
+      </button>
+      <button class="appeal-tab {{visibleSection === 'records' ? 'selected' : ''}}" data-section="records" bindtap="showSection" role="tab" aria-selected="{{visibleSection === 'records'}}">
+        <view class="appeal-tab-icon"><app-icon name="list" size="32" /></view>
+        <text>申诉记录</text>
+      </button>
     </view>
     <view hidden="{{visibleSection !== 'restrictions'}}">
     <view wx:if="{{loaded && activeCount}}" class="limit-banner">部分行为当前受限。公开文章仍可阅读，草稿可保存，也可以提交本人申诉。</view>
-    <view wx:elif="{{loaded}}" class="notice">当前没有生效的行为限制。</view>
+    <view wx:elif="{{loaded}}" class="appeal-clear">
+      <view class="appeal-clear-icon"><app-icon name="check" size="46" /></view>
+      <view class="appeal-clear-copy">
+        <text class="appeal-clear-title">当前没有生效的行为限制</text>
+        <text class="appeal-clear-text">账号可以正常阅读、收藏、评论和投稿。</text>
+      </view>
+    </view>
     <view wx:for="{{restrictions}}" wx:key="id" class="section-card appeal-card {{selected.id === item.id ? 'selected' : ''}}">
       <view class="status-heading"><text class="row-title">处理决定 #{{item.id}}</text><text class="status-tag {{item.enabled ? 'danger' : ''}}">{{item.enabled ? '受限' : '已解除'}}</text></view>
       <text class="hint">{{item.scopeText}} · 版本 {{item.revision}} · {{item.updatedText}}</text>
       <text class="section-copy" user-select>{{item.reason}}</text>
-      <button wx:if="{{item.enabled && !item.pendingReview}}" class="button-text" data-id="{{item.id}}" bindtap="select" disabled="{{busy || pending || !loaded}}">{{selected.id === item.id ? '已选此决定' : '申诉此决定'}}</button>
+      <button wx:if="{{item.enabled && !item.pendingReview}}" class="button-text appeal-pick" data-id="{{item.id}}" bindtap="select" disabled="{{busy || pending || !loaded}}">
+        <app-icon name="{{selected.id === item.id ? 'check' : 'alert'}}" size="30" />
+        <text>{{selected.id === item.id ? '已选此决定' : '申诉此决定'}}</text>
+      </button>
       <text wx:elif="{{item.pendingReview}}" class="hint">这个版本已有待复核的申诉。</text>
     </view>
     <view wx:if="{{selected || pending || reason}}" class="flow-card field appeal-reason">
@@ -37,10 +52,20 @@
       <view wx:if="{{item.reply}}" class="record-answer"><text class="field-label">复核答复</text><text class="section-copy" user-select>{{item.reply}}</text></view>
     </view>
     <text wx:if="{{loaded && !records.length}}" class="hint">还没有申诉记录。</text>
-    <button wx:if="{{records.length < total}}" class="button-secondary" bindtap="more" disabled="{{busy}}">继续加载申诉</button>
+    <view wx:if="{{records.length < total}}" class="pill-action-row">
+      <button class="pill-action" bindtap="more" disabled="{{busy}}">
+        <view class="pill-action-icon"><app-icon name="refresh" size="32" /></view>
+        <text>继续加载申诉</text>
+      </button>
+    </view>
     </view>
     <text wx:if="{{busy}}" class="load-end">正在读取或提交…</text>
-    <button class="button-secondary form-section" bindtap="refresh" disabled="{{busy}}">重新读取处理状态</button>
+    <view class="pill-action-row">
+      <button class="pill-action" bindtap="refresh" disabled="{{busy}}">
+        <view class="pill-action-icon"><app-icon name="refresh" size="32" /></view>
+        <text>重新读取处理状态</text>
+      </button>
+    </view>
     <view class="notice appeal-footer">解除行为限制不会自动恢复被隐藏的文章，内容恢复由社区处理人员另行核对。</view>
   </view>
 </view>

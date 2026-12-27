@@ -34,7 +34,7 @@ Page({
     const epoch = this._epoch;
     this.setData({ overviewError: false });
     const results = await Promise.allSettled([
-      api.profile(), articles.getCatalog().promise, api.owned(1), api.favorites(1, 1)
+      api.profile(), articles.getCatalog().promise, api.owned(1, 100), api.favorites(1, 1)
     ]);
     if (epoch !== this._epoch) return;
     const value = (i) => results[i].status === 'fulfilled' ? results[i].value : null;

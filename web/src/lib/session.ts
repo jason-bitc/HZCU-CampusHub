@@ -19,9 +19,12 @@ export function limitSession() {
   session.status = "limited";
   session.message = "当前认证或账号受限。仍可查看本人认证状态、通知与申诉。";
 }
-export function clearSession(message = "") {
+export function clearSession(
+  message = "",
+  options: { keepEpoch?: boolean } = {},
+) {
   clearTimeout(timer);
-  session.epoch += 1;
+  if (!options.keepEpoch) session.epoch += 1;
   session.binding = "";
   session.expiresAt = "";
   session.me = null;

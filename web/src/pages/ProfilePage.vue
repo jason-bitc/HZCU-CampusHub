@@ -32,6 +32,17 @@ const retiredMajor = computed(
     majors.value !== undefined &&
     !majors.value.some(({ id }) => id === profile.value?.majorId),
 );
+// 预览只展示读者能看到的身份信息：专业和阶段合成一行，缺少的项直接省略。
+const identityLine = computed(() => {
+  const major = majors.value?.find((m) => m.id === profile.value?.majorId)?.name;
+  const stage =
+    profile.value?.currentStage === "ENROLLED"
+      ? "在读"
+      : profile.value?.currentStage === "GRADUATED"
+        ? "已毕业"
+        : "";
+  return [major, stage].filter(Boolean).join(" · ");
+});
 const dirty = (kind: Section) => {
   const row = kind === "profile" ? profile.value : contact.value;
   return !!row && JSON.stringify(row) !== snapshots.value[kind];
@@ -229,26 +240,21 @@ onBeforeRouteLeave(() => {
         <span class="reader-avatar" aria-hidden="true">{{
           [...profile.nickname.trim()][0] || "我"
         }}</span>
-        <div>
-          <small>作者资料预览 {{ hasEdits ? "· 有未保存的修改" : "" }}</small>
+        <div class="identity-preview-body">
+          <small>作者资料预览{{ hasEdits ? " · 有未保存的修改" : "" }}</small>
           <h2>{{ profile.nickname.trim() || "填写昵称" }}</h2>
-          <span
-            >{{ majors?.find((m) => m.id === profile?.majorId)?.name || "" }}
-            {{
-              profile.currentStage === "ENROLLED"
-                ? "在读"
-                : profile.currentStage === "GRADUATED"
-                  ? "已毕业"
-                  : ""
-            }}</span
-          >
-          <p v-if="profile.bio">{{ profile.bio }}</p>
-          <small v-if="contact">{{
+          <p v-if="identityLine" class="identity-preview-meta">
+            {{ identityLine }}
+          </p>
+          <p v-if="profile.bio" class="identity-preview-bio">{{ profile.bio }}</p>
+        </div>
+        <p v-if="contact" class="identity-preview-note">
+          {{
             contact.enabled
               ? "联系方式仅向已认证读者开放"
               : "联系方式仅自己可见"
-          }}</small>
-        </div>
+          }}
+        </p>
       </section>
 
       <section class="panel profile-card" aria-labelledby="profile-details">
@@ -259,7 +265,7 @@ onBeforeRouteLeave(() => {
             v-if="profile"
             :disabled="saving.profile || loading.profile"
           >
-            <div class="profile-fields">
+            <div class="profile-fields profile-fields-triple">
               <label
                 >昵称 <span class="field-note">· 必填</span>
                 <input
@@ -288,14 +294,6 @@ onBeforeRouteLeave(() => {
                   </option>
                 </select>
               </label>
-            </div>
-            <div v-if="catalogError" class="catalog-note">
-              <span role="status">专业列表暂时无法读取，已选专业会保留。</span>
-              <button class="text-button" type="button" @click="readCatalog">
-                重试专业列表
-              </button>
-            </div>
-            <div class="profile-fields">
               <label
                 >当前阶段
                 <select v-model="profile.currentStage">
@@ -304,6 +302,12 @@ onBeforeRouteLeave(() => {
                   <option value="GRADUATED">已毕业</option>
                 </select>
               </label>
+            </div>
+            <div v-if="catalogError" class="catalog-note">
+              <span role="status">专业列表暂时无法读取，已选专业会保留。</span>
+              <button class="text-button" type="button" @click="readCatalog">
+                重试专业列表
+              </button>
             </div>
             <label
               >个人简介 <span class="field-note">· 选填</span>
@@ -441,6 +445,32 @@ onBeforeRouteLeave(() => {
   font-size: 14px;
   font-weight: 600;
 }
+/* 预览卡：头像 + 身份信息一行，联系方式说明单独成行，避免几段文字挤在同一行。 */
+#main .identity-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: start;
+}
+.identity-preview-body {
+  min-width: 0;
+}
+.identity-preview-meta,
+.identity-preview-bio {
+  margin: 0;
+}
+.identity-preview-meta {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+#main .identity-preview-note {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #cfe3d9;
+  color: var(--ink-2);
+  font-size: 13px;
+}
 .profile-card {
   margin-bottom: 16px;
   padding: 18px 22px;
@@ -468,6 +498,9 @@ onBeforeRouteLeave(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+.profile-fields-triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .profile-form label {
   min-width: 0;
@@ -560,6 +593,9 @@ onBeforeRouteLeave(() => {
   }
   .profile-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #main .identity-preview {
+    gap: 8px 12px;
   }
 }
 @media (max-width: 360px) {

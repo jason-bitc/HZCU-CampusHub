@@ -1,8 +1,9 @@
 import type { RouteRecordRaw } from "vue-router";
+import HomePage from "../pages/HomePage.vue";
 export const routes: RouteRecordRaw[] = [
   {
     path: "/",
-    component: () => import("../pages/HomePage.vue"),
+    component: HomePage,
     // Links saved before the home page was added still represent searches.
     beforeEnter: (to) =>
       [
@@ -30,6 +31,8 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("../pages/AuthorPage.vue"),
   },
   { path: "/workspace", component: () => import("../pages/WorkspacePage.vue") },
+  // 「写经验」直达：建好草稿后直接进文章编辑区。
+  { path: "/write", component: () => import("../pages/WriteEntryPage.vue") },
   {
     path: "/editor/:id(\\d+)",
     component: () => import("../pages/EditorPage.vue"),

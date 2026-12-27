@@ -134,7 +134,7 @@ class CoinsMySqlIT {
     @Test @Order(3) void dailyLoginConcurrentIdempotencyMidnightAndOldReceiptReplay()throws Exception{
         String request=key();long before=balance(1);var replies=race(12,()->reward(1,request));assertThat(replies).allSatisfy(r->assertThat(r.status).isEqualTo(200));assertThat(replies.stream().map(r->r.data.path("eventId").asString()).distinct().count()).isEqualTo(1);assertThat(balance(1)).isEqualTo(before+2);assertThat(reward(1,key()).code).isEqualTo("REWARD_ALREADY_CLAIMED");
         JsonNode original=replies.getFirst().data;Instant midnight=CLOCK.instant().atZone(CoinRules.ZONE).toLocalDate().plusDays(1).atStartOfDay(CoinRules.ZONE).toInstant();CLOCK.advance(Duration.between(CLOCK.instant(),midnight.minusSeconds(1)));assertThat(reward(1,key()).code).isEqualTo("REWARD_ALREADY_CLAIMED");CLOCK.advance(Duration.ofSeconds(1));
-        assertThat(reward(1,request).data).isEqualTo(original);assertThat(reward(1,key()).code).isEqualTo("LOGIN_REQUIRED_TODAY");tokens.set(1,login(1));assertThat(reward(1,key()).status).isEqualTo(200);assertThat(balance(1)).isEqualTo(before+4);reconcile(1);
+        assertThat(reward(1,request).data).isEqualTo(original);assertThat(reward(1,key()).status).isEqualTo(200);assertThat(balance(1)).isEqualTo(before+4);reconcile(1);
     }
     @Test @Order(4) void readingUsesServer179And180SecondsAndNeverRefreshesStart()throws Exception{
         String session=read(a,1).data.path("sessionId").asString();JsonNode original=read(a,1).data;CLOCK.advance(Duration.ofSeconds(179));assertThat(read(a,1).data).isEqualTo(original);String request=key();long before=balance(1),events=count("coin_event");assertThat(claim(session,1,request).code).isEqualTo("READING_NOT_READY");assertThat(count("coin_event")).isEqualTo(events);assertThat(claim(session,2,key()).status).isEqualTo(404);
@@ -421,7 +421,7 @@ class CoinsMySqlIT {
         var response = get("/rules", -1);
         assertThat(response.status).isEqualTo(200);
         assertThat(response.data.path("reading").path("free").asBoolean()).isTrue();
-        assertThat(response.data.path("certification").path("emailDomain").asString()).isEqualTo("stu.hzcu.edu.cn");
+        assertThat(response.data.path("certification").path("emailDomain").asString()).isEqualTo("stu.hzcu.edu.cn / hzcu.edu.cn");
         assertThat(response.data.path("coins").path("valueType").asString()).isEqualTo("NON_CASH");
         assertThat(response.data.path("contact").path("voluntary").asBoolean()).isTrue();
         assertThat(response.data.path("contact").path("external").asBoolean()).isTrue();

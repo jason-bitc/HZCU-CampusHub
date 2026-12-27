@@ -7,15 +7,24 @@
     </view>
 
     <view wx:if="{{loaded}}" class="notification-tabs" role="tablist" aria-label="通知筛选">
-      <button class="{{filter === 'all' ? 'selected' : ''}}" bindtap="selectFilter" data-filter="all" role="tab" aria-selected="{{filter === 'all'}}">全部</button>
-      <button class="{{filter === 'unread' ? 'selected' : ''}}" bindtap="selectFilter" data-filter="unread" role="tab" aria-selected="{{filter === 'unread'}}">本页未读</button>
+      <button class="{{filter === 'all' ? 'selected' : ''}}" bindtap="selectFilter" data-filter="all" role="tab" aria-selected="{{filter === 'all'}}">
+        <view class="notification-tab-icon"><app-icon name="list" size="30" /></view>
+        <text>全部</text>
+      </button>
+      <button class="{{filter === 'unread' ? 'selected' : ''}}" bindtap="selectFilter" data-filter="unread" role="tab" aria-selected="{{filter === 'unread'}}">
+        <view class="notification-tab-icon"><app-icon name="bell" size="30" /></view>
+        <text>本页未读</text>
+      </button>
     </view>
 
     <page-state wx:if="{{busy && !loaded}}" status="loading" title="正在读取通知" />
     <page-state wx:elif="{{error && !loaded}}" status="error" title="暂时无法读取通知" description="{{error}}" action-text="重试" bindaction="retry" />
     <view wx:if="{{error && loaded}}" class="notification-feedback">
       <text class="notice-error" role="alert">通知暂未更新，仍显示上次读取的结果。{{error}}</text>
-      <button class="notice-action" bindtap="retry" disabled="{{busy || readingId}}">重试</button>
+      <button class="notice-action" bindtap="retry" disabled="{{busy || readingId}}">
+        <app-icon name="refresh" size="28" />
+        <text>重试</text>
+      </button>
     </view>
     <view wx:if="{{loaded && !total}}" class="notice-card notice-empty">
       <text class="notice-message">还没有通知</text>
@@ -44,9 +53,15 @@
     </view>
 
     <view wx:if="{{loaded && total > 20}}" class="notification-pagination">
-      <button class="notice-action" bindtap="previous" disabled="{{busy || readingId || page <= 1}}">上一页</button>
+      <button class="notice-action" bindtap="previous" disabled="{{busy || readingId || page <= 1}}">
+        <app-icon name="chevron-left" size="28" />
+        <text>上一页</text>
+      </button>
       <text class="notice-meta">第 {{page}} 页</text>
-      <button class="notice-action" bindtap="next" disabled="{{busy || readingId || page * 20 >= total}}">下一页</button>
+      <button class="notice-action" bindtap="next" disabled="{{busy || readingId || page * 20 >= total}}">
+        <text>下一页</text>
+        <app-icon name="chevron-right" size="28" />
+      </button>
     </view>
   </view>
   <page-state wx:else status="loading" title="正在核验会话" />

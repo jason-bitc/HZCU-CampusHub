@@ -22,6 +22,10 @@ function verify() {
 function logout() {
   return request({ path: '/api/v1/auth/logout', method: 'POST', auth: true }).promise.then(() => { session.clear('logout'); }, (error) => { if (error.status === 401 || error.status === 403) session.clear('logout'); throw error; });
 }
-function sendCode(mode, email) { return request({ path: `/api/v1/auth/${mode === 'register' ? 'registration-codes' : 'password-reset-codes'}`, method: 'POST', data: { email } }).promise; }
+function sendCode(mode, email) {
+  const path = mode === 'register' ? '/api/v1/auth/registration-codes' : '/api/v1/auth/password-reset-codes';
+  // The server returns after the SMTP transaction completes.
+  return request({ path, method: 'POST', data: { email }, timeout: 35000 }).promise;
+}
 function complete(mode, data) { return request({ path: `/api/v1/auth/${mode === 'register' ? 'register' : 'password-resets'}`, method: 'POST', data }).promise; }
 module.exports = { login, verify, logout, sendCode, complete };

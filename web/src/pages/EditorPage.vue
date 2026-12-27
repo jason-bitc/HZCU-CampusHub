@@ -25,6 +25,7 @@ import {
 import type { Catalog, Draft, Form, ImageAsset } from "../types";
 import MemberGate from "../components/MemberGate.vue";
 import MarkdownView from "../components/MarkdownView.vue";
+import ActionIcon from "../components/ActionIcon.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import OperationFeedback from "../components/OperationFeedback.vue";
 import { operationFailure, type Feedback } from "../lib/feedback";
@@ -99,9 +100,30 @@ const saveFeedback = ref<Feedback>();
 const uploadFeedback = ref<Feedback>();
 const publishFeedback = ref<Feedback>();
 const confirmation = ref<InstanceType<typeof ConfirmDialog>>();
-const checklist = ref<HTMLElement>();
-const checkRequested = ref(false);
 const serverMissing = ref<string[]>([]);
+// 未达要求的字段：点「发布」才校验，标红并抖动；补齐后自动清除。
+const invalidFields = ref<string[]>([]);
+const shakeVariant = ref<"a" | "b">("a");
+const fieldHints: Record<string, string> = {
+  title: "还没填写标题",
+  body: "还没填写正文或上传图片",
+  jobIds: "请至少选择一个目标岗位",
+  majorIds: "请至少选择一个适用专业",
+  experienceStage: "请填写经历发生阶段",
+  sourceType: "请选择内容来源",
+  sourceNote: "资料整理需要补充来源说明",
+};
+function isInvalid(field: string) {
+  return invalidFields.value.includes(field);
+}
+function rowState(...fields: string[]) {
+  const invalid = fields.some((field) => invalidFields.value.includes(field));
+  return {
+    "form-row-invalid": invalid,
+    "shake-a": invalid && shakeVariant.value === "a",
+    "shake-b": invalid && shakeVariant.value === "b",
+  };
+}
 const issues = computed(() =>
   form.value ? publishChecklist(form.value, serverMissing.value) : [],
 );
@@ -128,7 +150,6 @@ const publishedView = ref(false);
 const publishHeading = ref<HTMLElement>();
 const publishedHeading = ref<HTMLElement>();
 const conflictPanel = ref<HTMLElement>();
-const settings = ref<HTMLDetailsElement>();
 const backupStored = ref(false);
 const saveStatus = computed(() => {
   if (saving.value) return "正在保存到云端…";
@@ -157,19 +178,11 @@ const locked = computed(
     !!recovery.value,
 );
 const tagGroups = [
-  { group: "jobs", field: "jobIds", label: "目标岗位" },
-  { group: "majors", field: "majorIds", label: "文章适用专业" },
-  { group: "companies", field: "companyIds", label: "公司（可选）" },
-  { group: "topics", field: "topicIds", label: "主题（可选）" },
+  { group: "jobs", field: "jobIds", label: "目标岗位", optional: false },
+  { group: "majors", field: "majorIds", label: "文章适用专业", optional: false },
+  { group: "companies", field: "companyIds", label: "公司", optional: true },
+  { group: "topics", field: "topicIds", label: "主题", optional: true },
 ] as const;
-const publicationTags = computed(() =>
-  tagGroups.flatMap(
-    ({ group, field }) =>
-      catalog.value?.[group].filter((tag) =>
-        form.value?.[field].includes(tag.id),
-      ) || [],
-  ),
-);
 const comparison = computed(() => {
   if (!form.value || !conflict.value) return [];
   const fields = (value: Form) => {
@@ -385,15 +398,31 @@ async function useServer() {
   checkpoint();
   await focusEditor();
 }
-async function showChecklist(fields: string[] = []) {
+// 发布按钮常驻：点下去才校验，未达要求的字段标红并抖动，同时滚到第一项。
+async function showInvalid(fields: string[] = []) {
   serverMissing.value = fields;
-  checkRequested.value = true;
+  const missing = issues.value.map((issue) => issue.field);
+  if (!missing.length) return;
+  invalidFields.value = missing;
+  shakeVariant.value = shakeVariant.value === "a" ? "b" : "a";
+  publishFeedback.value = {
+    kind: "error",
+    text: `还有 ${missing.length} 项未达到要求，已在下方标红。`,
+  };
   await nextTick();
-  checklist.value?.focus();
+  const first = missing[0];
+  document
+    .getElementById(
+      first === "title" || first === "body" ? "row-content" : "row-" + first,
+    )
+    ?.scrollIntoView({ block: "center" });
 }
 async function locateField(field: string) {
-  if (field === "body" || field === "title") await changeMode(false);
-  else openSettings();
+  if (field === "body" || field === "title") {
+    preview.value = false;
+    await changeMode(false);
+  }
+  await nextTick();
   const group = document.getElementById("draft-" + field);
   const target =
     group?.querySelector<HTMLElement>("input, textarea, select, button") ||
@@ -401,13 +430,17 @@ async function locateField(field: string) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "center" });
 }
-function openSettings() {
-  if (settings.value) settings.value.open = true;
-}
-async function showSettings() {
-  openSettings();
-  await nextTick();
-  settings.value?.querySelector("summary")?.focus();
+// 发布信息改成独立步骤：写作页只负责写，点「发布」再进来补信息。
+async function openPublishStep() {
+  if (pendingPublish.value) {
+    await submitPublish();
+    return;
+  }
+  if (!form.value || locked.value || uploading.value) return;
+  publishFeedback.value = undefined;
+  serverMissing.value = [];
+  invalidFields.value = [];
+  preview.value = true;
 }
 function showWritingPrompts() {
   const prompts = document.querySelector<HTMLDetailsElement>("#editor-prompts");
@@ -430,12 +463,13 @@ async function publish() {
     return;
   }
   if (publishChecklist(form.value).length) {
-    await showChecklist();
+    await showInvalid();
     return;
   }
   if (dirty.value && !(await save())) return;
   busy.value = true;
   publishing.value = true;
+  let passed = false;
   try {
     const result = await get<{
       canPublish: boolean;
@@ -444,7 +478,7 @@ async function publish() {
     }>(`/me/articles/${id}/preview?expectedRevision=${revision.value}`, true);
     if (!result.canPublish) {
       if (result.missingFields.length)
-        await showChecklist(result.missingFields);
+        await showInvalid(result.missingFields);
       if (result.blockedBy === "BEHAVIOR_RESTRICTED")
         publishFeedback.value = {
           kind: "denied",
@@ -457,8 +491,7 @@ async function publish() {
         };
       return;
     }
-    checkRequested.value = false;
-    preview.value = true;
+    passed = true;
   } catch (e) {
     publishFeedback.value = operationFailure(e);
     if (e instanceof ApiError && e.code === "REVISION_CONFLICT") {
@@ -472,6 +505,8 @@ async function publish() {
     publishing.value = false;
     busy.value = false;
   }
+  // 检查已通过：这个步骤本身就是确认页，直接发布，不再跳到二次确认页。
+  if (passed) await confirmPublish();
 }
 async function confirmPublish() {
   if (!form.value || locked.value) return;
@@ -712,11 +747,23 @@ watch(
   () => {
     if (dirty.value) checkpoint();
     if (serverMissing.value.length) serverMissing.value = [];
+    // 补齐一项就摘掉一项标红；没点过发布的字段不会突然变红。
+    if (invalidFields.value.length) {
+      const still = new Set<string>(
+        issues.value.map((issue) => issue.field),
+      );
+      invalidFields.value = invalidFields.value.filter((field) =>
+        still.has(field),
+      );
+      if (!invalidFields.value.length) publishFeedback.value = undefined;
+    }
   },
   { deep: true },
 );
 watch(preview, async (value) => {
   await nextTick();
+  // 发布步骤里底部有常驻的「发布文章」，让全局回到顶部按钮让位。
+  document.body.classList.toggle("publish-step-open", value);
   if (value) {
     // 发布前检查作为整页步骤呈现：回到页首并把焦点交给标题。
     window.scrollTo({ top: 0 });
@@ -743,6 +790,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", beforeUnload);
   window.removeEventListener("keydown", keyboardSave);
+  document.body.classList.remove("publish-step-open");
   active = false;
   uploadFile = undefined;
 });
@@ -797,55 +845,241 @@ onBeforeRouteLeave(() => {
       <template v-else-if="preview && form">
         <div class="page-heading editor-heading">
           <div>
-            <h1 ref="publishHeading" tabindex="-1">发布前检查</h1>
-            <p>{{ form.title }} · 修订 {{ revision }}</p>
+            <h1 ref="publishHeading" tabindex="-1">发布文章</h1>
+            <p>{{ form.title || "未命名草稿" }} · 修订 {{ revision }}</p>
           </div>
         </div>
-        <p class="success" role="status">
-          发布前检查通过，正文、分类、来源说明和资料链接将一并公开。
+        <p class="hint">
+          标 <span class="req">*</span> 的为必选。发布后标题、正文、图片、分类与来源将向游客公开，不会公开你的邮箱或已关闭的联系方式。
         </p>
         <OperationFeedback
           :feedback="publishFeedback"
           :processing="publishing ? '正在核对发布…' : undefined"
         />
-        <section class="panel publish-preview" aria-label="发布预览">
-          <h2>{{ form.title || "未命名草稿" }}</h2>
-          <p class="meta">
-            <span v-if="form.experienceStage">{{ form.experienceStage }}</span
-            ><span v-if="form.summary">{{ form.summary }}</span>
-          </p>
-          <p class="hint">
-            发布不会公开你的邮箱或已关闭的联系方式。图片将按当前正文引用开放读取。
-          </p>
-          <ul
-            v-if="publicationTags.length"
-            class="publication-tags"
-            aria-label="公开分类"
-          >
-            <li v-for="(tag, index) in publicationTags" :key="index">
-              {{ tag.name }}
-            </li>
-          </ul>
-          <MarkdownView :body="form.body" private-images />
-          <div class="publication-source">
-            <h3>内容来源 · {{ sourceName[form.sourceType || ""] }}</h3>
-            <p v-if="form.sourceNote">{{ form.sourceNote }}</p>
-            <ul v-if="form.sourceLinks.length">
-              <li v-for="(link, index) in form.sourceLinks" :key="index">
-                {{ link.label }} · {{ link.url }}
-              </li>
-            </ul>
-          </div>
+        <section class="panel publish-details" aria-label="发布信息">
+          <fieldset :disabled="locked" class="publish-form">
+            <div
+              v-if="isInvalid('title') || isInvalid('body')"
+              id="row-content"
+              class="form-row"
+              :class="rowState('title', 'body')"
+            >
+              <div class="form-label">
+                <span class="req">*</span>标题与正文<span
+                  class="field-badge badge-required"
+                  >必选</span
+                >
+              </div>
+              <div class="form-control">
+                <p class="field-error">
+                  {{
+                    isInvalid("title")
+                      ? "还没填写标题"
+                      : "还没填写正文或上传图片"
+                  }}
+                </p>
+                <button
+                  type="button"
+                  class="text-button"
+                  @click="locateField(isInvalid('title') ? 'title' : 'body')"
+                >
+                  回到编辑页补上
+                </button>
+              </div>
+            </div>
+            <div
+              v-for="group in tagGroups"
+              :id="'row-' + group.field"
+              :key="group.field"
+              class="form-row"
+              :class="rowState(group.field)"
+            >
+              <div class="form-label">
+                <span v-if="!group.optional" class="req">*</span
+                >{{ group.label
+                }}<span
+                  class="field-badge"
+                  :class="group.optional ? 'badge-optional' : 'badge-required'"
+                  >{{ group.optional ? "可选" : "必选" }}</span
+                >
+              </div>
+              <div class="form-control">
+                <div :id="'draft-' + group.field" class="tag-choices">
+                  <label
+                    v-for="tag in catalog?.[group.group]"
+                    :key="tag.id"
+                    class="tag-choice"
+                  >
+                    <input
+                      v-model="form[group.field]"
+                      type="checkbox"
+                      :value="tag.id"
+                    />{{ tag.name }}
+                  </label>
+                </div>
+                <p v-if="isInvalid(group.field)" class="field-error">
+                  {{ fieldHints[group.field] }}
+                </p>
+              </div>
+            </div>
+            <div
+              id="row-experienceStage"
+              class="form-row"
+              :class="rowState('experienceStage')"
+            >
+              <div class="form-label">
+                <span class="req">*</span>经历发生阶段<span
+                  class="field-badge badge-required"
+                  >必选</span
+                >
+              </div>
+              <div class="form-control">
+                <input
+                  id="draft-experienceStage"
+                  v-model="form.experienceStage"
+                  maxlength="64"
+                  placeholder="例如：大三暑假"
+                />
+                <p v-if="isInvalid('experienceStage')" class="field-error">
+                  {{ fieldHints.experienceStage }}
+                </p>
+              </div>
+            </div>
+            <div
+              id="row-sourceType"
+              class="form-row"
+              :class="rowState('sourceType')"
+            >
+              <div class="form-label">
+                <span class="req">*</span>内容来源<span
+                  class="field-badge badge-required"
+                  >必选</span
+                >
+              </div>
+              <div class="form-control">
+                <div
+                  id="draft-sourceType"
+                  class="source-choices"
+                  role="radiogroup"
+                  aria-label="内容来源"
+                >
+                  <label
+                    class="source-choice"
+                    :class="{ selected: form.sourceType === 'FIRST_HAND' }"
+                  >
+                    <input
+                      v-model="form.sourceType"
+                      type="radio"
+                      value="FIRST_HAND"
+                    />亲历分享
+                  </label>
+                  <label
+                    class="source-choice"
+                    :class="{ selected: form.sourceType === 'CURATED' }"
+                  >
+                    <input
+                      v-model="form.sourceType"
+                      type="radio"
+                      value="CURATED"
+                    />资料整理
+                  </label>
+                </div>
+                <p v-if="isInvalid('sourceType')" class="field-error">
+                  {{ fieldHints.sourceType }}
+                </p>
+              </div>
+            </div>
+            <div
+              id="row-sourceNote"
+              class="form-row"
+              :class="rowState('sourceNote')"
+            >
+              <div class="form-label">
+                <span v-if="form.sourceType === 'CURATED'" class="req">*</span
+                >来源说明<span
+                  class="field-badge"
+                  :class="
+                    form.sourceType === 'CURATED'
+                      ? 'badge-required'
+                      : 'badge-optional'
+                  "
+                  >{{ form.sourceType === "CURATED" ? "必选" : "可选" }}</span
+                >
+              </div>
+              <div class="form-control">
+                <textarea
+                  id="draft-sourceNote"
+                  v-model="form.sourceNote"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="公开显示在文章末尾，说明资料出处与整理方式"
+                ></textarea>
+                <p v-if="isInvalid('sourceNote')" class="field-error">
+                  {{ fieldHints.sourceNote }}
+                </p>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-label">
+                摘要<span class="field-badge badge-optional">可选</span>
+              </div>
+              <div class="form-control">
+                <textarea
+                  v-model="form.summary"
+                  rows="2"
+                  maxlength="1000"
+                  placeholder="让读者知道这篇经验适合什么起点"
+                ></textarea>
+                <p class="field-counter">{{ form.summary.length }}/1000</p>
+              </div>
+            </div>
+          </fieldset>
+          <details id="editor-links" class="author-source-links">
+            <summary>
+              资料链接<span class="field-badge badge-optional">可选</span>
+            </summary>
+            <fieldset :disabled="locked">
+              <div
+                v-for="(link, index) in form.sourceLinks"
+                :key="index"
+                class="source-link-fields"
+              >
+                <label
+                  >资料名称<input v-model="link.label" maxlength="200"
+                /></label>
+                <label
+                  >HTTP / HTTPS 地址<input
+                    v-model="link.url"
+                    type="url"
+                    maxlength="2000"
+                /></label>
+                <button
+                  type="button"
+                  class="text-button"
+                  @click="form.sourceLinks.splice(index, 1)"
+                >
+                  移除此资料链接
+                </button>
+              </div>
+              <button
+                type="button"
+                @click="form.sourceLinks.push({ label: '', url: '' })"
+              >
+                添加资料链接
+              </button>
+            </fieldset>
+          </details>
         </section>
         <div class="publish-actions">
+          <button :disabled="busy" @click="preview = false">取消</button>
           <button
-            class="primary"
-            :disabled="busy || !!pendingPublish"
-            @click="confirmPublish"
+            class="primary publish-confirm"
+            :disabled="busy || uploading"
+            @click="publish"
           >
-            {{ pendingPublish ? "核对上次发布" : "确认公开发布" }}
+            <ActionIcon name="send" />
+            {{ pendingPublish ? "核对上次发布" : "发布文章" }}
           </button>
-          <button :disabled="busy" @click="preview = false">返回编辑</button>
         </div>
       </template>
       <template v-else>
@@ -882,27 +1116,6 @@ onBeforeRouteLeave(() => {
           :feedback="saveFeedback"
           :processing="saving ? '正在保存草稿…' : undefined"
         />
-        <OperationFeedback
-          :feedback="publishFeedback"
-          :processing="publishing ? '正在核对发布…' : undefined"
-        />
-        <section
-          v-if="checkRequested && issues.length"
-          ref="checklist"
-          tabindex="-1"
-          class="panel publish-checklist"
-          aria-label="发布前检查"
-        >
-          <h2>发布前还需完成 {{ issues.length }} 项</h2>
-          <p>选择下方项目可直接修改。当前正文和图片会保留。</p>
-          <ul>
-            <li v-for="issue in issues" :key="issue.field">
-              <button class="text-button" @click="locateField(issue.field)">
-                {{ issue.label }}
-              </button>
-            </li>
-          </ul>
-        </section>
         <section v-if="recovery" class="panel recovery-panel">
           <h2>发现本标签页保存的副本</h2>
           <p>
@@ -1099,13 +1312,6 @@ onBeforeRouteLeave(() => {
               {{ showReadingPreview ? "继续编辑" : "阅读预览" }}
             </button>
             <button
-              type="button"
-              class="author-settings-shortcut"
-              @click="showSettings"
-            >
-              发布信息
-            </button>
-            <button
               v-if="!readOnly"
               type="button"
               class="author-settings-shortcut"
@@ -1116,7 +1322,7 @@ onBeforeRouteLeave(() => {
             <button
               ref="publishTrigger"
               type="button"
-              class="primary"
+              class="primary publish-trigger"
               :disabled="
                 busy ||
                 uploading ||
@@ -1124,124 +1330,13 @@ onBeforeRouteLeave(() => {
                 !!conflict ||
                 !!recovery
               "
-              @click="publish"
+              @click="openPublishStep"
             >
-              {{ pendingPublish ? "核对上次发布" : "发布检查" }}
+              <ActionIcon name="send" />
+              {{ pendingPublish ? "核对上次发布" : "发布" }}
             </button>
           </div>
           <div class="editor-sections">
-            <details
-              id="editor-settings"
-              ref="settings"
-              class="panel author-settings"
-            >
-              <summary>
-                发布信息
-                <small>{{
-                  issues.length
-                    ? "还需完善 " + issues.length + " 项"
-                    : "必填信息已填写"
-                }}</small>
-              </summary>
-              <fieldset :disabled="locked" class="editor-settings">
-                <label
-                  >摘要<textarea
-                    v-model="form.summary"
-                    rows="2"
-                    maxlength="1000"
-                    placeholder="可选，让读者了解这篇经验适合什么起点"
-                  ></textarea>
-                </label>
-                <label
-                  >经历发生阶段<input
-                    id="draft-experienceStage"
-                    v-model="form.experienceStage"
-                    maxlength="64"
-                    placeholder="例如：大三暑假" /></label
-                ><label
-                  >内容来源<select
-                    id="draft-sourceType"
-                    v-model="form.sourceType"
-                    aria-label="内容来源"
-                  >
-                    <option :value="null">请选择来源</option>
-                    <option value="FIRST_HAND">亲历分享</option>
-                    <option value="CURATED">资料整理</option>
-                  </select></label
-                >
-                <fieldset
-                  v-for="group in tagGroups"
-                  :key="group.field"
-                  :id="'draft-' + group.field"
-                  tabindex="-1"
-                  class="tag-fieldset"
-                >
-                  <legend>{{ group.label }}</legend>
-                  <div class="tag-choices">
-                    <label
-                      v-for="tag in catalog?.[group.group]"
-                      :key="tag.id"
-                      class="tag-choice"
-                      ><input
-                        v-model="form[group.field]"
-                        type="checkbox"
-                        :value="tag.id"
-                      />{{ tag.name }}</label
-                    >
-                  </div>
-                </fieldset>
-                <label class="editor-settings-wide"
-                  >来源说明<textarea
-                    id="draft-sourceNote"
-                    v-model="form.sourceNote"
-                    rows="3"
-                    maxlength="2000"
-                    placeholder="公开显示在文章末尾，说明资料出处与整理方式"
-                  ></textarea>
-                </label>
-              </fieldset>
-              <details id="editor-links" class="author-source-links">
-                <summary>资料链接（可选）</summary>
-                <fieldset :disabled="locked">
-                  <div
-                    v-for="(link, index) in form.sourceLinks"
-                    :key="index"
-                    class="source-link-fields"
-                  >
-                    <label
-                      >资料名称<input
-                        v-model="link.label"
-                        maxlength="200" /></label
-                    ><label
-                      >HTTP / HTTPS 地址<input
-                        v-model="link.url"
-                        type="url"
-                        maxlength="2000" /></label
-                    ><button
-                      type="button"
-                      class="text-button"
-                      @click="form.sourceLinks.splice(index, 1)"
-                    >
-                      移除此资料链接
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    @click="form.sourceLinks.push({ label: '', url: '' })"
-                  >
-                    添加资料链接
-                  </button>
-                </fieldset>
-              </details>
-              <button
-                type="button"
-                class="primary settings-check"
-                :disabled="locked || uploading"
-                @click="publish"
-              >
-                检查发布信息
-              </button>
-            </details>
             <WritingPrompts v-if="!readOnly" id="editor-prompts" />
             <section
               v-if="conflict && form"
@@ -1427,9 +1522,197 @@ onBeforeRouteLeave(() => {
 .author-actions .primary {
   margin-left: auto;
 }
+/* 发布按钮：图案 + 文字，写作页与发布信息步骤都放在最显眼的位置。 */
+#main .publish-trigger,
+#main .publish-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 650;
+  box-shadow: 0 6px 18px rgba(15, 92, 66, 0.24);
+}
+#main .publish-trigger .action-icon,
+#main .publish-confirm .action-icon {
+  width: 20px;
+  height: 20px;
+}
+/* 发布信息步骤的操作条放在表单末尾，不悬浮，避免滚动时盖住正在填写的行。 */
 #main .publish-actions {
   width: min(100%, 760px);
-  margin-inline: auto;
+  margin: 16px auto 0;
+  padding: 12px;
+}
+#main .publish-actions .primary {
+  margin-left: auto;
+}
+.publish-details {
+  width: min(100%, 760px);
+  margin: 0 auto 12px;
+  padding: clamp(16px, 3vw, 28px);
+}
+/* 发布表单：左标签右控件，必选标 *，未达要求的行标红并抖动。 */
+.publish-form {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 16px;
+  padding: 14px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.form-row + .form-row {
+  border-top-color: var(--line);
+}
+.form-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.form-control {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.form-control > :is(input, textarea) {
+  width: 100%;
+}
+.form-control > .text-button {
+  justify-self: start;
+}
+.req {
+  color: #d93025;
+  font-weight: 700;
+}
+.field-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.badge-required {
+  background: #fdeceb;
+  color: #b3261e;
+}
+.badge-optional {
+  background: var(--soft);
+  color: var(--ink-2);
+}
+.field-error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 13px;
+}
+.field-counter {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: right;
+}
+.source-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.source-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.source-choice.selected {
+  border-color: var(--brand);
+  background: var(--soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+.form-row.form-row-invalid {
+  border-color: #e5484d;
+  background: #fff6f5;
+}
+.form-row-invalid .form-label {
+  color: #b3261e;
+}
+.shake-a {
+  animation: row-shake-a 0.42s ease;
+}
+.shake-b {
+  animation: row-shake-b 0.42s ease;
+}
+@keyframes row-shake-a {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes row-shake-b {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .form-label {
+    padding-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake-a,
+  .shake-b {
+    animation: none;
+  }
 }
 #main .author-editor .success {
   line-height: 1.55;
@@ -1543,13 +1826,11 @@ onBeforeRouteLeave(() => {
     z-index: 2;
     padding: 8px 6px max(8px, env(safe-area-inset-bottom));
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #main .publish-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  #main .author-actions .publish-trigger {
+    grid-column: 1 / -1;
+    order: -1;
   }
   #main .publish-actions .primary {
     flex: 1;

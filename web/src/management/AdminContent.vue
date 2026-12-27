@@ -249,7 +249,7 @@ const modal = ref<InstanceType<typeof ConsoleConfirm>>();
           variant="plain"
           :back="back"
           :title="`关联内容 · 确认${action === 'HIDE' ? '隐藏' : '恢复'}`"
-          :meta="`来源案件 CASE-${caseId || '—'} · 目标文章 ART-${article.id} · 当前公开版本 v${article.versionId ?? article.revision}`"
+          :meta="`${caseId ? `来源案件 CASE-${caseId} · ` : ''}目标文章 ART-${article.id} · 当前公开版本 v${article.versionId ?? article.revision}`"
         />
         <ConsoleSteps
           v-if="caseId"
