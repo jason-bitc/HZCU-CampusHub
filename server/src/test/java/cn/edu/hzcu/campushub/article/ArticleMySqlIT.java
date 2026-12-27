@@ -1,5 +1,6 @@
 package cn.edu.hzcu.campushub.article;
 
+import static cn.edu.hzcu.campushub.common.MigrationAssertions.assertDemoHistory;
 import cn.edu.hzcu.campushub.CampusHubApplication;
 import java.net.*;
 import java.net.http.*;
@@ -88,7 +89,18 @@ class ArticleMySqlIT {
         assertThat(health.raw).doesNotContain("components","jdbc","password","details");
         var catalog = get("/api/v1/catalog"); assertThat(catalog.status).isEqualTo(200);
         assertThat(catalog.json.path("data").path("jobs").size()).isEqualTo(2);
-        assertThat(catalog.json.path("data").path("majors").size()).isEqualTo(2);
+        // V2 already owns ids 11, 12 and 21. Checking only the count would miss swapped labels.
+        var majors = new HashMap<Long, String>();
+        for (JsonNode major : catalog.json.path("data").path("majors")) {
+            assertThat(majors.put(major.path("id").asLong(), major.path("name").asString())).isNull();
+        }
+        assertThat(majors).containsEntry(11L, "计算机科学与技术").containsEntry(12L, "软件工程")
+                .doesNotContainKey(21L);
+        assertThat(majors.values()).containsExactlyInAnyOrder(
+                "软件工程", "计算机科学与技术", "应用统计学", "人工智能", "电子信息工程", "电子科学与技术",
+                "自动化", "机械电子工程", "智能制造工程", "土木工程", "智能建造", "建筑学", "城乡规划");
+        assertThat(context.getBean(JdbcTemplate.class).queryForObject(
+                "SELECT kind FROM category WHERE id=21", String.class)).isEqualTo("COMPANY");
         assertThat(catalog.json.path("data").path("companies").size()).isEqualTo(2);
         assertThat(catalog.json.path("data").path("topics").size()).isEqualTo(3);
         assertThat(get("/actuator/env").status).isEqualTo(404);
@@ -180,7 +192,7 @@ class ArticleMySqlIT {
         jdbc = context.getBean(JdbcTemplate.class);
         assertThat(jdbc.queryForList("SELECT id,state,public_version_id,effective_coins,effective_likes FROM article ORDER BY id")).isEqualTo(before);
         assertThat(jdbc.queryForList("SELECT id,title,body FROM article_version ORDER BY id")).isEqualTo(versions);
-        assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success=TRUE ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18");
+        assertDemoHistory(jdbc);
         assertThat(get("/api/v1/articles/1001").status).isEqualTo(200);
     }
     @Test @Order(10) void invalidConfigurationAndChangedMigrationPreventStartup(@org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
