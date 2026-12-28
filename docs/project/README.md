@@ -1,6 +1,6 @@
 # 城院帮正式项目文档
 
-**12 月 28 日交付复核**　[程序清单 V1.5](<reports/城院帮程序清单G04.pdf#page=4>) · [登录后操作](<reports/城院帮用户手册G04.pdf#page=18>) · [16 张原图与 10 项失败定位](<models/登录界面20261228/README.md>) · [业务集成 121/131](<reports/城院帮系统测试报告G04.pdf#page=25>) · [代码 PR #92](https://github.com/jason-bitc/HZCU-CampusHub/pull/92)
+**12 月 28 日交付复核**　[程序清单 V1.6](<reports/城院帮程序清单G04.pdf#page=4>) · [登录后操作](<reports/城院帮用户手册G04.pdf#page=18>) · [16 张原图与 10 项回归记录](<models/登录界面20261228/README.md>) · [业务集成 132/132](<reports/城院帮系统测试报告G04.pdf#page=25>) · [代码 PR #92](https://github.com/jason-bitc/HZCU-CampusHub/pull/92)
 
 **12 月 28 日总结评审**　[42 页演示稿](<presentations/城院帮总结评审G04.pptx>) · [放映 PDF](<presentations/城院帮总结评审G04.pdf>) · [30 分钟讲稿](<presentations/城院帮总结评审讲稿G04.md>) · [逐项自评与跳转](<reports/城院帮总结评审对照表G04.md>) · [正式站截图](<models/正式站界面20261227/README.md>)
 
@@ -52,7 +52,7 @@
 
 ## 程序清单
 
-程序清单 V1.5 逐一列出 465 项程序与工具文件。相对 main 1ff5cde，PR #92 含 90 项程序与工具差异及 4 项说明更新。实现阶段历史材料仍以当时的 438 项为准。
+程序清单 V1.6 逐一列出 467 项程序与工具文件。相对合并前基线 1ff5cde，PR #92 含 99 项程序与工具差异及 4 项说明更新。实现阶段历史材料仍以当时的 438 项为准。
 
 [程序清单 PDF](reports/城院帮程序清单G04.pdf) · [Word](reports/城院帮程序清单G04.docx) · [Markdown](reports/城院帮程序清单G04.md)
 
@@ -100,6 +100,6 @@ SRS V1.6.1 第6章从 PDF 第43页开始，展示 [PowerDesigner 分区图与原
 
 ## 系统测试计划与报告
 
-[系统测试报告 V1.8，第 18–24 页](<reports/城院帮系统测试报告G04.pdf#page=18>)记录本轮复测。历史结果及本轮执行按报告附录查阅。
+[系统测试报告 V1.9，第 18–24 页](<reports/城院帮系统测试报告G04.pdf#page=18>)记录本轮复测。历史结果及本轮执行按报告附录查阅。
 
 [系统测试计划 V2.5](reports/城院帮系统测试计划G04.pdf)第 5–6 页列本机、实际终端与 AWS 公网环境，第八页起可查性能规程。附录A列国标条款对应，附录B列候选交接与批准字段。[执行登记](models/实现测试G04/系统测试执行登记G04.csv) · [本机性能规程](models/实现测试G04/本机性能测试规程G04.md) · [JMeter正常负载模板](models/实现测试G04/JMeter正常负载模板G04.xml)。执行记录按候选批次归档。
