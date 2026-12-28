@@ -4458,7 +4458,7 @@
       <LevelingDelay>0</LevelingDelay>
       <LevelingDelayFormat>8</LevelingDelayFormat>
       <IgnoreResourceCalendar>0</IgnoreResourceCalendar>
-      <Notes>任务负责人：刘景浩；计划人时：0.25；产物：A 微信原生小程序＋独立Vue网页；B原生微信小程序＋独立网页；C响应式网页；D跨平台App＋网页；E原生双移动端＋网页；F现有工具组合。；完成标准：输出：候选方案表、优缺点、量化评分和成本区间。完成标准：至少两个可比较方案；推荐理由能追溯到共同标准。；实际完成按工作日志登记</Notes>
+      <Notes>任务负责人：刘景浩；计划人时：0.25；产物：A uni-app小程序＋网页；B原生微信小程序＋独立网页；C响应式网页；D跨平台App＋网页；E原生双移动端＋网页；F现有工具组合。；完成标准：输出：候选方案表、优缺点、量化评分和成本区间。完成标准：至少两个可比较方案；推荐理由能追溯到共同标准。；实际完成按工作日志登记</Notes>
       <HideBar>0</HideBar>
       <Rollup>0</Rollup>
       <BCWS>0.00</BCWS>
