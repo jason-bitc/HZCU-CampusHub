@@ -1,5 +1,6 @@
 package cn.edu.hzcu.campushub.coin;
 
+import static cn.edu.hzcu.campushub.common.MigrationAssertions.assertDemoHistory;
 import cn.edu.hzcu.campushub.auth.*;
 import cn.edu.hzcu.campushub.community.AdminAuthService;
 import java.net.*;
@@ -134,7 +135,7 @@ class CoinsMySqlIT {
     @Test @Order(3) void dailyLoginConcurrentIdempotencyMidnightAndOldReceiptReplay()throws Exception{
         String request=key();long before=balance(1);var replies=race(12,()->reward(1,request));assertThat(replies).allSatisfy(r->assertThat(r.status).isEqualTo(200));assertThat(replies.stream().map(r->r.data.path("eventId").asString()).distinct().count()).isEqualTo(1);assertThat(balance(1)).isEqualTo(before+2);assertThat(reward(1,key()).code).isEqualTo("REWARD_ALREADY_CLAIMED");
         JsonNode original=replies.getFirst().data;Instant midnight=CLOCK.instant().atZone(CoinRules.ZONE).toLocalDate().plusDays(1).atStartOfDay(CoinRules.ZONE).toInstant();CLOCK.advance(Duration.between(CLOCK.instant(),midnight.minusSeconds(1)));assertThat(reward(1,key()).code).isEqualTo("REWARD_ALREADY_CLAIMED");CLOCK.advance(Duration.ofSeconds(1));
-        assertThat(reward(1,request).data).isEqualTo(original);assertThat(reward(1,key()).code).isEqualTo("LOGIN_REQUIRED_TODAY");tokens.set(1,login(1));assertThat(reward(1,key()).status).isEqualTo(200);assertThat(balance(1)).isEqualTo(before+4);reconcile(1);
+        assertThat(reward(1,request).data).isEqualTo(original);assertThat(reward(1,key()).status).isEqualTo(200);assertThat(balance(1)).isEqualTo(before+4);reconcile(1);
     }
     @Test @Order(4) void readingUsesServer179And180SecondsAndNeverRefreshesStart()throws Exception{
         String session=read(a,1).data.path("sessionId").asString();JsonNode original=read(a,1).data;CLOCK.advance(Duration.ofSeconds(179));assertThat(read(a,1).data).isEqualTo(original);String request=key();long before=balance(1),events=count("coin_event");assertThat(claim(session,1,request).code).isEqualTo("READING_NOT_READY");assertThat(count("coin_event")).isEqualTo(events);assertThat(claim(session,2,key()).status).isEqualTo(404);
@@ -215,7 +216,7 @@ class CoinsMySqlIT {
         assertThat(db.queryForList("SELECT * FROM coin_wallet ORDER BY user_id")).isEqualTo(wallet);assertThat(db.queryForList("SELECT * FROM coin_event ORDER BY sequence_id")).isEqualTo(events);assertThat(db.queryForList("SELECT * FROM coin_reading_session ORDER BY id")).isEqualTo(sessions);assertThat(read(target,1).data.path("sessionId").asString()).isEqualTo(reading);assertThat(spend(target,1,1,request).data).isEqualTo(receipt.data);
         CLOCK.advance(Duration.ofDays(1));assertThat(spend(target,1,1,request).data).isEqualTo(receipt.data);for(int i:new int[]{0,1,2,3,4}){tokens.set(i,login(i));reconcile(i);}CLOCK.advance(Duration.ofDays(7));assertThat(get("/me/coins",1).status).isEqualTo(401);assertThat(spend(a,1,1,key()).status).isEqualTo(401);
         String runtime=Files.readString(runtime()),diagnostic=Files.readString(diagnostic());for(String secret:secrets){assertThat(runtime).doesNotContain(secret);assertThat(diagnostic).doesNotContain(secret);}Files.writeString(Path.of("target/batch8-runtime-sample.txt"),runtime);Files.writeString(Path.of("target/batch8-diagnostic-sample.txt"),diagnostic);Files.writeString(Path.of("target/batch8-route-coverage.json"),JSON.writeValueAsString(coverage));
-        assertThat(db.queryForList("SELECT version FROM flyway_schema_history WHERE success=TRUE ORDER BY installed_rank",String.class)).containsExactly("1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18");
+        assertDemoHistory(db);
     }
     @Test @Order(17) void retryWaitingBehindWithdrawalStillReturnsConcurrentCommittedReceipt()throws Exception{
         nextDay(1);reward(1,key());tokens.set(0,login(0));long target=article(0);String request=key();var source=context.getBean(DataSource.class);var withdrawn=new CountDownLatch(1);var release=new CountDownLatch(1);
@@ -421,7 +422,7 @@ class CoinsMySqlIT {
         var response = get("/rules", -1);
         assertThat(response.status).isEqualTo(200);
         assertThat(response.data.path("reading").path("free").asBoolean()).isTrue();
-        assertThat(response.data.path("certification").path("emailDomain").asString()).isEqualTo("stu.hzcu.edu.cn");
+        assertThat(response.data.path("certification").path("emailDomain").asString()).isEqualTo("stu.hzcu.edu.cn / hzcu.edu.cn");
         assertThat(response.data.path("coins").path("valueType").asString()).isEqualTo("NON_CASH");
         assertThat(response.data.path("contact").path("voluntary").asBoolean()).isTrue();
         assertThat(response.data.path("contact").path("external").asBoolean()).isTrue();

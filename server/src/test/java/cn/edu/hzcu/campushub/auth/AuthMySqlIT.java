@@ -1,5 +1,6 @@
 package cn.edu.hzcu.campushub.auth;
 
+import static cn.edu.hzcu.campushub.common.MigrationAssertions.assertDemoHistory;
 import static cn.edu.hzcu.campushub.auth.AuthTestSupport.*;
 import java.net.*;
 import java.net.http.*;
@@ -88,8 +89,15 @@ class AuthMySqlIT {
         assertThat(call("GET","/api/v1/me/notifications",null,first).status).isEqualTo(401);
         assertThat(register(email,password,id,MAIL.code(email,"REGISTER")).status).isEqualTo(400);
     }
+    @Test @Order(2) void facultyMailboxCanRegisterAndSignIn() throws Exception {
+        String faculty = "faculty" + UUID.randomUUID().toString().replace("-", "") + "@hzcu.edu.cn";
+        EMAILS.add(faculty);
+        String secret = password();
+        registered(faculty, secret);
+        assertThat(login(faculty, secret)).isNotBlank();
+    }
     @Test @Order(2) void invalidDomainPasswordPayloadAndNoPrivilegeEscalation()throws Exception{
-        for(String invalid:List.of("a@gmail.com","a@stu.hzcu.edu.cn.evil","a@hzcu.edu.cn"))assertThat(code(invalid,"REGISTER").status).isEqualTo(400);
+        for(String invalid:List.of("a@gmail.com","a@stu.hzcu.edu.cn.evil","a@hzcu.edu.cn.evil","a@other.hzcu.edu.cn"))assertThat(code(invalid,"REGISTER").status).isEqualTo(400);
         String email=email(),password=password();var c=code(email,"REGISTER");String id=c.data.path("challengeId").asString();
         assertThat(register(email,"汉".repeat(25),id,MAIL.code(email,"REGISTER")).status).isEqualTo(400);
         var extra=new HashMap<String,String>();extra.put("email",email);extra.put("password",password);extra.put("challengeId",id);extra.put("code",MAIL.code(email,"REGISTER"));extra.put("role","ADMIN");
@@ -255,6 +263,6 @@ class AuthMySqlIT {
             try(var stream=AuthMySqlIT.class.getClassLoader().getResourceAsStream(entry.getKey())){var hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(stream.readAllBytes()));assertThat(hash.toUpperCase(Locale.ROOT)).isEqualTo(entry.getValue());}
         }
         assertThat(db.queryForObject("SELECT COUNT(*) FROM article WHERE state='PUBLISHED'",Long.class)).isEqualTo(6);
-        assertThat(db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE",Long.class)).isEqualTo(18);
+        assertDemoHistory(db);
     }
 }

@@ -22,7 +22,7 @@
 .menu-row { display: flex; width: 100% !important; justify-content: space-between; align-items: center; min-height: 108rpx; padding: 12rpx 0; border-bottom: 1rpx solid var(--color-border); text-align: left; }
 .menu-note { color: var(--color-text-secondary); font-size: 28rpx; }
 .tag-options { display: flex; flex-wrap: wrap; gap: 16rpx; }
-.tag-option { padding: 14rpx 20rpx; min-height: var(--touch-target); border: 1rpx solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-size: 28rpx; }
+.tag-option { display: flex; align-items: center; justify-content: center; padding: 14rpx 20rpx; min-height: var(--touch-target); border: 1rpx solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-size: 28rpx; line-height: 1.4; text-align: center; }
 .tag-selected { border-color: var(--color-primary); color: var(--color-primary-dark); background: var(--color-primary-soft); }
 .form-footer { position: fixed; bottom: 0; left: 0; right: 0; z-index: 70; display: flex; gap: 16rpx; padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom)); border-top: 1rpx solid var(--color-border); background: var(--color-surface); }
 .form-footer button { flex: 1; }

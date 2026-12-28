@@ -84,6 +84,10 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
+/* 发布步骤底部有常驻的「发布文章」，全局回到顶部按钮让位。 */
+body.publish-step-open .back-to-top {
+  display: none;
+}
 
 /* ---------- 顶栏 ---------- */
 .site-header {
@@ -394,10 +398,11 @@
   background: transparent;
   text-decoration: underline;
 }
-#main input[type="checkbox"] {
+#main :is(input[type="checkbox"], input[type="radio"]) {
   width: 16px;
   height: 16px;
   min-height: 16px;
+  padding: 0;
   accent-color: var(--brand);
 }
 #main .card-actions {
@@ -1319,9 +1324,11 @@
 /* ---------- 收藏（WF1） ---------- */
 #main .favorites-layout {
   display: grid;
-  grid-template-columns: minmax(0, 601px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+  max-width: 880px;
+  margin-inline: auto;
 }
 #main .favorites-list {
   display: grid;

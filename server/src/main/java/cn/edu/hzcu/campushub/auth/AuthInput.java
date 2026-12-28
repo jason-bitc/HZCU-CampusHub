@@ -4,16 +4,24 @@ import cn.edu.hzcu.campushub.common.ApiException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 
 public final class AuthInput {
-    public static final String CAMPUS_EMAIL_DOMAIN = "stu.hzcu.edu.cn";
+    /** 学生校园邮箱域名。 */
+    public static final String STUDENT_EMAIL_DOMAIN = "stu.hzcu.edu.cn";
+    /** 教师校园邮箱域名。 */
+    public static final String TEACHER_EMAIL_DOMAIN = "hzcu.edu.cn";
+    /** 规则接口展示用的校园邮箱域名说明。 */
+    public static final String CAMPUS_EMAIL_DOMAIN = STUDENT_EMAIL_DOMAIN + " / " + TEACHER_EMAIL_DOMAIN;
+    private static final Pattern CAMPUS_EMAIL = Pattern.compile(
+            "[a-z0-9](?:[a-z0-9._+%\\-]{0,62}[a-z0-9])?@(?:"
+                    + Pattern.quote(STUDENT_EMAIL_DOMAIN) + "|" + Pattern.quote(TEACHER_EMAIL_DOMAIN) + ")");
     private AuthInput() {}
     public static String email(String value) {
         if (value == null) throw ApiException.invalid();
         String email = value.strip().toLowerCase(Locale.ROOT);
-        if (!email.matches("[a-z0-9](?:[a-z0-9._+%\\-]{0,62}[a-z0-9])?@" + java.util.regex.Pattern.quote(CAMPUS_EMAIL_DOMAIN))
-                || email.contains("..")) throw ApiException.invalid();
+        if (!CAMPUS_EMAIL.matcher(email).matches() || email.contains("..")) throw ApiException.invalid();
         return email;
     }
     public static String password(String value) {

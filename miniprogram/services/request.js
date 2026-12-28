@@ -23,7 +23,7 @@ function request(options) {
     const input = {
       url: `${config.apiBaseUrl}${options.path}`,
       method: options.method || 'GET',
-      timeout: config.requestTimeout,
+      timeout: options.timeout || config.requestTimeout,
       header: Object.assign({ 'content-type': 'application/json' }, accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       success(response) {
         if (options.auth && captured !== session.version()) { reject(new ApiError({ kind: 'ABORTED', message: '会话已变化，已丢弃旧响应' })); return; }
@@ -47,8 +47,9 @@ function request(options) {
         reject(fromHttp(response.statusCode, payload, event.traceId));
       },
       fail(error) {
-        log({ path: options.path, status: 0, durationMs: Date.now() - startedAt, traceId: '' });
-        reject(fromNetwork(error));
+        const failure = fromNetwork(error);
+        log({ path: options.path, status: 0, durationMs: Date.now() - startedAt, code: failure.code });
+        reject(failure);
       }
     };
     // Bodyless writes must omit data entirely: even {} is rejected by interactions.

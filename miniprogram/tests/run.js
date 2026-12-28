@@ -9,6 +9,7 @@ const { parseMarkdown, normalizeExternalUrl, resolveAssetUrl } = require('../uti
 const { mapSummary, mapDetail } = require('../services/article-mapper');
 const demo = require('../services/demo-service');
 const { request } = require('../services/request');
+const { sendCode } = require('../services/account');
 
 const results = [];
 function test(name, callback) {
@@ -162,6 +163,31 @@ async function asyncTests() {
     results.push({ name: 'HTTP 503、业务错误与 traceId 统一转换', status: 'PASS' });
   } catch (error) {
     results.push({ name: 'HTTP 503、业务错误与 traceId 统一转换', status: 'FAIL', message: error.message });
+  }
+
+  try {
+    const failures = [
+      ['request:fail url not in domain list', 'REQUEST_DOMAIN'],
+      ['request:fail net::ERR_CERT_DATE_INVALID', 'REQUEST_TLS'],
+      ['request:fail timeout', 'REQUEST_TIMEOUT'],
+      ['request:fail net::ERR_NAME_NOT_RESOLVED', 'REQUEST_DNS'],
+    ];
+    for (const [errMsg, code] of failures) {
+      global.wx = {
+        request(options) {
+          assert(options.url.endsWith('/api/v1/auth/registration-codes'));
+          assert.equal(options.timeout, 35000);
+          assert.equal(options.method, 'POST');
+          options.fail({ errMsg });
+          return { abort() {} };
+        }
+      };
+      await assert.rejects(sendCode('register', 'check@stu.hzcu.edu.cn'), (error) =>
+        error.code === code && !error.message.includes(errMsg));
+    }
+    results.push({ name: '验证码请求区分微信域名、证书、超时及 DNS 错误', status: 'PASS' });
+  } catch (error) {
+    results.push({ name: '验证码请求区分网络错误', status: 'FAIL', message: error.message });
   }
 
   results.forEach((result) => console.log(`${result.status} ${result.name}${result.message ? ` - ${result.message}` : ''}`));

@@ -1,8 +1,61 @@
-<view class="member-page flow-page">
+<template name="recommend-block">
+  <view wx:if="{{recommendations.length}}" class="favorites-recommend">
+    <view class="flow-heading favorites-rec-heading">
+      <text class="form-title">先读读这些经验</text>
+      <text class="flow-meta">共 {{recommendTotal}} 篇</text>
+    </view>
+    <view class="favorites-rec-list">
+      <article-card wx:for="{{recommendations}}" wx:key="id" article="{{item}}" feed bindopen="openRecommendation" />
+    </view>
+    <button wx:if="{{recommendTotal > recommendations.length}}" class="button-secondary favorites-more" bindtap="discover">查看全部经验</button>
+  </view>
+  <text wx:elif="{{recommendStatus === 'loading'}}" class="favorites-footnote favorites-rec-loading">正在挑选推荐经验…</text>
+  <view wx:elif="{{recommendStatus === 'error'}}" class="favorites-rec-fallback">
+    <text class="favorites-footnote">推荐经验暂时没有加载出来</text>
+    <button class="button-text favorites-retry" bindtap="retryRecommendations">重新加载推荐</button>
+  </view>
+</template>
+
+<view class="member-page flow-page favorites-page">
   <page-state wx:if="{{authStatus === 'checking'}}" status="loading" title="正在核验会话" />
-  <page-state wx:elif="{{authStatus === 'guest'}}" status="permission" title="登录后查看收藏" description="收藏只对本人可见。" action-text="登录校园账号" secondary-text="去发现经验" bindaction="login" bindsecondary="discover" />
   <page-state wx:elif="{{authStatus === 'error'}}" status="error" title="会话核验失败" description="{{error}}" action-text="重试" bindaction="onShow" />
-  <view wx:else>
+
+  <block wx:elif="{{authStatus === 'guest'}}">
+    <view class="flow-heading">
+      <text class="form-title">我的收藏</text>
+      <text class="flow-meta">登录后可用</text>
+    </view>
+    <view class="favorites-hero flow-card">
+      <view class="favorites-art" aria-hidden="true">
+        <view class="favorites-art-ring"></view>
+        <view class="favorites-art-badge"><app-icon name="favorite" size="64" /></view>
+      </view>
+      <text class="favorites-hero-title">登录后查看收藏</text>
+      <text class="favorites-hero-copy">收藏只对本人可见。用校园邮箱登录校园账号，把有帮助的经验留在这里，随时回来接着读。</text>
+      <view class="favorites-benefits">
+        <view class="favorites-benefit">
+          <view class="favorites-benefit-icon"><app-icon name="favorite" size="40" /></view>
+          <view class="favorites-benefit-copy"><text class="favorites-benefit-title">收藏经验</text><text class="favorites-benefit-meta">一键保存有帮助的经验</text></view>
+        </view>
+        <view class="favorites-benefit">
+          <view class="favorites-benefit-icon"><app-icon name="create" size="40" /></view>
+          <view class="favorites-benefit-copy"><text class="favorites-benefit-title">记录草稿</text><text class="favorites-benefit-meta">写下回复草稿，下次接着写</text></view>
+        </view>
+        <view class="favorites-benefit">
+          <view class="favorites-benefit-icon"><app-icon name="comment" size="40" /></view>
+          <view class="favorites-benefit-copy"><text class="favorites-benefit-title">回复交流</text><text class="favorites-benefit-meta">和有相同经历的校友交流</text></view>
+        </view>
+      </view>
+      <view class="favorites-actions">
+        <button class="button-primary favorites-action" bindtap="login">登录校园账号</button>
+        <button class="button-secondary favorites-action" bindtap="discover">先去发现经验</button>
+      </view>
+      <text class="favorites-footnote">学生使用 @stu.hzcu.edu.cn、教师使用 @hzcu.edu.cn 校园邮箱注册或登录</text>
+    </view>
+    <template is="recommend-block" data="{{recommendations: recommendations, recommendTotal: recommendTotal, recommendStatus: recommendStatus}}" />
+  </block>
+
+  <block wx:else>
     <view class="flow-heading"><text class="form-title">我的收藏</text><text wx:if="{{loaded}}" class="flow-meta">{{total}} 篇</text></view>
     <view wx:for="{{items}}" wx:key="articleId" class="favorite-item flow-card">
       <article-card wx:if="{{item.available}}" article="{{item.article}}" feed favorite-entry bindopen="open" />
@@ -12,8 +65,26 @@
         <button class="favorite-remove button-text" data-id="{{item.articleId}}" bindtap="remove" disabled="{{busy}}">移除收藏</button>
       </view>
     </view>
-    <page-state wx:if="{{loaded && !items.length && !error}}" status="empty" title="还没有收藏" description="阅读经验时可以收藏，方便之后继续。" action-text="去发现经验" bindaction="discover" />
+    <view wx:if="{{loaded && !items.length && !error}}" class="favorites-hero favorites-empty flow-card">
+      <view class="favorites-art" aria-hidden="true">
+        <view class="favorites-art-ring"></view>
+        <view class="favorites-art-badge"><app-icon name="favorite" size="64" /></view>
+      </view>
+      <text class="favorites-hero-title">还没有收藏</text>
+      <text class="favorites-hero-copy">阅读经验时点击收藏，之后可以在这里继续阅读。</text>
+      <view class="favorites-steps">
+        <view class="favorites-step"><text class="favorites-step-index">1</text><text>发现经验</text></view>
+        <text class="favorites-step-arrow" aria-hidden="true">›</text>
+        <view class="favorites-step"><text class="favorites-step-index">2</text><text>点击收藏</text></view>
+        <text class="favorites-step-arrow" aria-hidden="true">›</text>
+        <view class="favorites-step"><text class="favorites-step-index">3</text><text>在这里回看</text></view>
+      </view>
+      <view class="favorites-actions">
+        <button class="button-primary favorites-action" bindtap="discover">去发现经验</button>
+      </view>
+    </view>
+    <template wx:if="{{loaded && !items.length && !error}}" is="recommend-block" data="{{recommendations: recommendations, recommendTotal: recommendTotal, recommendStatus: recommendStatus}}" />
     <text wx:if="{{busy}}" class="load-end">正在加载…</text><button wx:elif="{{items.length < total}}" class="button-secondary" bindtap="retry">继续加载收藏</button><text wx:elif="{{items.length}}" class="load-end">已加载全部收藏</text>
     <view wx:if="{{error}}"><text class="field-error">{{error}}</text><button class="button-secondary" bindtap="retry" disabled="{{busy}}">重试当前请求</button></view>
-  </view>
+  </block>
 </view>

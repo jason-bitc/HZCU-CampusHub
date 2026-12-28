@@ -75,6 +75,8 @@ const loginLabel = computed(() =>
         ? "登录并查看收藏"
         : "登录校园账号",
 );
+const campusEmailPrompt =
+  "请输入学生或教师校园邮箱（如 name@stu.hzcu.edu.cn 或 name@hzcu.edu.cn）。";
 const title = computed(() =>
   mode.value === "login"
     ? "校园账号登录"
@@ -165,9 +167,7 @@ async function sendCode() {
   if (!value) {
     fieldError(
       "email",
-      email.value.trim()
-        ? "请输入 @stu.hzcu.edu.cn 校园邮箱。"
-        : "请输入校园邮箱。",
+      email.value.trim() ? campusEmailPrompt : "请输入校园邮箱。",
     );
     return;
   }
@@ -261,9 +261,7 @@ async function submit() {
   if (!value) {
     fieldError(
       "email",
-      email.value.trim()
-        ? "请输入 @stu.hzcu.edu.cn 校园邮箱。"
-        : "请输入校园邮箱。",
+      email.value.trim() ? campusEmailPrompt : "请输入校园邮箱。",
     );
     return;
   }
@@ -376,11 +374,11 @@ async function submit() {
         />
       </svg>
       <h1 ref="heading" tabindex="-1">{{ title }}</h1>
-      <p v-if="mode === 'login'">收藏经验，交流求职心得。</p>
+      <p v-if="mode === 'login'">学生、教师均可登录，收藏经验、参与交流。</p>
       <p v-else-if="mode === 'register'">
-        验证校园邮箱，创建账号。
+        学生与教师均可验证校园邮箱，创建账号。
       </p>
-      <p v-else>通过校园邮箱重设密码。</p>
+      <p v-else>学生或教师通过校园邮箱重设密码。</p>
     </section>
     <section class="panel account-panel">
       <div v-if="mode !== 'reset'" class="access-tabs">
@@ -447,7 +445,7 @@ async function submit() {
               {{
                 email && normalizeCampusEmail(email)
                   ? "校园邮箱格式正确"
-                  : "使用 @stu.hzcu.edu.cn 校园邮箱。"
+                  : "支持学生 @stu.hzcu.edu.cn 与教师 @hzcu.edu.cn 校园邮箱。"
               }}
             </p>
             <p

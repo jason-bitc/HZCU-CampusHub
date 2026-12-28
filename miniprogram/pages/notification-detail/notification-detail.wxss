@@ -4,10 +4,11 @@
   flex-direction: column;
   gap: 10px;
   margin-bottom: 12px;
-  padding: 15px;
+  padding: 16px;
   border: 1px solid var(--color-border);
-  border-radius: 15px;
+  border-radius: 16px;
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 .notification-type { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: 12px; }
 .detail-icon {
@@ -21,17 +22,45 @@
   background: var(--color-primary-soft);
 }
 .detail-title, .detail-meta, .detail-error { display: block; overflow-wrap: anywhere; }
-.detail-title { color: var(--color-text); font-size: 22px; line-height: 1.4; font-weight: 700; }
+.detail-title { color: var(--color-text); font-size: 21px; line-height: 1.4; font-weight: 700; }
 .detail-meta { color: var(--color-text-secondary); font-size: 12px; line-height: 1.55; }
 .detail-progress { padding: 0 4px; }
 .detail-error { color: var(--color-danger); font-size: 13px; font-weight: 650; }
 .detail-read-error { background: var(--color-danger-soft); }
-.notice-detail .detail-primary, .notice-detail .detail-secondary {
-  min-height: var(--touch-target);
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
+.detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1rpx solid var(--color-control);
 }
-.notice-detail .detail-primary { width: 100% !important; background: var(--color-primary); color: #fff; }
-.notice-detail .detail-secondary { align-self: flex-start; background: var(--color-primary-soft); color: var(--color-primary-dark); }
+.notice-detail .detail-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.notice-detail .detail-primary.button-hover { background: var(--color-primary-dark); }
+.notice-detail .detail-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}

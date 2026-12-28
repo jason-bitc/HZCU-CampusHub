@@ -1,13 +1,120 @@
-<view class="member-page flow-page account-page">
-  <view class="flow-heading auth-intro"><text class="form-title">{{mode === 'login' ? '校园账号登录' : title}}</text><text class="form-lead">网页与小程序使用同一校园账号，公开经验可免费阅读。</text></view>
-  <view class="flow-card account-form">
-  <view class="field"><text class="field-label">校园邮箱</text><input class="field-input" value="{{email}}" data-field="email" bindinput="input" maxlength="82" disabled="{{busy || sending}}" placeholder="name@stu.hzcu.edu.cn" aria-label="校园邮箱" /><text wx:if="{{errors.email}}" class="field-error">{{errors.email}}</text></view>
-  <view wx:if="{{mode !== 'login'}}" class="field"><text class="field-label">邮箱验证码</text><view class="code-row"><input class="field-input" value="{{code}}" data-field="code" bindinput="input" type="number" maxlength="6" disabled="{{busy}}" placeholder="输入验证码" aria-label="邮箱验证码" /><button class="button-secondary" bindtap="sendCode" loading="{{sending}}" disabled="{{busy || sending || wait > 0}}">{{wait > 0 ? wait + '秒后重发' : '获取验证码'}}</button></view><text wx:if="{{errors.code}}" class="field-error">{{errors.code}}</text><text wx:if="{{expired}}" class="field-error">验证码已过期，请重新获取。</text><text class="hint">5 分钟内有效。60 秒可重发，同邮箱同用途每小时最多 5 次。</text></view>
-  <view class="field"><text class="field-label">{{mode === 'login' ? '密码' : '设置密码'}}</text><input class="field-input" value="{{password}}" password data-field="password" bindinput="input" maxlength="-1" disabled="{{busy}}" aria-label="密码" placeholder="输入城院帮密码" /><text wx:if="{{errors.password}}" class="field-error">{{errors.password}}</text></view>
-  <view wx:if="{{mode !== 'login'}}" class="field"><text class="field-label">确认密码</text><input class="field-input" value="{{confirmation}}" password data-field="confirmation" bindinput="input" maxlength="-1" disabled="{{busy}}" aria-label="确认密码" placeholder="再次输入密码" /><text wx:if="{{errors.confirmation}}" class="field-error">{{errors.confirmation}}</text></view>
-  <text wx:if="{{error}}" class="field-error" role="alert">{{error}}</text><text wx:if="{{notice}}" class="success-note">{{notice}}</text>
+<view class="account-page">
+  <view class="account-backdrop" aria-hidden="true">
+    <view class="backdrop-orb backdrop-orb-large"></view>
+    <view class="backdrop-orb backdrop-orb-small"></view>
+    <view class="backdrop-orb backdrop-orb-mint"></view>
+    <view class="backdrop-ring backdrop-ring-one"></view>
+    <view class="backdrop-ring backdrop-ring-two"></view>
+    <view class="backdrop-spark backdrop-spark-one"><app-icon name="star" size="26" /></view>
+    <view class="backdrop-spark backdrop-spark-two"><app-icon name="favorite" size="24" /></view>
+    <view class="backdrop-spark backdrop-spark-three"><app-icon name="create" size="28" /></view>
+    <view class="backdrop-spark backdrop-spark-four"><app-icon name="comment" size="24" /></view>
   </view>
-  <view class="form-actions"><button class="button-primary" bindtap="submit" loading="{{busy}}" disabled="{{busy || sending}}">{{mode === 'login' ? '登录' : mode === 'register' ? '验证邮箱并创建账号' : '核验并更新密码'}}</button></view>
-  <view class="auth-links"><button wx:if="{{mode !== 'register'}}" class="button-text" data-mode="register" bindtap="switchMode">用校园邮箱注册</button><button wx:if="{{mode !== 'login'}}" class="button-text" data-mode="login" bindtap="switchMode">返回登录</button><button wx:if="{{mode === 'login'}}" class="button-text" data-mode="reset" bindtap="switchMode">忘记密码</button></view>
-  <button class="button-text" bindtap="browse">暂不登录，继续免费阅读</button><view class="notice form-section">请使用 stu.hzcu.edu.cn 校园邮箱注册。校园认证仅核验邮箱归属。</view>
+
+  <view class="account-stage">
+    <view class="auth-hero">
+      <view class="auth-emblem-shell">
+        <view class="auth-emblem-halo"></view>
+        <view class="auth-emblem-orbit">
+          <view class="orbit-dot orbit-dot-a"></view>
+          <view class="orbit-dot orbit-dot-b"></view>
+        </view>
+        <button class="auth-emblem {{emblemSpin ? 'is-spinning' : ''}}" bindtap="spinEmblem" aria-label="轻点城院帮徽标">
+          <image class="auth-emblem-logo" src="/assets/campushub-logo.png" mode="aspectFit" />
+        </button>
+      </view>
+      <text class="auth-brand">城院帮</text>
+      <text class="auth-slogan">老师和学长学姐的求职升学经验，都在这里</text>
+      <view class="auth-teaser"><text>轻点徽标，转个好运</text></view>
+    </view>
+
+    <view class="auth-card">
+      <view class="auth-tabs {{mode === 'reset' ? 'is-reset' : ''}}" role="tablist" aria-label="账号操作">
+        <view class="auth-tabs-thumb {{mode === 'register' ? 'at-register' : ''}}"></view>
+        <button class="auth-tab {{mode === 'login' ? 'is-active' : ''}}" data-mode="login" bindtap="switchMode" role="tab" aria-selected="{{mode === 'login'}}">登录</button>
+        <button class="auth-tab {{mode === 'register' ? 'is-active' : ''}}" data-mode="register" bindtap="switchMode" role="tab" aria-selected="{{mode === 'register'}}">注册</button>
+      </view>
+
+      <view class="auth-card-head">
+        <text class="auth-card-title">{{mode === 'login' ? '欢迎回来' : mode === 'register' ? '加入城院帮' : '找回密码'}}</text>
+        <text class="auth-card-lead">{{mode === 'login' ? '学生、教师均可使用校园邮箱登录，网页与小程序账号通用。' : mode === 'register' ? '学生与教师均可注册。已在城院帮网页注册？返回登录即可使用原账号。' : '通过学生或教师校园邮箱验证身份后，重新设置密码。'}}</text>
+      </view>
+
+      <view class="auth-fields">
+        <view class="auth-field-group">
+          <view class="auth-field {{focusField === 'mailbox' ? 'is-focus' : ''}} {{errors.email ? 'is-invalid' : ''}}">
+            <view class="auth-field-icon"><app-icon name="user" size="32" /></view>
+            <view class="auth-field-main">
+              <text class="auth-field-label">校园邮箱 · {{roleLabel}}</text>
+              <view class="auth-mail-row">
+                <input class="auth-field-input auth-mail-prefix" value="{{mailbox}}" data-field="mailbox" bindinput="input" bindfocus="onFieldFocus" bindblur="onFieldBlur" maxlength="82" disabled="{{busy || sending}}" placeholder="{{role === 'teacher' ? '工号或前缀' : '学号或前缀'}}" placeholder-class="auth-placeholder" aria-label="校园邮箱前缀" />
+                <picker class="auth-domain-picker" mode="selector" range="{{roleOptions}}" range-key="label" value="{{roleIndex}}" bindchange="changeRole" disabled="{{busy || sending}}">
+                  <view class="auth-domain-shell">
+                    <view class="auth-domain-box">
+                      <text class="auth-domain-name">{{domain}}</text>
+                      <text class="auth-domain-role">（{{roleLabel}}）</text>
+                      <app-icon name="chevron-down" size="24" />
+                    </view>
+                  </view>
+                </picker>
+              </view>
+            </view>
+          </view>
+          <text wx:if="{{errors.email}}" class="auth-error">{{errors.email}}</text>
+          <text wx:else class="auth-field-hint">点右侧可切换学生 / 教师身份，自动补全校园邮箱后缀。</text>
+        </view>
+
+        <view wx:if="{{mode !== 'login'}}" class="auth-field-group">
+          <view class="auth-field {{focusField === 'code' ? 'is-focus' : ''}} {{errors.code ? 'is-invalid' : ''}}">
+            <view class="auth-field-icon"><app-icon name="check" size="32" /></view>
+            <view class="auth-field-main">
+              <text class="auth-field-label">邮箱验证码</text>
+              <input class="auth-field-input" value="{{code}}" data-field="code" bindinput="input" bindfocus="onFieldFocus" bindblur="onFieldBlur" type="number" maxlength="6" disabled="{{busy}}" placeholder="6 位数字验证码" placeholder-class="auth-placeholder" aria-label="邮箱验证码" />
+            </view>
+            <button class="auth-code-btn" bindtap="sendCode" loading="{{sending}}" disabled="{{busy || sending || wait > 0}}">{{wait > 0 ? wait + 's 后重发' : '获取验证码'}}</button>
+          </view>
+          <text wx:if="{{errors.code}}" class="auth-error">{{errors.code}}</text>
+          <text wx:if="{{expired}}" class="auth-error">验证码已过期，请重新获取。</text>
+          <text class="auth-field-hint">5 分钟内有效，60 秒可重发；同邮箱同用途每小时最多 5 次。</text>
+        </view>
+
+        <view class="auth-field-group">
+          <view class="auth-field {{focusField === 'password' ? 'is-focus' : ''}} {{errors.password ? 'is-invalid' : ''}}">
+            <view class="auth-field-icon auth-field-icon-lock"><app-icon name="lock" size="32" /></view>
+            <view class="auth-field-main">
+              <text class="auth-field-label">{{mode === 'login' ? '密码' : '设置密码'}}</text>
+              <input class="auth-field-input" value="{{password}}" password="{{!showPassword}}" data-field="password" bindinput="input" bindfocus="onFieldFocus" bindblur="onFieldBlur" maxlength="-1" disabled="{{busy}}" placeholder="输入城院帮密码" placeholder-class="auth-placeholder" aria-label="密码" />
+            </view>
+            <button class="auth-eye {{showPassword ? 'is-on' : ''}}" bindtap="togglePassword" aria-label="{{showPassword ? '隐藏密码' : '显示密码'}}"><app-icon name="{{showPassword ? 'eye-off' : 'eye'}}" size="36" /></button>
+          </view>
+          <text wx:if="{{errors.password}}" class="auth-error">{{errors.password}}</text>
+        </view>
+
+        <view wx:if="{{mode !== 'login'}}" class="auth-field-group">
+          <view class="auth-field {{focusField === 'confirmation' ? 'is-focus' : ''}} {{errors.confirmation ? 'is-invalid' : ''}}">
+            <view class="auth-field-icon auth-field-icon-lock"><app-icon name="lock" size="32" /></view>
+            <view class="auth-field-main">
+              <text class="auth-field-label">确认密码</text>
+              <input class="auth-field-input" value="{{confirmation}}" password="{{!showPassword}}" data-field="confirmation" bindinput="input" bindfocus="onFieldFocus" bindblur="onFieldBlur" maxlength="-1" disabled="{{busy}}" placeholder="再次输入密码" placeholder-class="auth-placeholder" aria-label="确认密码" />
+            </view>
+          </view>
+          <text wx:if="{{errors.confirmation}}" class="auth-error">{{errors.confirmation}}</text>
+        </view>
+      </view>
+
+      <text wx:if="{{error}}" class="auth-error auth-form-error" role="alert">{{error}}</text>
+      <text wx:if="{{notice}}" class="success-note auth-notice">{{notice}}</text>
+
+      <button class="button-primary auth-submit" bindtap="submit" loading="{{busy}}" disabled="{{busy || sending}}"><text>{{mode === 'login' ? '登录' : mode === 'register' ? '验证邮箱并创建账号' : '核验并更新密码'}}</text></button>
+
+      <view class="auth-links">
+        <button wx:if="{{mode === 'login'}}" class="auth-link" data-mode="register" bindtap="switchMode"><app-icon name="create" size="28" /><text>用校园邮箱注册</text></button>
+        <button wx:if="{{mode === 'login'}}" class="auth-link" data-mode="reset" bindtap="switchMode"><app-icon name="lock" size="28" /><text>忘记密码</text></button>
+        <button wx:if="{{mode !== 'login'}}" class="auth-link" data-mode="login" bindtap="switchMode"><app-icon name="chevron-left" size="28" /><text>返回登录</text></button>
+      </view>
+    </view>
+
+    <button class="auth-browse" bindtap="browse"><text>暂不登录，先逛逛公开经验</text><app-icon name="chevron-right" size="24" /></button>
+    <view class="auth-footnote"><app-icon name="lock" size="24" /><text>支持学生（stu.hzcu.edu.cn）与教师（hzcu.edu.cn）校园邮箱注册，校园认证只核验邮箱归属。</text></view>
+  </view>
 </view>

@@ -5,3 +5,136 @@
 .unavailable-favorite { padding: 24rpx 28rpx 10rpx; }
 .favorite-footer { display: flex; align-items: center; justify-content: space-between; margin: 0 28rpx; border-top: 1rpx solid var(--color-border); }
 .favorite-footer .favorite-remove { padding: 0 0 0 12rpx; color: var(--color-text-secondary); font-size: 26rpx; }
+
+.favorites-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12rpx 28rpx 32rpx;
+  text-align: center;
+}
+.favorites-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 200rpx;
+  margin-bottom: 4rpx;
+}
+.favorites-art-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 188rpx;
+  height: 188rpx;
+  margin: -94rpx 0 0 -94rpx;
+  border: 2rpx dashed var(--color-border);
+  border-radius: 50%;
+}
+.favorites-art-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 124rpx;
+  height: 124rpx;
+  border-radius: 34rpx;
+  background: linear-gradient(135deg, var(--color-primary-soft), var(--color-selected));
+  box-shadow: 0 14rpx 28rpx rgba(13, 107, 87, 0.14);
+}
+.favorites-art-badge::after {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border: 4rpx solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-warning-soft);
+  content: '';
+}
+.favorites-hero-title { margin-top: 16rpx; color: var(--color-text); font-size: 40rpx; font-weight: 700; line-height: 1.4; }
+.favorites-hero-copy { max-width: 580rpx; margin-top: 12rpx; color: var(--color-text-secondary); font-size: 27rpx; line-height: 1.7; }
+
+.favorites-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+  margin-top: 28rpx;
+  text-align: left;
+}
+.favorites-benefit {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 18rpx;
+  background: var(--color-bg);
+}
+.favorites-benefit-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 16rpx;
+  background: var(--color-surface);
+}
+.favorites-benefit-copy { flex: 1; min-width: 0; }
+.favorites-benefit-title { display: block; color: var(--color-text); font-size: 28rpx; font-weight: 650; line-height: 1.45; }
+.favorites-benefit-meta { display: block; margin-top: 2rpx; color: var(--color-text-secondary); font-size: 24rpx; line-height: 1.55; }
+
+.favorites-actions {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-top: 28rpx;
+}
+.favorites-action { width: 100% !important; }
+.favorites-action + .favorites-action { margin-top: 16rpx !important; }
+.favorites-footnote { display: block; margin-top: 18rpx; color: var(--color-text-tertiary); font-size: 24rpx; line-height: 1.6; text-align: center; }
+
+.favorites-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  width: 100%;
+  margin-top: 26rpx;
+}
+.favorites-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 10rpx 18rpx 10rpx 12rpx;
+  border-radius: 99rpx;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 24rpx;
+  line-height: 1.4;
+}
+.favorites-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 22rpx;
+  font-weight: 700;
+}
+.favorites-step-arrow { color: var(--color-text-tertiary); font-size: 26rpx; }
+
+.favorites-rec-heading { margin-top: 10rpx; }
+.favorites-rec-list { display: flex; flex-direction: column; gap: 20rpx; }
+.favorites-more { width: 100% !important; margin-top: 20rpx !important; }
+.favorites-rec-loading { margin: 8rpx 0 24rpx; }
+.favorites-rec-fallback { display: flex; flex-direction: column; align-items: center; padding: 8rpx 0 20rpx; }
+.favorites-rec-fallback .favorites-footnote { margin-top: 4rpx; }
+.favorites-retry { margin: 0 !important; }

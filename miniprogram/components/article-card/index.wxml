@@ -2,7 +2,7 @@
   <text class="article-title">{{article.title}}</text>
   <text wx:if="{{!feed}}" class="article-summary">{{article.summary}}</text>
   <view class="tag-row">
-    <text class="tag tag-primary">{{article.jobText}}</text>
+    <text wx:if="{{article.jobText}}" class="tag tag-primary">{{article.jobText}}</text>
     <text class="tag">{{article.majorText}}</text>
     <text class="tag {{feed ? 'tag-muted' : ''}}">{{article.experienceStage}}</text>
     <text wx:if="{{article.companyText}}" class="tag tag-muted">{{article.companyText}}</text>

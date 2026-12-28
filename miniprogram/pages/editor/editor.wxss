@@ -11,8 +11,8 @@
 
 .editor-section { margin: 16rpx 0 20rpx; padding: 22rpx; border: 1rpx solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .editor-section .field:first-child, .editor-section .section-title:first-child { margin-top: 0; }
-.editor-images { display: flex; flex-direction: column; align-items: flex-start; gap: 12rpx; margin-top: 16rpx; }
-.editor-upload { padding: 8rpx 14rpx; border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary-dark); }
+.editor-images { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.editor-upload { margin-top: 16rpx; padding: 8rpx 14rpx; border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary-dark); }
 .editor-upload-status { font-size: var(--font-sm); }
 .editor-upload-failed { width: 100%; padding: 12rpx 16rpx; background: var(--color-warning-soft); color: var(--color-warning); }
 .editor-upload-actions { display: flex; flex-wrap: wrap; gap: 8rpx 12rpx; margin-top: 8rpx; }
@@ -48,11 +48,41 @@
 .conflict-message { margin-bottom: 16rpx; padding: 18rpx 24rpx; border-radius: var(--radius-sm); background: var(--color-warning-soft); }
 .conflict-actions { display: flex; flex-direction: column; gap: 12rpx; }
 .conflict-actions button { width: 100% !important; white-space: normal; }
-.publish-checklist .section-title, .editor-pending .section-title { margin: 0 0 8rpx; }
-.publish-checklist .publish-issue, .editor-details-link { border-color: transparent; background: var(--color-primary-soft); color: var(--color-primary-dark); }
+.editor-pending .section-title { margin: 0 0 8rpx; }
+.editor-details-link { border-color: transparent; background: var(--color-primary-soft); color: var(--color-primary-dark); }
 .publish-summary { margin-top: 14rpx; }
 .editor-footer-actions button { flex: 1; min-height: 44px; padding: 4rpx 12rpx; white-space: normal; line-height: 1.4; }
 .editor-footer-actions .button-secondary, .editor-receipt-actions .button-secondary { border-color: transparent; background: var(--color-primary-soft); color: var(--color-primary-dark); }
+/* 发布按钮：图案 + 文字，写作页与发布信息步骤都保持显眼。 */
+.editor-footer-actions .editor-publish { display: flex; align-items: center; justify-content: center; gap: 10rpx; flex: 1.5; min-height: 52px; font-size: 32rpx; font-weight: 600; box-shadow: 0 8rpx 22rpx rgba(13, 107, 87, 0.28); }
+.editor-publish-icon { width: 36rpx; height: 36rpx; flex: none; }
+/* 发布表单：每行标必选/可选，未达要求的行标红并抖动。 */
+.publish-hint { margin-bottom: 8rpx; }
+.publish-details .field-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8rpx; color: var(--color-text-primary); font-size: 30rpx; font-weight: 600; }
+.req { color: var(--color-danger); font-weight: 700; }
+.field-badge { padding: 2rpx 14rpx; border-radius: 999rpx; font-size: 22rpx; font-weight: 500; line-height: 1.6; }
+.badge-required { background: #fdeceb; color: #b3261e; }
+.badge-optional { background: var(--color-primary-soft); color: var(--color-primary-dark); }
+.publish-details .form-row { margin: 16rpx -12rpx 0; padding: 18rpx 12rpx 20rpx; border: 1rpx solid transparent; border-radius: var(--radius-sm); }
+.publish-details .form-row.form-row-invalid { border-color: #e5484d; background: #fff6f5; }
+.publish-details .form-row-invalid .field-label { color: #b3261e; }
+.source-options { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.shake-a { animation: row-shake-a 0.42s ease; }
+.shake-b { animation: row-shake-b 0.42s ease; }
+@keyframes row-shake-a {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-14rpx); }
+  40% { transform: translateX(12rpx); }
+  60% { transform: translateX(-8rpx); }
+  80% { transform: translateX(6rpx); }
+}
+@keyframes row-shake-b {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-14rpx); }
+  40% { transform: translateX(12rpx); }
+  60% { transform: translateX(-8rpx); }
+  80% { transform: translateX(6rpx); }
+}
 .editor-back { width: 100% !important; font-size: var(--font-sm); }
 .conflict-difference .field-label { margin-top: 12rpx; }
 .conflict-toggle { margin-bottom: 12rpx; }

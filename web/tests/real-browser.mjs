@@ -156,9 +156,7 @@ try {
     );
     await page.goto(`${base}/#/editor/${fixtureId}`);
   } else {
-    await page
-      .getByRole("button", { name: "＋ 写一篇经验", exact: true })
-      .click();
+    await page.getByRole("button", { name: "写一篇经验", exact: true }).click();
     await page.waitForURL(/#\/editor\/\d+$/);
     fixtureId = Number(page.url().split("/").pop());
   }
@@ -406,12 +404,15 @@ try {
     }),
   });
   page.once("dialog", (dialog) => dialog.accept());
+  await card.locator(".work-menu-trigger").click();
   await card
     .getByRole("button", { name: "恢复上次公开版本", exact: true })
     .click();
+  await card.locator(".work-menu-trigger").click();
   await card.getByRole("button", { name: "下架", exact: true }).waitFor();
   page.once("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "下架", exact: true }).click();
+  await card.locator(".work-menu-trigger").click();
   await card
     .getByRole("button", { name: "恢复上次公开版本", exact: true })
     .waitFor();

@@ -642,20 +642,24 @@ try {
       const row = page
         .locator(".workspace-card")
         .filter({ has: page.locator("#work-title-" + article) });
-      const offline = button(row, "下架");
-      await offline.press("Enter");
+      const more = row.locator(".work-menu-trigger");
+      await more.click();
+      await button(row, "下架").press("Enter");
       await page.getByRole("dialog").waitFor();
       await page.keyboard.press("Escape");
       await page.getByRole("dialog").waitFor({ state: "hidden" });
-      assert.equal(
-        await page.evaluate(() => document.activeElement.textContent.trim()),
-        "下架",
+      assert.ok(
+        await page.evaluate(() =>
+          document.activeElement?.classList.contains("work-menu-trigger"),
+        ),
       );
-      await offline.click();
+      await more.click();
+      await button(row, "下架").click();
       await shot(page, "after-workspace-confirm-1440");
       await button(page, "确认下架").click();
       await row.getByText("当前状态为作者已下架。", { exact: true }).waitFor();
       await api("/articles/" + article, null, "GET", undefined, 404);
+      await more.click();
       await button(row, "恢复上次公开版本").click();
       await button(page, "确认恢复上次公开版本").click();
       await row.getByText("当前状态为已发布。", { exact: true }).waitFor();

@@ -47,22 +47,27 @@
   overflow-wrap: anywhere;
 }
 
-.state-action {
-  width: 100% !important;
+/* Space the wrappers because the shared button reset removes button margins. */
+.state-actions {
+  width: 100%;
   max-width: 520rpx;
-  margin-top: 28rpx;
+  padding-top: 28rpx;
 }
 
-.state-action + .state-action {
+.state-action-slot + .state-action-slot {
   margin-top: 16rpx;
 }
 
-.state-compact .state-action {
-  margin-top: 20rpx !important;
+.state-action {
+  width: 100% !important;
 }
 
-.state-compact .state-action + .state-action {
-  margin-top: 12rpx !important;
+.state-compact .state-actions {
+  padding-top: 20rpx;
+}
+
+.state-compact .state-action-slot + .state-action-slot {
+  margin-top: 12rpx;
 }
 
 .state-error .state-title {

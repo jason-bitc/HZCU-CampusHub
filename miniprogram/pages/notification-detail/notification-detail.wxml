@@ -7,8 +7,10 @@
       </view>
       <text class="detail-title" role="heading">{{notice.message}}</text>
       <text wx:if="{{notice.outcome}}" class="detail-meta">处理结果 · {{notice.outcome}}</text>
-      <button wx:if="{{notice.url && notice.action}}" class="detail-primary" bindtap="open" loading="{{opening}}" disabled="{{opening}}">{{notice.action}}</button>
-      <text wx:else class="detail-meta">相关内容暂不可查看。</text>
+      <view class="detail-actions">
+        <button wx:if="{{notice.url && notice.action}}" class="detail-primary" bindtap="open" loading="{{opening}}" disabled="{{opening}}">{{notice.action}}</button>
+        <text wx:else class="detail-meta">相关内容暂不可查看。</text>
+      </view>
       <text wx:if="{{openError}}" role="alert" class="detail-error">{{openError}}</text>
     </view>
     <view wx:if="{{readError}}" class="detail-card detail-read-error">

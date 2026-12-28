@@ -58,6 +58,55 @@ const seconds = computed(() =>
       )
     : null,
 );
+const durationText = (value: number) => {
+  const minutes = value / 60;
+  return Number.isInteger(minutes) && minutes > 0
+    ? `${minutes} 分钟`
+    : `${value} 秒`;
+};
+const remainingText = (value: number) => {
+  const total = Math.max(0, Math.ceil(value));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (minutes && rest) return `${minutes} 分 ${rest} 秒`;
+  return minutes ? `${minutes} 分钟` : `${rest} 秒`;
+};
+const daySecondsLeft = computed(() => {
+  const date = rewards.value?.businessDate;
+  if (!date) return null;
+  const end = Date.parse(`${date}T00:00:00+08:00`) + 86400000;
+  return Number.isFinite(end)
+    ? Math.floor((end - time.value - offset) / 1000)
+    : null;
+});
+const claimedText = "今天已领取，明天 0 点后可再领";
+const loginReason = computed(() => {
+  const task = rewards.value;
+  if (!task || pending.value.login) return "";
+  if (task.login.claimed) return claimedText;
+  if (!task.login.eligible) return "登录状态已失效，重新登录后即可领取";
+  return "";
+});
+const readingReason = computed(() => {
+  const task = rewards.value;
+  if (!task || pending.value.reading) return "";
+  if (task.reading.claimed) return claimedText;
+  const need = task.rules.readingSeconds;
+  const duration = durationText(need);
+  const left = daySecondsLeft.value;
+  if (left !== null && left <= 0) return "今天已过领取时间，明天 0 点后可再领";
+  if (seconds.value === 0) return "已达到计时门槛，可以领取";
+  if (seconds.value !== null && seconds.value > 0) {
+    if (left !== null && seconds.value > left)
+      return `今天剩余时间不够读满 ${duration}，明天再来领取`;
+    return `继续阅读即可领取，还差 ${remainingText(seconds.value)}`;
+  }
+  if (left !== null && left < need)
+    return `今天剩余时间不够读满 ${duration}，明天再来领取`;
+  if (!task.readingSessions.length)
+    return `今天还没有开始阅读，先读满 ${duration}`;
+  return `今天的阅读时长还不够，读满 ${duration}即可领取`;
+});
 const kinds = { login: "登录", reading: "阅读" };
 const actions: Record<string, string> = {
   LOGIN_REWARD: "登录奖励",
@@ -174,7 +223,7 @@ watch(
     <div class="page-heading service-page-heading">
       <div>
         <h1>我的硬币</h1>
-        <p>每日登录与阅读奖励、本人账目都在这里。</p>
+        <p>每日进入即可领登录奖励，阅读奖励与本人账目都在这里。</p>
       </div>
       <button :disabled="busy" @click="load">刷新钱包</button>
     </div>
@@ -202,12 +251,16 @@ watch(
                 >已领 {{ rewards.rewardedToday }} 币 · 剩余额度
                 {{ rewards.remainingDailyReward }} 币</span
               >
-              <small
-                >登录奖励 {{ rewards.rules.loginReward }} 币，阅读满
-                {{ rewards.rules.readingSeconds }} 秒可领取
-                {{ rewards.rules.readingReward }} 币，每日最多
-                {{ rewards.rules.dailyMaximum }} 币。</small
-              >
+              <small>每日最多 {{ rewards.rules.dailyMaximum }} 币。</small>
+            </dd>
+          </div>
+          <div>
+            <dt>登录奖励</dt>
+            <dd>
+              <span>每日进入即可领取 {{ rewards.rules.loginReward }} 币</span>
+              <small v-if="loginReason" class="reward-reason">{{
+                loginReason
+              }}</small>
               <div class="card-actions">
                 <button
                   :disabled="
@@ -229,15 +282,15 @@ watch(
             </dd>
           </div>
           <div>
-            <dt>阅读计时</dt>
+            <dt>阅读奖励</dt>
             <dd>
-              <span>{{
-                seconds === null
-                  ? "打开一篇公开经验开始计时。"
-                  : seconds > 0
-                    ? `阅读任务还需约 ${seconds} 秒。`
-                    : "阅读任务已达到计时门槛。"
-              }}</span>
+              <span
+                >阅读满 {{ durationText(rewards.rules.readingSeconds) }}可领取
+                {{ rewards.rules.readingReward }} 币</span
+              >
+              <small v-if="readingReason" class="reward-reason">{{
+                readingReason
+              }}</small>
               <div class="card-actions">
                 <button
                   :disabled="

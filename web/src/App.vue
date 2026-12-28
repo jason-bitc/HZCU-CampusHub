@@ -120,8 +120,8 @@ onBeforeUnmount(() => headerObserver?.disconnect());
             class="button primary header-write"
             :to="
               session.status === 'ready'
-                ? '/workspace?new=1'
-                : '/account?next=%2Fworkspace'
+                ? '/write'
+                : '/account?next=%2Fwrite'
             "
             >写经验</RouterLink
           ><RouterLink

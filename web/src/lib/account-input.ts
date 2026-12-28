@@ -1,5 +1,5 @@
 const campusEmail =
-  /^[a-z0-9](?:[a-z0-9._+%\-]{0,62}[a-z0-9])?@stu\.hzcu\.edu\.cn$/;
+  /^[a-z0-9](?:[a-z0-9._+%\-]{0,62}[a-z0-9])?@(?:stu\.hzcu\.edu\.cn|hzcu\.edu\.cn)$/;
 
 export function normalizeCampusEmail(value: string) {
   const normalized = value.trim().toLowerCase();

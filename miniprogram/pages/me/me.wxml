@@ -65,17 +65,17 @@
         <button class="my-tile" hover-class="my-pressed" bindtap="favorites">
           <view class="my-icon"><app-icon name="favorite" size="46" /></view>
           <text class="my-label">我的收藏</text>
-          <text wx:if="{{counts.favorites !== null}}" class="my-tile-count">{{counts.favorites}} 篇</text>
+          <view class="my-tile-count">{{counts.favorites === null ? '' : counts.favorites + ' 篇'}}</view>
         </button>
         <button class="my-tile" hover-class="my-pressed" data-filter="EXPERIENCES" bindtap="workspace">
           <view class="my-icon"><app-icon name="document" size="46" /></view>
           <text class="my-label">我的经验</text>
-          <text wx:if="{{counts.articles !== null}}" class="my-tile-count">{{counts.articles}} 篇</text>
+          <view class="my-tile-count">{{counts.articles === null ? '' : counts.articles + ' 篇'}}</view>
         </button>
         <button class="my-tile" hover-class="my-pressed" data-filter="DRAFT" bindtap="workspace">
           <view class="my-icon"><app-icon name="create" size="46" /></view>
           <text class="my-label">草稿</text>
-          <text wx:if="{{counts.drafts !== null}}" class="my-tile-count">{{counts.drafts}} 篇</text>
+          <view class="my-tile-count">{{counts.drafts === null ? '' : counts.drafts + ' 篇'}}</view>
         </button>
       </view>
 

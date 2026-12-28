@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import ActionIcon from "../components/ActionIcon.vue";
 import AuthorHonor from "../components/AuthorHonor.vue";
 import MemberGate from "../components/MemberGate.vue";
 import MemberShortcut from "../components/MemberShortcut.vue";
 import { get, message, send } from "../lib/api";
 import { notifyBrowserSessionChange } from "../lib/browser-session";
 import { clearSession, session } from "../lib/session";
-import type { Catalog, Profile, Rewards, Wallet } from "../types";
+import type {
+  Catalog,
+  Favorite,
+  Owned,
+  Page,
+  Profile,
+  Rewards,
+  Wallet,
+} from "../types";
 
 const router = useRouter();
 const limited = computed(() => session.status === "limited");
@@ -19,7 +28,21 @@ const unread = ref<number>();
 const loggingOut = ref(false);
 const logoutError = ref("");
 
-type Summary = "profile" | "wallet" | "rewards" | "notifications";
+interface EntryCounts {
+  favorites: number | null;
+  articles: number | null;
+  drafts: number | null;
+}
+const counts = ref<EntryCounts>();
+const entryCount = (value: number | null | undefined) =>
+  typeof value === "number" ? `${value} 篇` : "";
+
+type Summary =
+  | "profile"
+  | "wallet"
+  | "rewards"
+  | "notifications"
+  | "counts";
 const pending = reactive<Partial<Record<Summary, boolean>>>({});
 const failures = reactive<Partial<Record<Summary, string>>>({});
 const name = computed(() =>
@@ -83,6 +106,24 @@ const requests: Record<Summary, () => Promise<void>> = {
       )
     ).unreadCount;
   },
+  async counts() {
+    const [owned, favorites] = await Promise.all([
+      get<Page<Owned>>("/me/articles?page=1&size=100", true),
+      get<Page<Favorite>>("/me/favorites?page=1&size=1", true),
+    ]);
+    const next: EntryCounts = {
+      favorites: favorites.total,
+      articles: null,
+      drafts: null,
+    };
+    if (owned.total <= owned.items.length) {
+      next.articles = owned.items.filter((row) =>
+        ["PUBLISHED", "AUTHOR_OFFLINE", "ADMIN_HIDDEN"].includes(row.state),
+      ).length;
+      next.drafts = owned.items.filter((row) => row.state === "DRAFT").length;
+    }
+    counts.value = next;
+  },
 };
 
 async function load(kind: Summary) {
@@ -125,6 +166,7 @@ watch(
       void load("profile");
       void load("rewards");
       void load("wallet");
+      void load("counts");
     }
   },
   { immediate: true },
@@ -265,25 +307,25 @@ watch(
         </section>
         <section v-if="!limited">
           <h2>常用入口</h2>
-          <div class="shortcut-group">
-            <MemberShortcut
-              to="/favorites"
-              label="我的收藏"
-              description="回到想继续读的经验"
-              icon="favorite"
-            />
-            <MemberShortcut
-              to="/workspace"
-              label="创作工作区"
-              description="查看和管理已写的经验"
-              icon="create"
-            />
-            <MemberShortcut
+          <div class="entry-grid">
+            <RouterLink class="entry-tile" to="/favorites">
+              <span class="entry-icon"><ActionIcon name="favorite" /></span>
+              <strong>我的收藏</strong>
+              <small>{{ entryCount(counts?.favorites) }}</small>
+            </RouterLink>
+            <RouterLink class="entry-tile" to="/workspace">
+              <span class="entry-icon"><ActionIcon name="document" /></span>
+              <strong>我的经验</strong>
+              <small>{{ entryCount(counts?.articles) }}</small>
+            </RouterLink>
+            <RouterLink
+              class="entry-tile"
               :to="{ path: '/workspace', query: { state: 'DRAFT' } }"
-              label="草稿"
-              description="继续之前的创作"
-              icon="draft"
-            />
+            >
+              <span class="entry-icon"><ActionIcon name="create" /></span>
+              <strong>草稿</strong>
+              <small>{{ entryCount(counts?.drafts) }}</small>
+            </RouterLink>
           </div>
         </section>
       </div>
@@ -456,6 +498,65 @@ watch(
 }
 .shortcut-group > * + * {
   border-top: 1px solid var(--line-soft);
+}
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.entry-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 104px;
+  padding: 16px 8px 12px;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+.entry-tile + .entry-tile {
+  border-left: 1px solid var(--line-soft);
+}
+.entry-tile:hover {
+  background: var(--soft);
+  text-decoration: none;
+}
+.entry-tile:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -3px;
+}
+.entry-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--brand);
+}
+.entry-icon .action-icon {
+  width: 20px;
+  height: 20px;
+}
+.entry-tile strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.entry-tile small {
+  display: block;
+  height: 16px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
 }
 .wallet-shortcut {
   margin-bottom: 16px;

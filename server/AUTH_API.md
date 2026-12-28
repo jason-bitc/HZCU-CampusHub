@@ -4,7 +4,7 @@
 
 ## 邮箱、密码及请求约束
 
-第一版仅接受`stu.hzcu.edu.cn`校园邮箱，去除首尾空格并转为小写。精确匹配域名，不固定学号位数；本轮允许ASCII字母、数字及常用点/加号/下划线/百分号/连字符，邮箱本地部分最多64字符，不能连续点。其他域名、域名伪装、控制字符和无效格式400。
+接受学生 `stu.hzcu.edu.cn` 与教师 `hzcu.edu.cn` 校园邮箱（教师邮箱为教师域名本身，不含 `stu.` 或其他子域名），去除首尾空格并转为小写。精确匹配域名，不固定学号或工号位数；允许ASCII字母、数字及常用点/加号/下划线/百分号/连字符，邮箱本地部分最多64字符，不能连续点。其他域名、域名伪装、控制字符和无效格式400。邮箱域名本身即身份区分：`stu.hzcu.edu.cn` 为学生，`hzcu.edu.cn` 为教师，后台账号仍为同一 `USER` 角色。
 
 应用登录密码为8—64个Unicode字符，UTF-8最多72字节；超过任一限制明确拒绝，不截断，不去除密码空格。BCrypt成本12，保存带`{bcrypt}`算法标识的哈希。它与邮箱客户端授权密码分别用途，不能共用发送配置字段。
 
@@ -12,7 +12,7 @@
 
 ## POST /auth/registration-codes
 
-输入 `{"email":"YOUR_MAILBOX@stu.hzcu.edu.cn"}`。SMTP成功接受后HTTP 202返回 `data={"challengeId":"UUID","expiresAt":"UTC时间","resendAt":"UTC时间","notice":"..."}`，没有验证码或邮箱授权信息。客户端或用户收件尚待核对，202不表示已送达。
+输入 `{"email":"YOUR_MAILBOX@stu.hzcu.edu.cn"}`（学生）或 `{"email":"YOUR_MAILBOX@hzcu.edu.cn"}`（教师）。SMTP成功接受后HTTP 202返回 `data={"challengeId":"UUID","expiresAt":"UTC时间","resendAt":"UTC时间","notice":"..."}`，没有验证码或邮箱授权信息。客户端或用户收件尚待核对，202不表示已送达。
 
 验证码5分钟有效；同邮箱同用途60秒内不可重发，每个滚动小时最多5次尝试（包括发信失败的尝试）。超限429。新邮件发送成功且数据库提交后，旧挑战失效；发送失败503 `MAIL_UNAVAILABLE`，失败挑战不能注册，旧成功挑战继续按原期限有效。数据库错误503 `SERVICE_UNAVAILABLE`。
 

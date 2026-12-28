@@ -25,7 +25,7 @@
         </view>
         <template is="author-honor" data="{{honor: author.honor}}" wx:if="{{author && author.honor}}" />
         <view class="article-tags">
-          <text class="source-tag">{{article.jobText}}</text>
+          <text wx:if="{{article.jobText}}" class="source-tag">{{article.jobText}}</text>
           <text>{{article.majorText}}</text>
           <text wx:if="{{article.companyText}}">{{article.companyText}}</text>
           <text wx:if="{{article.topicText}}">{{article.topicText}}</text>

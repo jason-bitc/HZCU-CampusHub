@@ -123,7 +123,8 @@ export async function request<T>(
           value.code === "ACCESS_RESTRICTED"))
     )
       if (response.status === 403) limitSession();
-      else clearSession(bootstrap ? "" : "会话已失效，请重新登录。");
+      else if (bootstrap) clearSession("", { keepEpoch: true });
+      else clearSession("会话已失效，请重新登录。");
     if (!value || typeof value !== "object" || !("code" in value)) {
       if (!response.ok)
         throw new ApiError(

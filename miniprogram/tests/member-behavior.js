@@ -9,7 +9,7 @@ function deferred() { let resolve, reject; const promise = new Promise((yes, no)
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const login = () => ({ tokenType: 'Bearer', accessToken: 'test-only-opaque-token-not-a-real-session', expiresAt: new Date(Date.now() + 3600000).toISOString() });
 function environment() { const values = new Map(); const wx = { getStorageSync: (k) => values.get(k), setStorageSync: (k, v) => values.set(k, v), removeStorageSync: (k) => values.delete(k), getStorageInfoSync: () => ({ keys: [...values.keys()] }) }; const config = { apiBaseUrl: 'http://127.0.0.1:8080', requestTimeout: 1000 }; const session = load('services/session.js', { '../config/env': config }, { wx }); return { values, wx, config, session }; }
-function page(relative, mocks, wx = {}, globals = {}) { let definition; load(relative, mocks, { ...globals, wx: { setNavigationBarTitle() {}, ...wx }, Page: (v) => { definition = v; } }); const p = { ...definition, data: structuredClone(definition.data) }; p.setData = (patch, cb) => { for (const [key, value] of Object.entries(patch)) { const parts = key.replace(/\[(\d+)\]/g, '.$1').split('.'); let obj = p.data; parts.slice(0, -1).forEach((part) => { obj = obj[part]; }); obj[parts.at(-1)] = value; } if (cb) cb(); }; return p; }
+function page(relative, mocks, wx = {}, globals = {}) { let definition; load(relative, mocks, { ...globals, wx: { setNavigationBarTitle() {}, showToast() {}, ...wx }, Page: (v) => { definition = v; } }); const p = { ...definition, data: structuredClone(definition.data) }; p.setData = (patch, cb) => { for (const [key, value] of Object.entries(patch)) { const parts = key.replace(/\[(\d+)\]/g, '.$1').split('.'); let obj = p.data; parts.slice(0, -1).forEach((part) => { obj = obj[part]; }); obj[parts.at(-1)] = value; } if (cb) cb(); }; return p; }
 const results = [];
 async function test(name, run) { try { await run(); results.push({ name, pass: true }); } catch (e) { results.push({ name, pass: false, error: e.stack }); } }
 (async () => {
@@ -145,14 +145,34 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
   await test('验证码发送失败保留旧挑战，未发送成功不显示成功状态', async () => {
     const p = page('pages/account/account.js', { '../../services/account': { sendCode: async () => { throw new Error('MAIL_UNAVAILABLE'); } } }); p.onLoad({ mode: 'register' }); const old = { challengeId: 'old', resendAt: '2000-01-01', expiresAt: '2099-01-01' }; p.setData({ email: 'test@stu.hzcu.edu.cn', challenge: old }); await p.sendCode(); assert.equal(p.data.challenge.challengeId, 'old'); assert.equal(p.data.notice, ''); assert.match(p.data.error, /MAIL/);
   });
+  await test('登录页支持切换学生与教师校园邮箱并自动拼接域名', async () => {
+    let sent = null;
+    const p = page('pages/account/account.js', { '../../services/account': { sendCode: async (mode, email) => { sent = [mode, email]; return { challengeId: 'id', resendAt: new Date(Date.now() + 60000).toISOString(), expiresAt: new Date(Date.now() + 300000).toISOString() }; } }, '../../services/session': { clear() {}, subscribe: () => () => {} } });
+    p.onLoad({ mode: 'register' });
+    assert.equal(p.data.domain, 'stu.hzcu.edu.cn');
+    p.changeRole({ detail: { value: 1 } });
+    assert.equal(p.data.domain, 'hzcu.edu.cn');
+    assert.equal(p.data.roleLabel, '教师');
+    p.input({ currentTarget: { dataset: { field: 'mailbox' } }, detail: { value: 'teacher01' } });
+    assert.equal(p.data.email, 'teacher01@hzcu.edu.cn');
+    await p.sendCode();
+    assert.deepEqual(sent, ['register', 'teacher01@hzcu.edu.cn']);
+    p.changeRole({ detail: { value: 0 } });
+    assert.equal(p.data.email, 'teacher01@stu.hzcu.edu.cn');
+    p.input({ currentTarget: { dataset: { field: 'mailbox' } }, detail: { value: 'Prof.Wang@HZCU.EDU.CN' } });
+    assert.equal(p.data.role, 'teacher');
+    assert.equal(p.data.mailbox, 'Prof.Wang');
+    assert.equal(p.data.email, 'prof.wang@hzcu.edu.cn');
+  });
   await test('草稿409只读取最新版本并保留本机正文，不自动再次写入', async () => {
     let writes = 0; const localForm = { title: 'local', summary: '', body: '# local\n\n保留原文', jobIds: [1], majorIds: [11], companyIds: [], topicIds: [], experienceStage: '过去', sourceType: 'DEMO', sourceNote: '', sourceLinks: [] };
     const draft = { articleId: 1, state: 'DRAFT', revision: 9, content: { ...localForm, title: 'server', body: '# server', tags: { jobIds: [1], majorIds: [11], companyIds: [], topicIds: [] } } };
     const p = page('pages/editor/editor.js', { '../../services/member': { saveDraft: async () => { writes += 1; throw { code: 'REVISION_CONFLICT', message: 'conflict' }; }, draft: async () => draft }, '../../utils/operation': { write() {}, read() {}, remove() {} } }); p._epoch = 1; p._ownerId = 1; p.setData({ articleId: 1, authStatus: 'ready', form: localForm, revision: 3, dirty: true }); await p.save(); assert.equal(writes, 1); assert.equal(p.data.form.body, localForm.body); assert.equal(p.data.revision, 3); assert.equal(p.data.conflict.latest.revision, 9);
   });
-  await test('上传中可继续写正文，失败重试沿用原请求并在最近的正文光标处插图', async () => {
+  await test('上传中可继续写正文，失败重试沿用原请求并在最近的正文光标处插图，插图成功只提示一次', async () => {
     const gate = deferred();
     const requests = [];
+    const toasts = [];
     const p = page('pages/editor/editor.js', {
       '../../services/member': {
         uploadArticle: async (...args) => {
@@ -162,7 +182,7 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
         }
       },
       '../../utils/operation': { write() {}, remove() {} }
-    });
+    }, { showToast: (options) => { toasts.push(options.title); } });
     p._epoch = 1;
     p._ownerId = 1;
     p.setData({
@@ -177,11 +197,13 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     gate.reject(new Error('network'));
     await uploading;
     assert.equal(p.data.uploads[0].state, 'failed');
+    assert.deepEqual(toasts, []);
     p.rememberBodyCursor({ detail: { cursor: 3 } });
     await p.retryUpload({ currentTarget: { dataset: { index: 0 } } });
     assert.deepEqual(requests[0], requests[1]);
     assert.equal(p.data.uploads[0].state, 'done');
     assert.equal(p.data.form.body, '上传中\n\n![图片](/api/v1/media/images/test-photo)\n\n写入的正文');
+    assert.deepEqual(toasts, ['图片已插入正文']);
   });
   await test('发布网络不确定时重试保留同一键和修订，不再次保存草稿', async () => {
     const calls = []; const op = { expectedRevision: 2, requestId: 'preserved-key' }; const p = page('pages/editor/editor.js', { '../../services/member': { publish: async (id, body) => { calls.push({ id, body: structuredClone(body) }); throw new Error('network'); } }, '../../utils/operation': { write() {}, remove() {} } }); p._epoch = 1; p.setData({ articleId: 1, authStatus: 'ready', pendingPublish: op }); await p.retryPublish(); await p.retryPublish(); assert.equal(calls.length, 2); assert.deepEqual(calls[0], calls[1]); assert.equal(p.data.pendingPublish.requestId, 'preserved-key');
@@ -196,7 +218,7 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     const editor = require('../utils/editor-content'); const complex = '# title\n\n```js\nconst a = 1;\n\nrun();\n```\n\n- nested\n  - list'; assert.equal(editor.blocks(complex), null); assert.equal(editor.moveBlock(complex, 0, 1), complex);
     const simple = 'first\n\n![图片](/api/v1/media/images/id)\n\nlast'; assert.equal(editor.blocks(simple).length, 3); assert.equal(editor.moveBlock(simple, 0, 1), '![图片](/api/v1/media/images/id)\n\nfirst\n\nlast');
   });
-  await test('阅读预览保留各自位置，发布检查独立列出缺项并定位编辑字段', () => {
+  await test('阅读预览保留各自位置，发布文章步骤保留缺项并定位编辑字段', () => {
     const moves = [];
     const p = page('pages/editor/editor.js', {}, { pageScrollTo: (target) => moves.push(target) });
     const form = { title: '实习经验', body: '写到一半的正文', jobIds: [], majorIds: [11], experienceStage: '大三暑假', sourceType: 'FIRST_HAND' };
@@ -204,13 +226,16 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     p.onPageScroll({ scrollTop: 210 });
     p.showPreview();
     assert.equal(p.data.preview, true);
-    assert.equal(p.data.checkingPublish, false);
+    assert.equal(p.data.detailsOpen, false);
     assert.equal(p.data.publishIssues.length, 0);
     p.onPageScroll({ scrollTop: 320 });
     p.showWriting();
     assert.equal(moves.at(-1).scrollTop, 210);
-    p.showDetails();
+    // 点「发布」进入发布信息步骤：缺项照常列出，最终发布按钮始终可见。
+    p.openPublish();
     assert.equal(p.data.detailsOpen, true);
+    assert.equal(p.data.preview, false);
+    assert.ok(p.data.publishIssues.some((issue) => issue.label === '选择岗位'));
     p.onPageScroll({ scrollTop: 600 });
     p.toggleMoreDetails();
     p.showWriting();
@@ -219,8 +244,8 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     assert.equal(moves.at(-1).scrollTop, 210);
     p.showPreview();
     assert.equal(moves.at(-1).scrollTop, 320);
-    p.checkPublish();
-    assert.equal(p.data.checkingPublish, true);
+    p.openPublish();
+    assert.equal(p.data.detailsOpen, true);
     assert.ok(p.data.publishIssues.some((issue) => issue.label === '选择岗位'));
     p.completePublishDetails({ currentTarget: { dataset: { target: 'draft-tags-jobIds' } } });
     assert.equal(p.data.preview, false);
@@ -232,10 +257,40 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
       { field: 'majorIds', items: [{ name: '计算机科学与技术', selected: true }] },
       { field: 'topicIds', items: [{ name: '笔试', selected: true }] }
     ] });
-    p.checkPublish();
-    assert.equal(p.data.detailsOpen, false);
+    p.openPublish();
+    assert.equal(p.data.detailsOpen, true);
     assert.equal(p.data.publishIssues.length, 0);
     assert.equal(p.data.publicationTags, 'Java 后端 · 计算机科学与技术');
+  });
+  await test('点发布才校验：未达要求的行标红抖动，补齐后自动摘掉', () => {
+    const moves = [];
+    const p = page('pages/editor/editor.js', {}, { pageScrollTo: (target) => moves.push(target) });
+    const form = { title: '', body: '写到一半的正文', summary: '', jobIds: [], majorIds: [], companyIds: [], topicIds: [], experienceStage: '', sourceType: null, sourceNote: '', sourceLinks: [] };
+    p.setData({ form, authStatus: 'ready', catalog: { jobs: [{ id: 3, name: '前端开发' }], majors: [{ id: 11, name: '软件工程' }], companies: [], topics: [] } });
+    p.updateForm(form, false);
+    p.openPublish();
+    // 没点发布之前不标红，发布按钮始终可见。
+    assert.equal(Object.keys(p.data.invalidFields).length, 0);
+    assert.equal(p.data.error, '');
+    p.requestPublish();
+    assert.ok(p.data.invalidFields['draft-title']);
+    assert.ok(p.data.invalidFields['draft-tags-jobIds']);
+    assert.equal(p.data.tagGroups[0].invalid, true);
+    assert.equal(p.data.shakeClass, 'shake-b');
+    assert.equal(moves.at(-1).selector, '#row-content');
+    assert.match(p.data.error, /未达到要求/);
+    // 补齐标题后标红自动摘掉，再次点发布时抖动变体交替以便重播。
+    p.input({ currentTarget: { dataset: { field: 'title' } }, detail: { value: '实习经验' } });
+    assert.equal(p.data.invalidFields['draft-title'], undefined);
+    assert.ok(p.data.invalidFields['draft-tags-jobIds']);
+    p.requestPublish();
+    assert.equal(p.data.shakeClass, 'shake-a');
+    assert.equal(moves.at(-1).selector, '#draft-tags-jobIds');
+    // 内容来源改为可点选胶囊，不再依赖下拉；选「资料整理」后来源说明变为必选。
+    p.chooseSource({ currentTarget: { dataset: { type: 'CURATED' } } });
+    assert.equal(p.data.form.sourceType, 'CURATED');
+    p.requestPublish();
+    assert.ok(p.data.invalidFields['draft-source-note']);
   });
   await test('发布请求先保存请求键，结果未知后重试校验回执才出现公开入口', async () => {
     const commands = [];
@@ -249,7 +304,7 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     p._ownerId = 1;
     p._epoch = 1;
     p.setData({ form, articleId: 10, revision: 3, authStatus: 'ready' });
-    p.checkPublish();
+    p.openPublish();
     p.requestPublish();
     await confirm({ confirm: true });
     p.viewPublished();
@@ -295,7 +350,7 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     assert.deepEqual(alerts, ['on', 'off']);
   });
   await test('邮箱精确域名与Unicode密码字节校验，不截断或trim密码', () => {
-    const v = require('../utils/validation'); assert.equal(v.email(' Test+1@stu.hzcu.edu.cn '), 'test+1@stu.hzcu.edu.cn'); assert.equal(v.email('a@stu.hzcu.edu.cn.evil'), ''); assert.equal(v.email('a..b@stu.hzcu.edu.cn'), ''); assert.equal(v.password('中'.repeat(25)), false); assert.equal(v.password(' 123456 '), true); assert.equal(v.password('😀'.repeat(19)), false);
+    const v = require('../utils/validation'); assert.equal(v.email(' Test+1@stu.hzcu.edu.cn '), 'test+1@stu.hzcu.edu.cn'); assert.equal(v.email(' Prof.Wang+cs@HZCU.EDU.CN '), 'prof.wang+cs@hzcu.edu.cn'); assert.equal(v.email('a@stu.hzcu.edu.cn.evil'), ''); assert.equal(v.email('a@hzcu.edu.cn.evil'), ''); assert.equal(v.email('a@mail.hzcu.edu.cn'), ''); assert.equal(v.email('a..b@stu.hzcu.edu.cn'), ''); assert.equal(v.email('a..b@hzcu.edu.cn'), ''); assert.equal(v.password('中'.repeat(25)), false); assert.equal(v.password(' 123456 '), true); assert.equal(v.password('😀'.repeat(19)), false);
   });
   await test('会话到期会主动通知页面清空，而不是等待下一次请求', async () => {
     const e = environment(); let expired = false; e.session.subscribe((event) => { if (event.reason === 'expired') expired = true; }); e.session.accept({ ...login(), expiresAt: new Date(Date.now() + 30).toISOString() }); await new Promise((resolve) => setTimeout(resolve, 65)); assert.equal(expired, true); assert.equal(e.session.token(), '');
@@ -655,6 +710,42 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     assert.equal(p.data.notice, '已确认领取 2 币');
     assert.equal(saved.size, 0);
   });
+  await test('奖励未达条件时写明具体差额：登录、阅读计时、未开始与跨日', async () => {
+    const noon = Date.parse('2026-12-21T12:00:00+08:00');
+    const build = (serverTime, overrides = {}) => Object.assign({
+      businessDate: '2026-12-21', serverTime: new Date(serverTime).toISOString(),
+      rules: { readingSeconds: 180, loginReward: 2, readingReward: 1 },
+      login: { eligible: false, claimed: false }, reading: { eligible: false, claimed: false }, readingSessions: []
+    }, overrides);
+    const open = async (rewards) => {
+      const p = page('pages/wallet/wallet.js', {
+        '../../utils/member-page': { attach() {}, errorText: (error) => error.message },
+        '../../services/member': {
+          wallet: async () => ({ balance: 0 }), rewards: async () => rewards,
+          ledger: async () => ({ page: 1, total: 0, snapshot: 1, items: [] })
+        }
+      });
+      p.onLoad(); p._epoch = 1; p.setData({ authStatus: 'ready' });
+      await p.load();
+      return p;
+    };
+    const p = await open(build(noon));
+    assert.equal(p.data.reasons.loginShort, '需重新登录');
+    assert.match(p.data.reasons.login, /重新登录/);
+    assert.equal(p.data.reasons.readingShort, '还没开始读');
+    assert.match(p.data.reasons.reading, /读满 3 分钟/);
+    p.setData({ rewards: build(noon, { readingSessions: [{ sessionId: 's1', articleId: 1, claimableAt: new Date(noon + 130000).toISOString(), requiredSeconds: 180 }] }) });
+    p.tick();
+    assert.equal(p.data.reasons.readingShort, '还差 2 分 10 秒');
+    assert.equal(p.data.reasons.reading, '继续阅读即可领取');
+    const claimed = await open(build(noon, { login: { eligible: false, claimed: true }, reading: { eligible: false, claimed: true } }));
+    assert.equal(claimed.data.reasons.login, '今天已领取，明天 0 点后可再领');
+    assert.equal(claimed.data.reasons.reading, '今天已领取，明天 0 点后可再领');
+    const late = Date.parse('2026-12-21T23:58:00+08:00');
+    const expired = await open(build(late, { readingSessions: [{ sessionId: 's2', articleId: 2, claimableAt: new Date(late + 180000).toISOString(), requiredSeconds: 180 }] }));
+    assert.equal(expired.data.reasons.readingShort, '明天再来');
+    assert.match(expired.data.reasons.reading, /明天再来领取/);
+  });
   await test('行为限制403保留校园会话，账号认证受限仍清理', async () => {
     const e = environment(); e.session.accept(login()); const sent = [];
     e.wx.request = (o) => { sent.push(o); return { abort() {} }; };
@@ -709,6 +800,40 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     const sent = [];
     const api = load('services/member.js', { './request': { request: (input) => { sent.push(input); return { promise: Promise.resolve({ state: 'DELETED' }) }; } } });
     await api.deleteArticle(12, 3); assert.equal(sent[0].path, '/api/v1/me/articles/12?expectedRevision=3'); assert.equal(sent[0].method, 'DELETE'); assert.equal('data' in sent[0], false);
+  });
+  await test('作品卡片只留更多入口，编辑、查看与状态操作都从菜单触发', async () => {
+    const sheets = [], navigations = [], modals = [];
+    let tapIndex = 0;
+    const drafts = { articleId: 1, revision: 0, state: 'DRAFT', updatedAt: '2026-12-09T08:00:00Z' };
+    const published = { articleId: 2, revision: 1, state: 'PUBLISHED', updatedAt: '2026-12-09T08:00:00Z' };
+    const p = page('pages/workspace/workspace.js', {
+      '../../services/member': { owned: async () => ({ items: [drafts, published], page: 1, size: 20, total: 2 }) },
+      '../../utils/operation': { read: () => null }
+    }, {
+      showActionSheet: (args) => { sheets.push(args); args.success({ tapIndex }); },
+      navigateTo: ({ url }) => navigations.push(url),
+      showModal: (args) => modals.push(args)
+    });
+    p._epoch = 1;
+    p.setData({ authStatus: 'ready', filter: 'ALL' });
+    await p.load(true);
+    const [draft, article] = p.data.visibleItems;
+    assert.deepEqual(Array.from(draft.menuItems, (item) => item.label), ['继续编辑', '删除']);
+    assert.deepEqual(Array.from(article.menuItems, (item) => item.label), ['继续编辑', '查看公开文章', '下架']);
+    p.openActions({ currentTarget: { dataset: { id: 2 } } });
+    assert.deepEqual(Array.from(sheets[0].itemList), ['继续编辑', '查看公开文章', '下架']);
+    assert.deepEqual(navigations, ['/pages/editor/editor?id=2']);
+    tapIndex = 1;
+    p.openActions({ currentTarget: { dataset: { id: 2 } } });
+    assert.deepEqual(navigations, ['/pages/editor/editor?id=2', '/pages/article-detail/article-detail?id=2']);
+    tapIndex = 2;
+    p.openActions({ currentTarget: { dataset: { id: 2 } } });
+    assert.equal(modals[0].title, '下架这篇经验？');
+    const wxml = fs.readFileSync(path.join(root, 'pages/workspace/workspace.wxml'), 'utf8');
+    assert.doesNotMatch(wxml, /bindtap="(edit|read)"/);
+    assert.doesNotMatch(wxml, /workspace-create-bar/);
+    assert.match(wxml, /workspace-fab/);
+    assert.match(wxml, /app-icon name="\{\{item\.icon\}\}"/);
   });
   results.forEach((r) => console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.name}${r.error ? '\n' + r.error : ''}`)); console.log(`\n${results.filter((r) => r.pass).length}/${results.length} member behavior checks passed`); if (results.some((r) => !r.pass)) process.exitCode = 1;
 })();
