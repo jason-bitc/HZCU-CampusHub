@@ -10,7 +10,7 @@
 
 **当前线上状态**　41 篇公开文章、13 个专业。[部署与真机复测记录](公网部署与真机复测G04.md)。
 
-[12 月 20 日周会](meetings-research/20261220第11周交付与维护周会议纪要G04.pdf) · [收尾任务与偏差](<reports/城院帮项目计划G04.pdf#page=183>) · [详细设计附录 C](<reports/城院帮详细设计报告G04.pdf#page=63>) · [五组走查任务](<reports/城院帮目标环境与用户验收记录G04.pdf#page=18>) · [44 页实现阶段历史稿](presentations/城院帮实现阶段评审G04.pdf)
+[12 月 27 日周会](meetings-research/20261227第12周总结评审准备周会议纪要G04.pdf) · [12 月 20 日周会](meetings-research/20261220第11周交付与维护周会议纪要G04.pdf) · [收尾任务与偏差](<reports/城院帮项目计划G04.pdf#page=183>) · [详细设计附录 C](<reports/城院帮详细设计报告G04.pdf#page=63>) · [五组走查任务](<reports/城院帮目标环境与用户验收记录G04.pdf#page=18>) · [44 页实现阶段历史稿](presentations/城院帮实现阶段评审G04.pdf)
 
 **2026 年 12 月 27 日更新**　[访问城院帮](https://campuscareerhub.top/) · [用户手册 V1.8，第 2 页扫码](<reports/城院帮用户手册G04.pdf#page=2>) · [项目计划 V1.12，第 182 页公网交接](<reports/城院帮项目计划G04.pdf#page=182>) · [执行补记 V1.8，第 6 页](<reports/城院帮项目计划实现阶段执行补记G04.pdf#page=6>) · [收尾排期修订说明](<reports/收尾阶段执行排期修订说明G04.pdf>)
 
@@ -30,7 +30,7 @@
 |[models](models)|ER、DFD、STD、IPO、功能层次、字典、正则、追踪及可编辑draw.io/dot|
 |[schedule](schedule)|WBS、原生MPP、甘特图、工程网络、任务日期及人时预算|
 |[prototypes](prototypes)|11月23日界面证据、11月24日三端 Pixso 交互原型及全需求覆盖资料|
-|[周会议与进度记录索引](meetings-research/周会议与进度记录索引G04.md)|第 1–11 周记录。八周会议纪要以及第 3、8、9 周回顾。|
+|[周会议与进度记录索引](meetings-research/周会议与进度记录索引G04.md)|第 1–12 周记录。九周会议纪要以及第 3、8、9 周回顾。|
 |[11月15日详细设计与实现衔接纪要](meetings-research/20261115详细设计与实现衔接周会议纪要G04.pdf)|第6周WBS进度、会后推送、次周安排和成员履责证据|
 |[presentations](presentations)|需求汇报PPT、PDF、讲稿及豆包调整提示词|
 |[演示文章调研计划](meetings-research/演示文章/README.md)|首批完整求职文章选题、豆包提示词、收录格式及双端演示场景|
