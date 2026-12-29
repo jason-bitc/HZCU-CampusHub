@@ -10,7 +10,13 @@
 
 ### 微信小程序体验版
 
-已获得体验权限的同学可以从微信最近使用的小程序中打开「城院帮」。首次体验请联系项目组添加体验权限。
+用微信扫一扫打开「城院帮」。**体验码在 2027 年 1 月 5 日前有效。**
+
+<a href="docs/project/assets/wechat-trial-20270105.png"><img src="docs/project/assets/wechat-trial-20270105.png" alt="城院帮微信小程序体验版二维码，2027 年 1 月 5 日前有效" width="328"></a>
+
+[查看二维码原图](docs/project/assets/wechat-trial-20270105.png)。在手机上可将原图保存到相册，再用微信「扫一扫」从相册识别。
+
+如果微信提示没有体验权限，请联系项目组添加体验权限。也可以直接[使用网页版](https://campuscareerhub.top/)。
 
 ## 团队协作与文档
 
