@@ -1,8 +1,18 @@
 # 城院帮 HZCU CampusHub
 
-G04，浙大城市学院软件工程课程项目。校园实习与求职经验社区，免费阅读、非现金激励、自愿站外联系。
+城院帮是浙大城市学院软件工程课程 G04 组开发的校园实习与求职经验社区。你可以按岗位、专业和公司筛选经验，阅读面试复盘，也可以分享自己的求职经历。
 
-## 当前团队入口
+## 项目入口
+
+**[打开城院帮网页版](https://campuscareerhub.top/)** · [浏览求职经验](https://campuscareerhub.top/#/discover) · [使用指南](https://campuscareerhub.top/#/guide)
+
+公开文章无需登录即可阅读。收藏、评论和创作请使用校园账号登录。
+
+### 微信小程序体验版
+
+已获得体验权限的同学可以从微信最近使用的小程序中打开「城院帮」。首次体验请联系项目组添加体验权限。
+
+## 团队协作与文档
 
 - [最终交付入口](docs/project/最终交付入口G04.md) · [本地配置](docs/LOCAL_SETUP.md) · [界面原型](docs/project/prototypes/当前界面原型G04.md)
 - [GitHub Pages 静态展示](web/docs/GITHUB_PAGES.md)：<https://jason-bitc.github.io/HZCU-CampusHub/>（项目主页、普通用户网页静态演示、社区管理登录入口）
@@ -42,7 +52,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Sync-ProjectDocs.ps1 -Commit 
 5. 双方拉取合并后的main。仅保存或仅本地Commit都不会同步给另一人。
 
 脚本限定文档相关路径，不执行全仓库暂存、强推、自动合并或应用测试。GitHub Actions检查文件完整性和配套文件存在性；文档内容、排版和实际验收事实仍由两人复核。
-# 最终交付
+
+## 最终交付
 
 城院帮面向浙大城市学院用户，提供原生微信小程序、普通用户网页和社区管理网页。需求、计划和测试记录见 [正式项目文档](docs/project/README.md)。
 
