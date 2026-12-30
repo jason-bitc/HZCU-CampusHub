@@ -252,11 +252,8 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     assert.equal(p.data.detailsOpen, true);
     assert.equal(moves.at(-1).selector, '#draft-tags-jobIds');
     assert.equal(p.data.form.body, form.body);
-    p.setData({ form: { ...form, jobIds: [3] }, tagGroups: [
-      { field: 'jobIds', items: [{ name: 'Java 后端', selected: true }, { name: '前端', selected: false }] },
-      { field: 'majorIds', items: [{ name: '计算机科学与技术', selected: true }] },
-      { field: 'topicIds', items: [{ name: '笔试', selected: true }] }
-    ] });
+    p.setData({ form: { ...form, jobIds: [3] }, catalog: { jobs: [{ id: 3, name: 'Java 后端' }, { id: 4, name: '前端' }], majors: [{ id: 11, name: '计算机科学与技术' }], companies: [], topics: [{ id: 22, name: '笔试' }] } });
+    p.updateForm(p.data.form, false);
     p.openPublish();
     assert.equal(p.data.detailsOpen, true);
     assert.equal(p.data.publishIssues.length, 0);
@@ -291,6 +288,45 @@ async function test(name, run) { try { await run(); results.push({ name, pass: t
     assert.equal(p.data.form.sourceType, 'CURATED');
     p.requestPublish();
     assert.ok(p.data.invalidFields['draft-source-note']);
+  });
+  await test('发布标签支持关键词推荐、回车创建自定义标签并按芯片单独移除', async () => {
+    const apiCalls = []; let scrolledTo;
+    const p = page('pages/editor/editor.js', {
+      '../../services/member': { call: async (path, method, body) => { apiCalls.push([path, method, body]); return { id: 9, name: body.name }; } }
+    }, { pageScrollTo: ({ selector }) => { scrolledTo = selector; } });
+    const form = { title: '经验', body: '正文', summary: '', jobIds: [], majorIds: [11], companyIds: [], topicIds: [], experienceStage: '大三', sourceType: 'FIRST_HAND', sourceNote: '', sourceLinks: [] };
+    p._epoch = 1;
+    p.setData({ authStatus: 'ready', catalog: { jobs: [{ id: 1, name: 'Java 后端' }, { id: 3, name: '前端开发' }], majors: [{ id: 11, name: '软件工程' }], companies: [], topics: [{ id: 21, name: '面试' }, { id: 22, name: '笔试' }] }, form });
+    p.updateForm(form, false);
+    const group = (field) => p.data.tagGroups.find((item) => item.field === field);
+    assert.deepEqual(group('jobIds').suggestions.map((tag) => tag.name), ['Java 后端', '前端开发']);
+    p.selectTag({ currentTarget: { dataset: { field: 'jobIds', id: 1 } } });
+    assert.deepEqual(p.data.form.jobIds, [1]);
+    assert.deepEqual(group('jobIds').chosen.map((tag) => tag.name), ['Java 后端']);
+    assert.deepEqual(group('jobIds').suggestions.map((tag) => tag.name), ['前端开发']);
+    p.customTagInput({ currentTarget: { dataset: { field: 'jobIds' } }, detail: { value: '算法' } });
+    assert.equal(group('jobIds').suggestions.length, 0);
+    assert.equal(group('jobIds').canCreate, true);
+    await p.submitCustomTag({ currentTarget: { dataset: { field: 'jobIds' } } });
+    assert.deepEqual(JSON.parse(JSON.stringify(apiCalls)), [['/me/tags', 'POST', { kind: 'JOB', name: '算法' }]]);
+    assert.deepEqual(p.data.form.jobIds, [1, 9]);
+    assert.equal(group('jobIds').draft, '');
+    assert.deepEqual(group('jobIds').chosen.map((tag) => tag.name), ['Java 后端', '算法']);
+    p.customTagInput({ currentTarget: { dataset: { field: 'jobIds' } }, detail: { value: 'Java 后端' } });
+    assert.equal(group('jobIds').canCreate, false);
+    p.removeTag({ currentTarget: { dataset: { field: 'jobIds', id: 1 } } });
+    assert.deepEqual(p.data.form.jobIds, [9]);
+    assert.deepEqual(group('jobIds').chosen.map((tag) => tag.name), ['算法']);
+    p.setData({ detailsOpen: true });
+    p.requestPublish();
+    assert.equal(scrolledTo, '#draft-tags-jobIds');
+    p.customTagInput({ currentTarget: { dataset: { field: 'jobIds' } }, detail: { value: '' } });
+    p.customTagInput({ currentTarget: { dataset: { field: 'topicIds' } }, detail: { value: '校招' } });
+    p.requestPublish();
+    assert.equal(scrolledTo, '#draft-tags-topicIds');
+    assert.equal(p.data.moreDetailsOpen, true);
+    assert.match(group('topicIds').error, /清空输入/);
+    assert.equal(apiCalls.length, 1);
   });
   await test('发布请求先保存请求键，结果未知后重试校验回执才出现公开入口', async () => {
     const commands = [];

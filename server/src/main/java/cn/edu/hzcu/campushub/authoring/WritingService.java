@@ -41,7 +41,12 @@ public class WritingService {
     private static void editable(Article a){if(Set.of("ADMIN_HIDDEN","DELETED").contains(a.state()))throw conflict("STATE_CONFLICT");}
     private void categories(Content c){repository.categories(c.tags().jobIds(),"JOB");repository.categories(c.tags().majorIds(),"MAJOR");repository.categories(c.tags().companyIds(),"COMPANY");repository.categories(c.tags().topicIds(),"TOPIC");}
     public Category tag(long user,String kind,String name){return RequestTrace.write(write,tx->{
-        stage(TARGET);repository.lockUser(user);return repository.tag(kind,name);
+        stage(TARGET);
+        repository.lockUser(user);
+        // Tags are immediately visible in the shared catalog.
+        repository.assertUnrestricted(user, "PUBLISH");
+        stage(PERSIST);
+        return repository.tag(kind, name);
     });}
     public Profile profile(long user){return read.execute(tx->{stage(READ);return repository.profile(user);});}
     public Profile updateProfile(long user,Profile incoming){return RequestTrace.write(write,tx->{

@@ -14,7 +14,7 @@ const tagFields = [
 ];
 const stateNames = { DRAFT: '草稿', PUBLISHED: '已发布', AUTHOR_OFFLINE: '作者已下架', ADMIN_HIDDEN: '管理员已隐藏', DELETED: '已删除' };
 const blank = { form: null, revision: 0, articleState: '', stateText: '', readOnly: false, complexSource: false, uploads: [], uploading: false, recovery: null, conflict: null, pendingPublish: null, reconciled: null, preview: false, blocks: [], blockSupported: true, dirty: false, saving: false, confirmingPublish: false, tagGroups: [], sourceIndex: 0, tocDrawerVisible: false, hasBackup: false, publishRestricted: false, prompts: null, promptsError: '', loadingPrompts: false, detailsOpen: false, publishIssues: [], invalidFields: {}, shakeClass: 'shake-a' };
-Object.assign(blank, { checkingPublish: false, moreDetailsOpen: false, publicationTags: '', localSaved: false, cloudSaved: false, showAllDifferences: false, keyboardVisible: false, publishReceipt: null, customTagDrafts: {}, tagBusy: {}, tagErrors: {} });
+Object.assign(blank, { checkingPublish: false, moreDetailsOpen: false, publicationTags: '', localSaved: false, cloudSaved: false, showAllDifferences: false, keyboardVisible: false, publishReceipt: null, customTagDrafts: {}, tagBusy: {}, tagErrors: {}, tagExpanded: {} });
 Page({
   data: Object.assign({ authStatus: 'checking', articleId: 0, busy: false, cloudSaved: false, error: '', notice: '', catalog: null, tagGroups: [], assetBaseUrl: config.apiBaseUrl, webHandoff: !!config.webBaseUrl, tocDrawerVisible: false, sourceNames: ['请选择来源', '亲历分享', '资料整理'], sourceIndex: 0, hintsVisible: false, orderVisible: false }, blank),
   onLoad(options) {
@@ -77,7 +77,42 @@ Page({
       else if (draft.revision === 0 && !this.data.form.majorIds.length && profile.majorId && catalog.majors.some((m) => m.id === profile.majorId)) this.updateForm(Object.assign({}, this.data.form, { majorIds: [profile.majorId] }));
     } catch (error) { if (epoch === this._epoch) this.setData({ error: access.errorText(error) }); } finally { if (epoch === this._epoch) this.setData({ busy: false }); }
   },
-  applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false, localSaved: false, customTagDrafts: {}, tagBusy: {}, tagErrors: {} }); this.updateForm(form, false); },
+  applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false, localSaved: false, customTagDrafts: {}, tagBusy: {}, tagErrors: {}, tagExpanded: {} }); this.updateForm(form, false); },
+  buildTagGroups(form, invalidFields = this.data.invalidFields) {
+    if (!this.data.catalog || !form) return [];
+    const drafts = this.data.customTagDrafts || {};
+    const busy = this.data.tagBusy || {};
+    const errors = this.data.tagErrors || {};
+    const expanded = this.data.tagExpanded || {};
+    return tagFields.map(({ name, field, kind, label, hint, optional = false }) => {
+      const draft = drafts[field] || '';
+      const query = draft.trim().toLowerCase();
+      const all = this.data.catalog[name] || [];
+      const selected = form[field] || [];
+      const chosen = selected.map((id) => all.find((tag) => tag.id === id) || { id, name: '已停用标签 ' + id });
+      const available = all.filter((tag) => !selected.includes(tag.id));
+      const matches = query ? available.filter((tag) => tag.name.toLowerCase().includes(query)) : available;
+      const isExpanded = !!expanded[field];
+      const exact = !!query && all.some((tag) => tag.name.toLowerCase() === query);
+      return {
+        name, field, kind, label, hint, optional,
+        invalid: !!invalidFields[`draft-tags-${field}`],
+        draft, busy: !!busy[field], error: errors[field] || '',
+        chosen,
+        suggestions: isExpanded ? matches : matches.slice(0, 4),
+        suggestionCount: matches.length,
+        expanded: isExpanded,
+        hasQuery: !!query,
+        exact,
+        actionLabel: busy[field] ? '添加中…' : query && !exact ? '＋ 创建' : '＋ 添加',
+        canCreate: !!query && !exact
+      };
+    });
+  },
+  refreshTagGroups() {
+    if (!this.data.catalog || !this.data.form) return;
+    this.setData({ tagGroups: this.buildTagGroups(this.data.form, this.data.invalidFields) });
+  },
   updateForm(form, dirty = true) {
     // 发布信息步骤里实时刷新缺项：补齐一项就少一项，标红也随之摘掉；没点过发布的字段不会突然变红。
     let invalidFields = this.data.invalidFields;
@@ -91,17 +126,7 @@ Page({
         for (const target of Object.keys(this.data.invalidFields)) if (still[target]) invalidFields[target] = true;
       }
     }
-    const drafts = this.data.customTagDrafts || {};
-    const busy = this.data.tagBusy || {};
-    const errors = this.data.tagErrors || {};
-    const groups = this.data.catalog ? tagFields.map(({ name, field, kind, label, hint, optional = false }) => ({
-      name, field, kind, label, hint, optional,
-      invalid: !!invalidFields[`draft-tags-${field}`],
-      draft: drafts[field] || '',
-      busy: !!busy[field],
-      error: errors[field] || '',
-      items: this.data.catalog[name].map((item) => Object.assign({}, item, { selected: form[field].includes(item.id) }))
-    })) : [];
+    const groups = this.buildTagGroups(form, invalidFields);
     const blocks = content.blocks(form.body);
     const next = { form, tagGroups: groups, dirty: dirty && JSON.stringify(form) !== this.saved, blocks: blocks || [], blockSupported: !!blocks, sourceIndex: Math.max(0, sourceTypes.indexOf(form.sourceType)) };
     if (this.data.detailsOpen) { next.publishIssues = issues; next.invalidFields = invalidFields; }
@@ -138,21 +163,23 @@ Page({
     if (!tagFields.some((item) => item.field === field)) return;
     const value = e.detail.value || '';
     const errors = Object.assign({}, this.data.tagErrors); delete errors[field];
-    const tagGroups = this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { draft: value, error: '' }) : group);
-    this.setData({ customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: value }), tagErrors: errors, tagGroups });
+    const expanded = Object.assign({}, this.data.tagExpanded); delete expanded[field];
+    this.setData({ customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: value }), tagErrors: errors, tagExpanded: expanded });
+    this.refreshTagGroups();
   },
-  async addCustomTag(e) {
+  async submitCustomTag(e) {
     const field = e.currentTarget.dataset.field;
     const fieldDef = tagFields.find((item) => item.field === field);
     if (!fieldDef || !this.editable()) return;
     const name = ((this.data.customTagDrafts || {})[field] || '').trim();
     const showError = (text) => {
       const nextErrors = Object.assign({}, this.data.tagErrors, { [field]: text });
-      const tagGroups = this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { error: text }) : group);
-      this.setData({ tagErrors: nextErrors, tagGroups });
+      this.setData({ tagErrors: nextErrors });
+      this.refreshTagGroups();
     };
     if (!name) { showError('请输入标签名称'); return; }
     if (Array.from(name).length > 30) { showError('标签名称最多 30 个字'); return; }
+    if (/[,，、]/.test(name)) { showError('标签名称不能包含逗号或顿号'); return; }
     const catalog = this.data.catalog;
     if (!catalog || !this.data.form) return;
     const existing = (catalog[fieldDef.name] || []).find((tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase());
@@ -160,16 +187,19 @@ Page({
       const current = this.data.form[field];
       const form = Object.assign({}, this.data.form, { [field]: current.includes(existing.id) ? current : current.concat(existing.id) });
       const nextErrors = Object.assign({}, this.data.tagErrors); delete nextErrors[field];
-      this.setData({ customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: '' }), tagErrors: nextErrors });
+      const nextExpanded = Object.assign({}, this.data.tagExpanded); delete nextExpanded[field];
+      this.setData({ customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: '' }), tagErrors: nextErrors, tagExpanded: nextExpanded });
       this.updateForm(form);
       return;
     }
     const nextErrors = Object.assign({}, this.data.tagErrors); delete nextErrors[field];
+    const nextExpanded = Object.assign({}, this.data.tagExpanded); delete nextExpanded[field];
     this.setData({
       tagBusy: Object.assign({}, this.data.tagBusy, { [field]: true }),
       tagErrors: nextErrors,
-      tagGroups: this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { busy: true, error: '' }) : group)
+      tagExpanded: nextExpanded
     });
+    this.refreshTagGroups();
     const epoch = this._epoch;
     try {
       const created = await api.call('/me/tags', 'POST', { kind: fieldDef.kind, name });
@@ -194,11 +224,41 @@ Page({
       const message = access.errorText(error);
       const nextBusy = Object.assign({}, this.data.tagBusy, { [field]: false });
       const failedErrors = Object.assign({}, this.data.tagErrors, { [field]: message });
-      const tagGroups = this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { busy: false, error: message }) : group);
-      this.setData({ tagBusy: nextBusy, tagErrors: failedErrors, tagGroups });
+      this.setData({ tagBusy: nextBusy, tagErrors: failedErrors });
+      this.refreshTagGroups();
     }
   },
-  toggleTag(e) { if (!this.editable()) return; const field = e.currentTarget.dataset.field; if (!['jobIds', 'majorIds', 'companyIds', 'topicIds'].includes(field)) return; const id = Number(e.currentTarget.dataset.id); const ids = this.data.form[field]; this.updateForm(Object.assign({}, this.data.form, { [field]: ids.includes(id) ? ids.filter((n) => n !== id) : ids.concat(id) })); },
+  selectTag(e) {
+    if (!this.editable()) return;
+    const field = e.currentTarget.dataset.field;
+    if (!tagFields.some((item) => item.field === field)) return;
+    const id = Number(e.currentTarget.dataset.id);
+    const ids = this.data.form[field];
+    if (!Number.isSafeInteger(id) || ids.includes(id)) return;
+    const drafts = Object.assign({}, this.data.customTagDrafts, { [field]: '' });
+    const errors = Object.assign({}, this.data.tagErrors); delete errors[field];
+    const expanded = Object.assign({}, this.data.tagExpanded); delete expanded[field];
+    this.setData({ customTagDrafts: drafts, tagErrors: errors, tagExpanded: expanded });
+    this.updateForm(Object.assign({}, this.data.form, { [field]: ids.concat(id) }));
+  },
+  removeTag(e) {
+    if (!this.editable()) return;
+    const field = e.currentTarget.dataset.field;
+    if (!tagFields.some((item) => item.field === field)) return;
+    const id = Number(e.currentTarget.dataset.id);
+    const ids = this.data.form[field];
+    if (!ids.includes(id)) return;
+    const errors = Object.assign({}, this.data.tagErrors); delete errors[field];
+    this.setData({ tagErrors: errors });
+    this.updateForm(Object.assign({}, this.data.form, { [field]: ids.filter((n) => n !== id) }));
+  },
+  toggleTagExpanded(e) {
+    if (!this.editable()) return;
+    const field = e.currentTarget.dataset.field;
+    if (!tagFields.some((item) => item.field === field)) return;
+    this.setData({ tagExpanded: Object.assign({}, this.data.tagExpanded, { [field]: !this.data.tagExpanded[field] }) });
+    this.refreshTagGroups();
+  },
   chooseSource(e) { if (!this.editable()) return; const type = e.currentTarget.dataset.type; if (!['FIRST_HAND', 'CURATED'].includes(type)) return; this.updateForm(Object.assign({}, this.data.form, { sourceType: type })); },
   linkInput(e) { if (!this.editable()) return; const index = Number(e.currentTarget.dataset.index); const field = e.currentTarget.dataset.field; if (!['label', 'url'].includes(field)) return; const links = this.data.form.sourceLinks.map((row) => Object.assign({}, row)); links[index][field] = e.detail.value; this.updateForm(Object.assign({}, this.data.form, { sourceLinks: links })); },
   addLink() { if (this.editable()) this.updateForm(Object.assign({}, this.data.form, { sourceLinks: this.data.form.sourceLinks.concat({ label: '', url: '' }) })); },
@@ -346,9 +406,11 @@ Page({
   // 「发布」入口：先进发布信息步骤，最终发布按钮始终可见，信息不全也能看到表单。
   openPublish() {
     if (!this.editable()) return;
-    const publicationTags = this.data.tagGroups
-      .filter((group) => group.field === 'jobIds' || group.field === 'majorIds')
-      .flatMap((group) => group.items.filter((item) => item.selected).map((item) => item.name)).join(' · ');
+    const publicationTags = ['jobIds', 'majorIds'].flatMap((field) => {
+      const group = this.data.tagGroups.find((item) => item.field === field);
+      const chosen = (group && group.chosen) || [];
+      return chosen.map((tag) => tag.name);
+    }).join(' · ');
     this.setData({ detailsOpen: true, preview: false, checkingPublish: false, publishIssues: this.publishIssues(), invalidFields: {}, tagGroups: this.data.tagGroups.map((group) => Object.assign({}, group, { invalid: false })), publicationTags, keyboardVisible: false, tocDrawerVisible: false, error: '' }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
     this.syncNavigationTitle();
   },
@@ -373,6 +435,14 @@ Page({
   previewSources() { wx.createSelectorQuery().select('#preview-sources').boundingClientRect((rect) => { if (rect) wx.createSelectorQuery().selectViewport().scrollOffset((view) => { if (view) wx.pageScrollTo({ scrollTop: view.scrollTop + rect.top - 20, duration: 200 }); }).exec(); }).exec(); },
   requestPublish() {
     if (!this.editable() || !this.data.detailsOpen || this.data.uploading || this.data.confirmingPublish) return;
+    const pending = tagFields.find(({ field }) => (this.data.customTagDrafts[field] || '').trim());
+    if (pending) {
+      const tagErrors = Object.assign({}, this.data.tagErrors, { [pending.field]: '请先添加这个标签，或清空输入后再发布。' });
+      this.setData({ tagErrors, moreDetailsOpen: !!pending.optional || this.data.moreDetailsOpen });
+      this.refreshTagGroups();
+      wx.pageScrollTo({ selector: '#draft-tags-' + pending.field, duration: 200 });
+      return;
+    }
     const issues = this.publishIssues();
     if (issues.length) { this.markPublishIssues(issues); return; }
     const epoch = this._epoch;

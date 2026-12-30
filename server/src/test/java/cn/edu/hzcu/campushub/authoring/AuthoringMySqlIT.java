@@ -64,6 +64,8 @@ class AuthoringMySqlIT {
             jdbc.update("DELETE FROM author_profile WHERE user_id IN (:users)",p);
             jdbc.update("DELETE FROM email_challenge WHERE email IN (:emails)",p);jdbc.update("DELETE FROM auth_email_gate WHERE email IN (:emails)",p);
             jdbc.update("DELETE FROM auth_session WHERE user_id IN (:users)",p);jdbc.update("DELETE FROM campus_certification WHERE user_id IN (:users)",p);jdbc.update("DELETE FROM platform_user WHERE id IN (:users)",p);
+            db.update("DELETE FROM category WHERE name IN (?,?,?,?)", TAG_PREFIX+"JOB", TAG_PREFIX+"MAJOR",
+                    TAG_PREFIX+"COMPANY", TAG_PREFIX+"TOPIC");
             assertThat(db.queryForList("SELECT id,state,public_version_id,effective_coins,effective_likes FROM article ORDER BY id")).isEqualTo(baseline);
         }finally{context.close();}
     }
@@ -248,6 +250,47 @@ class AuthoringMySqlIT {
         }finally{Files.write(stored,backup);}
         assertThat(publish(id,3,request,one).status).isEqualTo(200);assertThat(image(first,null).statusCode()).isEqualTo(404);assertThat(image(second,null).body()).isEqualTo(another);
     }
+    private static final String TAG_PREFIX = "Tag" + UUID.randomUUID().toString().substring(0, 8);
+
+    @Test @Order(10)
+    void customTagsRoundTripThroughCatalogDraftAndPublicVersion() throws Exception {
+        String endpoint = "/api/v1/me/tags";
+        assertThat(call("POST", endpoint, Map.of("kind","TOPIC","name",TAG_PREFIX), null).status).isEqualTo(401);
+        for (String invalid : List.of(" ", "x".repeat(31), "a、b", "a,b", "a，b", "a\u200Bb")) {
+            assertThat(call("POST", endpoint, Map.of("kind","TOPIC","name",invalid), one).status).isEqualTo(400);
+        }
+        assertThat(call("POST", endpoint, Map.of("kind","OTHER","name",TAG_PREFIX), one).status).isEqualTo(400);
+        long id = create(one);
+        String path = "/api/v1/me/articles/" + id + "/draft";
+        var form = draft(0, "标签回读", "公开版本保留发布时的标签");
+        var names = Map.of("JOB","jobIds", "MAJOR","majorIds", "COMPANY","companyIds", "TOPIC","topicIds");
+        for (var pair : names.entrySet()) {
+            var name = TAG_PREFIX + pair.getKey();
+            var tag = call("POST", endpoint, Map.of("kind",pair.getKey(), "name"," " + name + " "), one);
+            assertThat(tag.status).isEqualTo(200);
+            assertThat(tag.data.path("name").asString()).isEqualTo(name);
+            var duplicate = call("POST", endpoint, Map.of("kind",pair.getKey(), "name",name.toLowerCase(Locale.ROOT)), one);
+            assertThat(duplicate.data).isEqualTo(tag.data);
+            form.put(pair.getValue(), List.of(tag.data.path("id").asLong()));
+        }
+        assertThat(call("PUT", path, form, one).status).isEqualTo(200);
+        var saved = call("GET", path, null, one).data;
+        for (var field : names.values()) {
+            assertThat(saved.path("content").path("tags").path(field).toString()).isEqualTo(form.get(field).toString());
+        }
+        assertThat(publish(id, saved.path("revision").asLong(), key(), one).status).isEqualTo(200);
+        var catalog = call("GET","/api/v1/catalog",null,null);
+        var published = call("GET","/api/v1/articles/"+id,null,null);
+        for (var kind : names.keySet()) {
+            assertThat(catalog.raw).contains(TAG_PREFIX + kind);
+            assertThat(published.data.path("categories").toString()).contains(TAG_PREFIX + kind);
+        }
+        var topicId = ((List<?>)form.get("topicIds")).getFirst();
+        db.update("UPDATE category SET enabled=FALSE WHERE id=?", topicId);
+        assertThat(call("POST", endpoint, Map.of("kind","TOPIC","name",TAG_PREFIX+"TOPIC"), one).code)
+                .isEqualTo("CATEGORY_DISABLED");
+    }
+
     @Test @Order(11) void authenticationChangesApplyToNewWritingRequests()throws Exception{
         long id=create(one);db.update("UPDATE campus_certification SET state='REVOKED' WHERE user_id=?",userOne);
         assertThat(save(id,0,"失效","正文",one).status).isEqualTo(403);assertThat(call("POST","/api/v1/me/articles",Map.of("requestId",key()),one).status).isEqualTo(403);

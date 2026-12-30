@@ -27,6 +27,7 @@ public final class WritingInput {
         String kind=text(n,"kind",16);
         if(!Set.of("JOB","MAJOR","COMPANY","TOPIC").contains(kind))throw ApiException.invalid();
         String name=text(n,"name",30).strip();
+        if(name.indexOf(',')>=0 || name.indexOf('，')>=0 || name.indexOf('、')>=0)throw ApiException.invalid();
         if(name.isEmpty()||name.codePoints().anyMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT))throw ApiException.invalid();
         return new TagInput(kind,name);
     }

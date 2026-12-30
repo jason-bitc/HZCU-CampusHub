@@ -26,6 +26,7 @@ import type { Catalog, Category, Draft, Form, ImageAsset } from "../types";
 import MemberGate from "../components/MemberGate.vue";
 import MarkdownView from "../components/MarkdownView.vue";
 import ActionIcon from "../components/ActionIcon.vue";
+import ArticleTagInput from "../components/ArticleTagInput.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import OperationFeedback from "../components/OperationFeedback.vue";
 import { operationFailure, type Feedback } from "../lib/feedback";
@@ -172,14 +173,14 @@ const readOnly = computed(
 const customTagNames = ref<Record<string, string>>({});
 const tagBusy = ref<Record<string, boolean>>({});
 const tagErrors = ref<Record<string, string>>({});
+const addingTag = computed(() => Object.values(tagBusy.value).some(Boolean));
 const locked = computed(
   () =>
     busy.value ||
     readOnly.value ||
     !!conflict.value ||
     !!pendingPublish.value ||
-    !!recovery.value ||
-    Object.values(tagBusy.value).some(Boolean),
+    !!recovery.value,
 );
 const tagGroups = [
   { group: "jobs", field: "jobIds", kind: "JOB", label: "目标岗位", optional: false },
@@ -187,9 +188,16 @@ const tagGroups = [
   { group: "companies", field: "companyIds", kind: "COMPANY", label: "公司", optional: true },
   { group: "topics", field: "topicIds", kind: "TOPIC", label: "主题", optional: true },
 ] as const;
-async function addCustomTag(group: (typeof tagGroups)[number]) {
+function editTag(field: string, value: string) {
+  customTagNames.value[field] = value;
+  tagErrors.value[field] = "";
+}
+async function addCustomTag(
+  group: (typeof tagGroups)[number],
+  rawName: string,
+) {
   if (locked.value || !form.value || tagBusy.value[group.field]) return;
-  const name = (customTagNames.value[group.field] || "").trim();
+  const name = rawName.trim();
   if (!name) {
     tagErrors.value[group.field] = "请输入标签名称";
     return;
@@ -198,33 +206,48 @@ async function addCustomTag(group: (typeof tagGroups)[number]) {
     tagErrors.value[group.field] = "标签名称最多 30 个字";
     return;
   }
+  if (/[,，、]/.test(name)) {
+    tagErrors.value[group.field] = "标签名称不能包含逗号或顿号";
+    return;
+  }
   tagErrors.value[group.field] = "";
   const existing = catalog.value?.[group.group].find(
     (tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
   );
   if (existing) {
-    if (!form.value[group.field].includes(existing.id))
-      form.value[group.field].push(existing.id);
+    if (form.value[group.field].includes(existing.id))
+      tagErrors.value[group.field] = "这个标签已添加。";
+    else form.value[group.field].push(existing.id);
     customTagNames.value[group.field] = "";
     return;
   }
+  const epoch = session.epoch;
+  const currentForm = form.value;
+  const stillEditing = () => active && epoch === session.epoch && currentForm === form.value;
   tagBusy.value[group.field] = true;
   try {
     const created = await send<Category>("/me/tags", "POST", {
       kind: group.kind,
       name,
     });
-    if (!catalog.value || !form.value) return;
+    if (!stillEditing() || !catalog.value || !form.value) return;
     const list = catalog.value[group.group];
     if (!list.some((tag) => tag.id === created.id)) list.push(created);
     if (!form.value[group.field].includes(created.id))
       form.value[group.field].push(created.id);
     customTagNames.value[group.field] = "";
   } catch (e) {
-    tagErrors.value[group.field] = message(e);
+    if (stillEditing()) tagErrors.value[group.field] = message(e);
   } finally {
     tagBusy.value[group.field] = false;
   }
+}
+function removeCustomTag(group: (typeof tagGroups)[number], tagId: number) {
+  if (locked.value || tagBusy.value[group.field] || !form.value) return;
+  const ids = form.value[group.field];
+  const index = ids.indexOf(tagId);
+  if (index >= 0) ids.splice(index, 1);
+  tagErrors.value[group.field] = "";
 }
 const comparison = computed(() => {
   if (!form.value || !conflict.value) return [];
@@ -505,6 +528,13 @@ async function publish() {
       kind: "pending",
       text: "请先核对待确认的图片上传，再发布文章。",
     };
+    return;
+  }
+  if (addingTag.value) return;
+  const pending = tagGroups.find(group => customTagNames.value[group.field]?.trim());
+  if (pending) {
+    tagErrors.value[pending.field] ||= "请先添加这个标签，或清空输入后再发布。";
+    await locateField(pending.field);
     return;
   }
   if (publishChecklist(form.value).length) {
@@ -888,15 +918,20 @@ onBeforeRouteLeave(() => {
         </section>
       </template>
       <template v-else-if="preview && form">
-        <div class="page-heading editor-heading">
-          <div>
-            <h1 ref="publishHeading" tabindex="-1">发布文章</h1>
-            <p>{{ form.title || "未命名草稿" }} · 修订 {{ revision }}</p>
+        <div class="publish-intro">
+          <div class="page-heading editor-heading">
+            <div>
+              <h1 ref="publishHeading" tabindex="-1">发布文章</h1>
+              <p>{{ form.title || "未命名草稿" }} · 修订 {{ revision }}</p>
+            </div>
           </div>
+          <p class="hint">
+            标 <span class="req">*</span> 的为必选。发布后标题、正文、图片、分类与来源将向游客公开，不会公开你的邮箱或已关闭的联系方式。
+          </p>
+          <p class="hint tag-input-help">
+            输入关键词查找标签，按回车或逗号添加。新标签会加入共享标签库，点 × 仅从本篇移除。
+          </p>
         </div>
-        <p class="hint">
-          标 <span class="req">*</span> 的为必选。发布后标题、正文、图片、分类与来源将向游客公开，不会公开你的邮箱或已关闭的联系方式。
-        </p>
         <OperationFeedback
           :feedback="publishFeedback"
           :processing="publishing ? '正在核对发布…' : undefined"
@@ -949,44 +984,21 @@ onBeforeRouteLeave(() => {
                 >
               </div>
               <div class="form-control">
-                <div class="custom-tag">
-                  <input
-                    v-model="customTagNames[group.field]"
-                    type="text"
-                    maxlength="30"
-                    :placeholder="`自定义${group.label}，回车或点添加`"
-                    :aria-label="`自定义${group.label}标签`"
-                    :disabled="locked || tagBusy[group.field]"
-                    @input="tagErrors[group.field] = ''"
-                    @keydown.enter.prevent="addCustomTag(group)"
-                  />
-                  <button
-                    type="button"
-                    class="custom-tag-add"
-                    :disabled="locked || tagBusy[group.field]"
-                    @click="addCustomTag(group)"
-                  >
-                    <span aria-hidden="true">＋</span
-                    >{{ tagBusy[group.field] ? "添加中…" : "添加标签" }}
-                  </button>
-                </div>
-                <p v-if="tagErrors[group.field]" class="field-error">
-                  {{ tagErrors[group.field] }}
-                </p>
-                <div :id="'draft-' + group.field" class="tag-choices">
-                  <label
-                    v-for="tag in catalog?.[group.group]"
-                    :key="tag.id"
-                    class="tag-choice"
-                  >
-                    <input
-                      v-model="form[group.field]"
-                      type="checkbox"
-                      :value="tag.id"
-                    />{{ tag.name }}
-                  </label>
-                </div>
-                <p v-if="isInvalid(group.field)" class="field-error">
+                <ArticleTagInput
+                  :id="'draft-' + group.field"
+                  :label="group.label"
+                  :choices="catalog?.[group.group] || []"
+                  :selected="form[group.field]"
+                  :value="customTagNames[group.field] || ''"
+                  :busy="!!tagBusy[group.field]"
+                  :error="tagErrors[group.field] || ''"
+                  :invalid="isInvalid(group.field)"
+                  :required="!group.optional"
+                  @input="editTag(group.field, $event)"
+                  @add="addCustomTag(group, $event)"
+                  @remove="removeCustomTag(group, $event)"
+                />
+                <p v-if="isInvalid(group.field) && !tagErrors[group.field]" class="field-error">
                   {{ fieldHints[group.field] }}
                 </p>
               </div>
@@ -1140,10 +1152,10 @@ onBeforeRouteLeave(() => {
           </details>
         </section>
         <div class="publish-actions">
-          <button :disabled="busy" @click="preview = false">取消</button>
+          <button :disabled="busy || addingTag" @click="preview = false">取消</button>
           <button
             class="primary publish-confirm"
-            :disabled="busy || uploading"
+            :disabled="busy || uploading || addingTag"
             @click="publish"
           >
             <ActionIcon name="send" />
@@ -1619,13 +1631,18 @@ onBeforeRouteLeave(() => {
 #main .publish-actions .primary {
   margin-left: auto;
 }
+.publish-intro,
 .publish-details {
   width: min(100%, 760px);
   margin: 0 auto 12px;
+}
+.publish-details {
   padding: clamp(16px, 3vw, 28px);
 }
 /* 发布表单：左标签右控件，必选标 *，未达要求的行标红并抖动。 */
 .publish-form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 2px;
   margin: 0;
@@ -1634,7 +1651,7 @@ onBeforeRouteLeave(() => {
 }
 .form-row {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
+  grid-template-columns: 168px minmax(0, 1fr);
   align-items: start;
   gap: 10px 16px;
   padding: 14px 12px;
@@ -1772,6 +1789,9 @@ onBeforeRouteLeave(() => {
   .form-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
+  }
+  .form-row {
+    padding-inline: 0;
   }
   .form-label {
     padding-top: 0;
