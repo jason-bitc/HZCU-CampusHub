@@ -617,13 +617,15 @@ try {
         assert.equal(await body.inputValue(), local);
         await button(page, "保留本机内容，按新修订手动合并").click();
         await page.locator("#draft-title").fill("第三轮交互验收临时演示文章");
-        await page.locator("#draft-jobIds input").first().check();
-        await page.locator("#draft-majorIds input").first().check();
+        await button(page, "发布").click();
+        for (const field of ["jobIds", "majorIds"]) {
+          const row = page.locator("#row-" + field);
+          if (!(await row.locator(".chip").count()))
+            await row.locator(".suggestion").first().click();
+        }
         await page.locator("#draft-experienceStage").fill("大三");
-        await page.locator("#draft-sourceType").selectOption("DEMO");
-        await button(page, "预览并发布").click();
-        await page.getByRole("dialog", { name: "确认公开这篇经验" }).waitFor();
-        await button(page, "确认发布").click();
+        await page.getByLabel("亲历分享").check();
+        await button(page, "发布文章").click();
         await page.getByText(/发布回执已确认/).waitFor();
         const published = await api("/articles/" + article);
         assert.equal(published.body, local.trimEnd());

@@ -21,6 +21,16 @@ public final class WritingInput {
     public static long revision(JsonNode n){return number(n.path("expectedRevision"));}
     public static String requestId(String id){if(id==null||!id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"))throw ApiException.invalid();return id;}
     public static String requestId(JsonNode n){return requestId(text(n,"requestId",36));}
+    public record TagInput(String kind,String name) {}
+    public static TagInput tag(JsonNode n){
+        fields(n,"kind","name");
+        String kind=text(n,"kind",16);
+        if(!Set.of("JOB","MAJOR","COMPANY","TOPIC").contains(kind))throw ApiException.invalid();
+        String name=text(n,"name",30).strip();
+        if(name.indexOf(',')>=0 || name.indexOf('，')>=0 || name.indexOf('、')>=0)throw ApiException.invalid();
+        if(name.isEmpty()||name.codePoints().anyMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT))throw ApiException.invalid();
+        return new TagInput(kind,name);
+    }
     public static Profile profile(JsonNode n){
         fields(n,"expectedRevision","nickname","majorId","currentStage","bio");String name=text(n,"nickname",40).strip();
         if(name.isEmpty()||name.codePoints().anyMatch(Character::isISOControl))throw ApiException.invalid();

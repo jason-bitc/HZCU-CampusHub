@@ -1,6 +1,7 @@
 package cn.edu.hzcu.campushub.authoring;
 
 import static cn.edu.hzcu.campushub.authoring.WritingModels.*;
+import cn.edu.hzcu.campushub.article.ArticleModels.Category;
 import cn.edu.hzcu.campushub.article.ArticleModels.SourceLink;
 import cn.edu.hzcu.campushub.common.ApiException;
 import cn.edu.hzcu.campushub.common.RequestTrace;
@@ -57,6 +58,31 @@ public class WritingRepository {
                 WHERE c.id IN (:ids) AND c.kind=:kind AND effective.kind=:kind AND effective.enabled=TRUE
                 """, p("kind", kind).addValue("ids", ids), Long.class);
         if (matched != ids.size()) throw ApiException.invalid();
+    }
+    public Category tag(String kind,String name){
+        // Use the same lock as admin category create/merge so MAX(id)+1 allocation stays serialized.
+        jdbc.update("INSERT INTO authoring_sequence(name,next_value) VALUES('category',1) ON DUPLICATE KEY UPDATE next_value=next_value",Map.of());
+        jdbc.queryForObject("SELECT next_value FROM authoring_sequence WHERE name='category' FOR UPDATE", Map.of(), Long.class);
+        record Row(long id,String name,boolean enabled,Long canonicalId){}
+        var existing = jdbc.query("SELECT id,name,enabled,canonical_id FROM category WHERE kind=:kind AND name=:name",
+                p("kind",kind).addValue("name",name),
+                (r,n)->new Row(r.getLong("id"),r.getString("name"),r.getBoolean("enabled"),r.getObject("canonical_id",Long.class))).stream().findFirst();
+        if(existing.isPresent()){
+            var row=existing.get();
+            if(row.canonicalId()!=null){
+                return jdbc.query("SELECT id,name FROM category WHERE id=:id AND kind=:kind AND enabled=TRUE",
+                        p("id",row.canonicalId()).addValue("kind",kind),
+                        (r,n)->new Category(r.getLong("id"),r.getString("name"))).stream().findFirst()
+                        .orElseThrow(()->new ApiException(org.springframework.http.HttpStatus.CONFLICT,"CATEGORY_DISABLED","该标签已停用，请换一个名称"));
+            }
+            if(row.enabled())return new Category(row.id(),row.name());
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT,"CATEGORY_DISABLED","该标签已停用，请换一个名称");
+        }
+        long id=jdbc.queryForObject("SELECT COALESCE(MAX(id),0)+1 FROM category",Map.of(),Long.class);
+        int order=jdbc.queryForObject("SELECT COALESCE(MAX(display_order),0)+1 FROM category WHERE kind=:kind",p("kind",kind),Integer.class);
+        jdbc.update("INSERT INTO category(id,kind,name,enabled,display_order,revision) VALUES(:id,:kind,:name,TRUE,:order,1)",
+                p("id",id).addValue("kind",kind).addValue("name",name).addValue("order",order));
+        return new Category(id,name);
     }
     public Long created(long user,String request){return jdbc.query("SELECT article_id FROM author_create_request WHERE user_id=:user AND request_id=:request",p("user",user).addValue("request",request),(r,n)->r.getLong(1)).stream().findFirst().orElse(null);}
     public void create(long id,long user,String request,Instant now){

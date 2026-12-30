@@ -69,7 +69,7 @@ public class RequestTrace extends OncePerRequestFilter {
         if(java.util.Set.of("COIN_BALANCE","COIN_LEDGER","REWARDS_READ","LOGIN_REWARD","READING_START","READING_REWARD","COIN_STATE","ARTICLE_COIN").contains(action))return "COIN";
         if(action.startsWith("LIKE_")||action.startsWith("FAVORITE")||action.equals("INTERACTION_READ"))return "INTERACTION";
         if(action.startsWith("AUTH_")||action.equals("IDENTITY_READ"))return "AUTH";
-        if(action.startsWith("PROFILE_")||action.startsWith("DRAFT_")||action.startsWith("WRITING_")||action.equals("ARTICLE_IMAGE_UPLOAD"))return "AUTHORING";
+        if(action.startsWith("PROFILE_")||action.startsWith("DRAFT_")||action.startsWith("WRITING_")||action.equals("ARTICLE_IMAGE_UPLOAD")||action.equals("TAG_CREATE"))return "AUTHORING";
         if(action.startsWith("CONTACT_"))return "AUTHOR";
         if(action.equals("ARTICLE_LIST")||action.equals("ARTICLE_DETAIL"))return "READING";
         if(action.startsWith("COMMENT"))return "COMMENT";if(action.startsWith("AUTHOR_")||action.equals("ARTICLE_AUTHOR")||action.equals("CONTACT_SETTINGS"))return "AUTHOR";
@@ -132,6 +132,7 @@ public class RequestTrace extends OncePerRequestFilter {
             case "/api/v1/auth/password-reset-codes"->"AUTH_RESET_CODE";case "/api/v1/auth/password-resets"->"AUTH_PASSWORD_RESET";default->"OTHER";};
         if(path.equals("/api/v1/me"))return "IDENTITY_READ";
         if(path.equals("/api/v1/me/profile"))return method.equals("PUT")?"PROFILE_UPDATE":"PROFILE_READ";
+        if(path.equals("/api/v1/me/tags")&&method.equals("POST"))return "TAG_CREATE";
         if(path.equals("/api/v1/me/contact-settings"))return method.equals("PUT")?"CONTACT_UPDATE":"CONTACT_READ";
         if(path.equals("/api/v1/me/articles"))return method.equals("POST")?"DRAFT_CREATE":"DRAFT_LIST";
         if(path.matches("/api/v1/me/articles/[^/]+/draft"))return method.equals("PUT")?"DRAFT_SAVE":"DRAFT_READ";

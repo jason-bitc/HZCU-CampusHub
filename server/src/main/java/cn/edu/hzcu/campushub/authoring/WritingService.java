@@ -1,6 +1,7 @@
 package cn.edu.hzcu.campushub.authoring;
 
 import static cn.edu.hzcu.campushub.authoring.WritingModels.*;
+import cn.edu.hzcu.campushub.article.ArticleModels.Category;
 import cn.edu.hzcu.campushub.auth.AuthService;
 import cn.edu.hzcu.campushub.common.ApiException;
 import cn.edu.hzcu.campushub.common.RequestTrace;
@@ -39,6 +40,14 @@ public class WritingService {
     private static void revision(Article a,long expected){cn.edu.hzcu.campushub.common.RequestTrace.article(a.id());cn.edu.hzcu.campushub.common.RequestTrace.revisions(expected,a.revision());if(a.revision()!=expected)throw conflict("REVISION_CONFLICT");}
     private static void editable(Article a){if(Set.of("ADMIN_HIDDEN","DELETED").contains(a.state()))throw conflict("STATE_CONFLICT");}
     private void categories(Content c){repository.categories(c.tags().jobIds(),"JOB");repository.categories(c.tags().majorIds(),"MAJOR");repository.categories(c.tags().companyIds(),"COMPANY");repository.categories(c.tags().topicIds(),"TOPIC");}
+    public Category tag(long user,String kind,String name){return RequestTrace.write(write,tx->{
+        stage(TARGET);
+        repository.lockUser(user);
+        // Tags are immediately visible in the shared catalog.
+        repository.assertUnrestricted(user, "PUBLISH");
+        stage(PERSIST);
+        return repository.tag(kind, name);
+    });}
     public Profile profile(long user){return read.execute(tx->{stage(READ);return repository.profile(user);});}
     public Profile updateProfile(long user,Profile incoming){return RequestTrace.write(write,tx->{
         stage(TARGET);repository.lockUser(user);Profile previous=repository.profile(user);cn.edu.hzcu.campushub.common.RequestTrace.revisions(incoming.revision(),previous.revision());if(previous.revision()!=incoming.revision())throw conflict("REVISION_CONFLICT");
