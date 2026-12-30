@@ -2,6 +2,8 @@
 <template name="tag-field">
   <view id="draft-tags-{{group.field}}" class="field form-row {{group.invalid ? 'form-row-invalid ' + shakeClass : ''}}">
     <text class="field-label"><text wx:if="{{!group.optional}}" class="req">*</text>{{group.label}}<text class="field-badge {{group.optional ? 'badge-optional' : 'badge-required'}}">{{group.optional ? '可选' : '必选'}}</text></text>
+    <view class="custom-tag"><input class="custom-tag-input" cursor-spacing="20" value="{{group.draft}}" maxlength="30" placeholder="自定义{{group.label}}，回车或点添加" data-field="{{group.field}}" bindinput="customTagInput" bindconfirm="addCustomTag" confirm-type="done" disabled="{{locked || group.busy}}" aria-label="自定义{{group.label}}标签" /><button class="custom-tag-add" data-field="{{group.field}}" bindtap="addCustomTag" disabled="{{locked || group.busy}}" aria-label="添加自定义{{group.label}}标签">{{group.busy ? '添加中…' : '＋ 添加'}}</button></view>
+    <text wx:if="{{group.error}}" class="field-error">{{group.error}}</text>
     <view class="tag-options"><button wx:for="{{group.items}}" wx:for-item="tag" wx:key="id" class="tag-option {{tag.selected ? 'tag-selected' : ''}}" data-id="{{tag.id}}" data-field="{{group.field}}" bindtap="toggleTag" disabled="{{locked}}" aria-pressed="{{tag.selected}}">{{tag.selected ? '✓ ' : ''}}{{tag.name}}</button></view>
     <text wx:if="{{group.invalid}}" class="field-error">{{group.hint}}</text>
   </view>

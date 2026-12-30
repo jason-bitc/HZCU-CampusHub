@@ -7,14 +7,14 @@ const { bytes } = require('../../utils/validation');
 const config = require('../../config/env');
 const sourceTypes = [null, 'FIRST_HAND', 'CURATED'];
 const tagFields = [
-  { name: 'jobs', field: 'jobIds', label: '目标岗位', hint: '请至少选择一个目标岗位' },
-  { name: 'majors', field: 'majorIds', label: '文章适用专业', hint: '请至少选择一个适用专业' },
-  { name: 'companies', field: 'companyIds', label: '公司', optional: true },
-  { name: 'topics', field: 'topicIds', label: '主题', optional: true }
+  { name: 'jobs', field: 'jobIds', kind: 'JOB', label: '目标岗位', hint: '请至少选择一个目标岗位' },
+  { name: 'majors', field: 'majorIds', kind: 'MAJOR', label: '文章适用专业', hint: '请至少选择一个适用专业' },
+  { name: 'companies', field: 'companyIds', kind: 'COMPANY', label: '公司', optional: true },
+  { name: 'topics', field: 'topicIds', kind: 'TOPIC', label: '主题', optional: true }
 ];
 const stateNames = { DRAFT: '草稿', PUBLISHED: '已发布', AUTHOR_OFFLINE: '作者已下架', ADMIN_HIDDEN: '管理员已隐藏', DELETED: '已删除' };
 const blank = { form: null, revision: 0, articleState: '', stateText: '', readOnly: false, complexSource: false, uploads: [], uploading: false, recovery: null, conflict: null, pendingPublish: null, reconciled: null, preview: false, blocks: [], blockSupported: true, dirty: false, saving: false, confirmingPublish: false, tagGroups: [], sourceIndex: 0, tocDrawerVisible: false, hasBackup: false, publishRestricted: false, prompts: null, promptsError: '', loadingPrompts: false, detailsOpen: false, publishIssues: [], invalidFields: {}, shakeClass: 'shake-a' };
-Object.assign(blank, { checkingPublish: false, moreDetailsOpen: false, publicationTags: '', localSaved: false, cloudSaved: false, showAllDifferences: false, keyboardVisible: false, publishReceipt: null });
+Object.assign(blank, { checkingPublish: false, moreDetailsOpen: false, publicationTags: '', localSaved: false, cloudSaved: false, showAllDifferences: false, keyboardVisible: false, publishReceipt: null, customTagDrafts: {}, tagBusy: {}, tagErrors: {} });
 Page({
   data: Object.assign({ authStatus: 'checking', articleId: 0, busy: false, cloudSaved: false, error: '', notice: '', catalog: null, tagGroups: [], assetBaseUrl: config.apiBaseUrl, webHandoff: !!config.webBaseUrl, tocDrawerVisible: false, sourceNames: ['请选择来源', '亲历分享', '资料整理'], sourceIndex: 0, hintsVisible: false, orderVisible: false }, blank),
   onLoad(options) {
@@ -77,7 +77,7 @@ Page({
       else if (draft.revision === 0 && !this.data.form.majorIds.length && profile.majorId && catalog.majors.some((m) => m.id === profile.majorId)) this.updateForm(Object.assign({}, this.data.form, { majorIds: [profile.majorId] }));
     } catch (error) { if (epoch === this._epoch) this.setData({ error: access.errorText(error) }); } finally { if (epoch === this._epoch) this.setData({ busy: false }); }
   },
-  applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false, localSaved: false }); this.updateForm(form, false); },
+  applyDraft(draft) { const form = content.formFromDraft(draft); const complexSource = content.blocks(form.body) === null; this.saved = JSON.stringify(form); this.setData({ revision: draft.revision, articleState: draft.state, stateText: stateNames[draft.state] || '状态待核对', complexSource, preview: complexSource || this.data.preview, readOnly: complexSource || draft.state === 'ADMIN_HIDDEN' || draft.state === 'DELETED', dirty: false, cloudSaved: false, localSaved: false, customTagDrafts: {}, tagBusy: {}, tagErrors: {} }); this.updateForm(form, false); },
   updateForm(form, dirty = true) {
     // 发布信息步骤里实时刷新缺项：补齐一项就少一项，标红也随之摘掉；没点过发布的字段不会突然变红。
     let invalidFields = this.data.invalidFields;
@@ -91,9 +91,15 @@ Page({
         for (const target of Object.keys(this.data.invalidFields)) if (still[target]) invalidFields[target] = true;
       }
     }
-    const groups = this.data.catalog ? tagFields.map(({ name, field, label, hint, optional = false }) => ({
-      name, field, label, hint, optional,
+    const drafts = this.data.customTagDrafts || {};
+    const busy = this.data.tagBusy || {};
+    const errors = this.data.tagErrors || {};
+    const groups = this.data.catalog ? tagFields.map(({ name, field, kind, label, hint, optional = false }) => ({
+      name, field, kind, label, hint, optional,
       invalid: !!invalidFields[`draft-tags-${field}`],
+      draft: drafts[field] || '',
+      busy: !!busy[field],
+      error: errors[field] || '',
       items: this.data.catalog[name].map((item) => Object.assign({}, item, { selected: form[field].includes(item.id) }))
     })) : [];
     const blocks = content.blocks(form.body);
@@ -125,7 +131,73 @@ Page({
   rememberBodyCursor({ detail }) {
     this._bodyCursor = Number.isInteger(detail.cursor) && detail.cursor >= 0 ? detail.cursor : undefined;
   },
-  editable() { return this.data.authStatus === 'ready' && !!this.data.form && !this.data.readOnly && !this.data.busy && !this.data.conflict && !this.data.pendingPublish && !this.data.recovery && !this.data.publishReceipt; },
+  editable() { return this.data.authStatus === 'ready' && !!this.data.form && !this.data.readOnly && !this.data.busy && !this.data.conflict && !this.data.pendingPublish && !this.data.recovery && !this.data.publishReceipt && !Object.values(this.data.tagBusy || {}).some(Boolean); },
+  customTagInput(e) {
+    if (!this.editable()) return;
+    const field = e.currentTarget.dataset.field;
+    if (!tagFields.some((item) => item.field === field)) return;
+    const value = e.detail.value || '';
+    const errors = Object.assign({}, this.data.tagErrors); delete errors[field];
+    const tagGroups = this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { draft: value, error: '' }) : group);
+    this.setData({ customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: value }), tagErrors: errors, tagGroups });
+  },
+  async addCustomTag(e) {
+    const field = e.currentTarget.dataset.field;
+    const fieldDef = tagFields.find((item) => item.field === field);
+    if (!fieldDef || !this.editable()) return;
+    const name = ((this.data.customTagDrafts || {})[field] || '').trim();
+    const showError = (text) => {
+      const nextErrors = Object.assign({}, this.data.tagErrors, { [field]: text });
+      const tagGroups = this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { error: text }) : group);
+      this.setData({ tagErrors: nextErrors, tagGroups });
+    };
+    if (!name) { showError('请输入标签名称'); return; }
+    if (Array.from(name).length > 30) { showError('标签名称最多 30 个字'); return; }
+    const catalog = this.data.catalog;
+    if (!catalog || !this.data.form) return;
+    const existing = (catalog[fieldDef.name] || []).find((tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+    if (existing) {
+      const current = this.data.form[field];
+      const form = Object.assign({}, this.data.form, { [field]: current.includes(existing.id) ? current : current.concat(existing.id) });
+      const nextErrors = Object.assign({}, this.data.tagErrors); delete nextErrors[field];
+      this.setData({ customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: '' }), tagErrors: nextErrors });
+      this.updateForm(form);
+      return;
+    }
+    const nextErrors = Object.assign({}, this.data.tagErrors); delete nextErrors[field];
+    this.setData({
+      tagBusy: Object.assign({}, this.data.tagBusy, { [field]: true }),
+      tagErrors: nextErrors,
+      tagGroups: this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { busy: true, error: '' }) : group)
+    });
+    const epoch = this._epoch;
+    try {
+      const created = await api.call('/me/tags', 'POST', { kind: fieldDef.kind, name });
+      if (epoch !== this._epoch) return;
+      const currentCatalog = this.data.catalog;
+      if (!currentCatalog || !this.data.form) return;
+      const items = currentCatalog[fieldDef.name] || [];
+      const nextCatalog = Object.assign({}, currentCatalog, { [fieldDef.name]: items.some((tag) => tag.id === created.id) ? items : items.concat(created) });
+      const current = this.data.form[field];
+      const form = Object.assign({}, this.data.form, { [field]: current.includes(created.id) ? current : current.concat(created.id) });
+      const nextBusy = Object.assign({}, this.data.tagBusy, { [field]: false });
+      const clearedErrors = Object.assign({}, this.data.tagErrors); delete clearedErrors[field];
+      this.setData({
+        catalog: nextCatalog,
+        customTagDrafts: Object.assign({}, this.data.customTagDrafts, { [field]: '' }),
+        tagBusy: nextBusy,
+        tagErrors: clearedErrors
+      });
+      this.updateForm(form);
+    } catch (error) {
+      if (epoch !== this._epoch) return;
+      const message = access.errorText(error);
+      const nextBusy = Object.assign({}, this.data.tagBusy, { [field]: false });
+      const failedErrors = Object.assign({}, this.data.tagErrors, { [field]: message });
+      const tagGroups = this.data.tagGroups.map((group) => group.field === field ? Object.assign({}, group, { busy: false, error: message }) : group);
+      this.setData({ tagBusy: nextBusy, tagErrors: failedErrors, tagGroups });
+    }
+  },
   toggleTag(e) { if (!this.editable()) return; const field = e.currentTarget.dataset.field; if (!['jobIds', 'majorIds', 'companyIds', 'topicIds'].includes(field)) return; const id = Number(e.currentTarget.dataset.id); const ids = this.data.form[field]; this.updateForm(Object.assign({}, this.data.form, { [field]: ids.includes(id) ? ids.filter((n) => n !== id) : ids.concat(id) })); },
   chooseSource(e) { if (!this.editable()) return; const type = e.currentTarget.dataset.type; if (!['FIRST_HAND', 'CURATED'].includes(type)) return; this.updateForm(Object.assign({}, this.data.form, { sourceType: type })); },
   linkInput(e) { if (!this.editable()) return; const index = Number(e.currentTarget.dataset.index); const field = e.currentTarget.dataset.field; if (!['label', 'url'].includes(field)) return; const links = this.data.form.sourceLinks.map((row) => Object.assign({}, row)); links[index][field] = e.detail.value; this.updateForm(Object.assign({}, this.data.form, { sourceLinks: links })); },

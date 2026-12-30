@@ -22,7 +22,7 @@ import {
   sourceName,
   stateName,
 } from "../lib/content";
-import type { Catalog, Draft, Form, ImageAsset } from "../types";
+import type { Catalog, Category, Draft, Form, ImageAsset } from "../types";
 import MemberGate from "../components/MemberGate.vue";
 import MarkdownView from "../components/MarkdownView.vue";
 import ActionIcon from "../components/ActionIcon.vue";
@@ -169,20 +169,63 @@ const dirty = computed(
 const readOnly = computed(
   () => !draft.value || ["ADMIN_HIDDEN", "DELETED"].includes(draft.value.state),
 );
+const customTagNames = ref<Record<string, string>>({});
+const tagBusy = ref<Record<string, boolean>>({});
+const tagErrors = ref<Record<string, string>>({});
 const locked = computed(
   () =>
     busy.value ||
     readOnly.value ||
     !!conflict.value ||
     !!pendingPublish.value ||
-    !!recovery.value,
+    !!recovery.value ||
+    Object.values(tagBusy.value).some(Boolean),
 );
 const tagGroups = [
-  { group: "jobs", field: "jobIds", label: "目标岗位", optional: false },
-  { group: "majors", field: "majorIds", label: "文章适用专业", optional: false },
-  { group: "companies", field: "companyIds", label: "公司", optional: true },
-  { group: "topics", field: "topicIds", label: "主题", optional: true },
+  { group: "jobs", field: "jobIds", kind: "JOB", label: "目标岗位", optional: false },
+  { group: "majors", field: "majorIds", kind: "MAJOR", label: "文章适用专业", optional: false },
+  { group: "companies", field: "companyIds", kind: "COMPANY", label: "公司", optional: true },
+  { group: "topics", field: "topicIds", kind: "TOPIC", label: "主题", optional: true },
 ] as const;
+async function addCustomTag(group: (typeof tagGroups)[number]) {
+  if (locked.value || !form.value || tagBusy.value[group.field]) return;
+  const name = (customTagNames.value[group.field] || "").trim();
+  if (!name) {
+    tagErrors.value[group.field] = "请输入标签名称";
+    return;
+  }
+  if (Array.from(name).length > 30) {
+    tagErrors.value[group.field] = "标签名称最多 30 个字";
+    return;
+  }
+  tagErrors.value[group.field] = "";
+  const existing = catalog.value?.[group.group].find(
+    (tag) => tag.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+  );
+  if (existing) {
+    if (!form.value[group.field].includes(existing.id))
+      form.value[group.field].push(existing.id);
+    customTagNames.value[group.field] = "";
+    return;
+  }
+  tagBusy.value[group.field] = true;
+  try {
+    const created = await send<Category>("/me/tags", "POST", {
+      kind: group.kind,
+      name,
+    });
+    if (!catalog.value || !form.value) return;
+    const list = catalog.value[group.group];
+    if (!list.some((tag) => tag.id === created.id)) list.push(created);
+    if (!form.value[group.field].includes(created.id))
+      form.value[group.field].push(created.id);
+    customTagNames.value[group.field] = "";
+  } catch (e) {
+    tagErrors.value[group.field] = message(e);
+  } finally {
+    tagBusy.value[group.field] = false;
+  }
+}
 const comparison = computed(() => {
   if (!form.value || !conflict.value) return [];
   const fields = (value: Form) => {
@@ -246,6 +289,8 @@ function apply(value: Draft) {
   revision.value = value.revision;
   form.value = fromDraft(value);
   saved.value = JSON.stringify(form.value);
+  customTagNames.value = {};
+  tagErrors.value = {};
 }
 async function load() {
   if (session.status !== "ready") return;
@@ -904,6 +949,30 @@ onBeforeRouteLeave(() => {
                 >
               </div>
               <div class="form-control">
+                <div class="custom-tag">
+                  <input
+                    v-model="customTagNames[group.field]"
+                    type="text"
+                    maxlength="30"
+                    :placeholder="`自定义${group.label}，回车或点添加`"
+                    :aria-label="`自定义${group.label}标签`"
+                    :disabled="locked || tagBusy[group.field]"
+                    @input="tagErrors[group.field] = ''"
+                    @keydown.enter.prevent="addCustomTag(group)"
+                  />
+                  <button
+                    type="button"
+                    class="custom-tag-add"
+                    :disabled="locked || tagBusy[group.field]"
+                    @click="addCustomTag(group)"
+                  >
+                    <span aria-hidden="true">＋</span
+                    >{{ tagBusy[group.field] ? "添加中…" : "添加标签" }}
+                  </button>
+                </div>
+                <p v-if="tagErrors[group.field]" class="field-error">
+                  {{ tagErrors[group.field] }}
+                </p>
                 <div :id="'draft-' + group.field" class="tag-choices">
                   <label
                     v-for="tag in catalog?.[group.group]"

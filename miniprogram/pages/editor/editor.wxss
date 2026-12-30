@@ -67,6 +67,10 @@
 .publish-details .form-row.form-row-invalid { border-color: #e5484d; background: #fff6f5; }
 .publish-details .form-row-invalid .field-label { color: #b3261e; }
 .source-options { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.custom-tag { display: flex; align-items: center; gap: 12rpx; margin: 12rpx 0; }
+.custom-tag-input { flex: 1; min-width: 0; height: 72rpx; padding: 10rpx 18rpx; border: 1rpx solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-primary-soft); font-size: 28rpx; line-height: 1.4; }
+.custom-tag-add { flex: none; padding: 14rpx 20rpx; min-height: var(--touch-target); border: 1rpx solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: 28rpx; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.custom-tag-add[disabled] { opacity: 0.55; }
 .shake-a { animation: row-shake-a 0.42s ease; }
 .shake-b { animation: row-shake-b 0.42s ease; }
 @keyframes row-shake-a {

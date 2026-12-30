@@ -2,6 +2,7 @@ package cn.edu.hzcu.campushub.authoring;
 
 import static cn.edu.hzcu.campushub.authoring.WritingModels.*;
 import static cn.edu.hzcu.campushub.authoring.WritingInput.*;
+import cn.edu.hzcu.campushub.article.ArticleModels.Category;
 import cn.edu.hzcu.campushub.article.ArticleQuery;
 import cn.edu.hzcu.campushub.auth.AuthModels.Identity;
 import cn.edu.hzcu.campushub.common.*;
@@ -21,6 +22,10 @@ public class WritingController {
     public WritingController(WritingService service){this.service=service;}
     @GetMapping("/me/profile") public ApiResponse<Profile> profile(@RequestAttribute("campushub.identity") Identity identity){return ApiResponse.success(service.profile(identity.me().userId()));}
     @PutMapping("/me/profile") public ApiResponse<Profile> profile(@RequestAttribute("campushub.identity") Identity identity,@RequestBody JsonNode body){return ApiResponse.success(service.updateProfile(identity.me().userId(),WritingInput.profile(body)));}
+    @PostMapping("/me/tags")
+    public ApiResponse<Category> tag(@RequestAttribute("campushub.identity") Identity identity,@RequestBody JsonNode body){
+        var input=WritingInput.tag(body);return ApiResponse.success(service.tag(identity.me().userId(),input.kind(),input.name()));
+    }
     @PostMapping("/me/articles") @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<Created> create(@RequestAttribute("campushub.identity") Identity identity,@RequestBody JsonNode body){fields(body,"requestId");return ApiResponse.success(service.create(identity.me().userId(),requestId(body)));}
     @GetMapping("/me/articles")

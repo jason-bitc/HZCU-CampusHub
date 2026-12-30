@@ -1783,6 +1783,49 @@ body.publish-step-open .back-to-top {
   flex-wrap: wrap;
   gap: 8px;
 }
+#main .custom-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+}
+#main .custom-tag input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+}
+#main .custom-tag input:focus {
+  border-color: var(--brand);
+  outline-offset: 2px;
+}
+#main .custom-tag-add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-control);
+  background: var(--soft);
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#main .custom-tag-add:hover:not(:disabled) {
+  background: var(--brand);
+  color: #fff;
+}
+#main .custom-tag-add:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 #main .editor-settings-wide {
   grid-column: 1 / -1;
 }
