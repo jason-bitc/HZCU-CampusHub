@@ -1,18 +1,19 @@
 # 城院帮正式项目文档
 
-**12 月 28 日交付复核**　[程序清单 V1.6](<reports/城院帮程序清单G04.pdf#page=4>) · [登录后操作](<reports/城院帮用户手册G04.pdf#page=18>) · [16 张原图与 10 项回归记录](<models/登录界面20261228/README.md>) · [业务集成 132/132](<reports/城院帮系统测试报告G04.pdf#page=25>) · [代码 PR #92](https://github.com/jason-bitc/HZCU-CampusHub/pull/92)
+## 总结评审 · 12 月 29 日核对
 
-**12 月 28 日总结评审**　[42 页演示稿](<presentations/城院帮总结评审G04.pptx>) · [放映 PDF](<presentations/城院帮总结评审G04.pdf>) · [30 分钟讲稿](<presentations/城院帮总结评审讲稿G04.md>) · [逐项自评与跳转](<reports/城院帮总结评审对照表G04.md>) · [正式站截图](<models/正式站界面20261227/README.md>)
+[42 页汇报](<presentations/城院帮总结评审G04.pptx>) · [放映 PDF](<presentations/城院帮总结评审G04.pdf>) · [30 分钟讲稿](<presentations/城院帮总结评审讲稿G04.md>) · [33 项对照与页码](<reports/城院帮总结评审对照表G04.md>) · [可填写的签认表](<reports/城院帮现场验收与签认表G04.docx>)
 
-[第 5 项｜关键技术与容量](<reports/城院帮可行性分析报告G04.pdf#page=34>) · [第 4 项｜两人全周期分工](<reports/城院帮项目计划G04.pdf#page=186>) · [执行补记与证据](<reports/城院帮项目计划实现阶段执行补记G04.pdf#page=8>) · [第 30 项｜排期偏差](<reports/收尾阶段执行排期修订说明G04.pdf#page=10>)
+正式部署 `4543107`，数据库 **V20**。主分支 `9db809c` 核对 467 项程序文件。12 月 28 日升级前后及 29 日分别核查 50 项，41 篇正文摘要一致。12 月 23 日隔离机的容量及恢复数据仅代表当次配置。安卓、真实邮箱时限、异机交接、用户认可及交件凭据仍需取证。
 
-**总结评审 · 12 月 27 日**　[33 项查阅表](<reports/城院帮总结评审对照表G04.pdf>) · [SRS 交付条件](<reports/城院帮软件需求规格说明书G04.pdf#page=113>) · [执行 WBS](<reports/城院帮项目计划G04.pdf#page=180>) · [甘特图](<reports/城院帮项目计划G04.pdf#page=181>)
+| 查阅目标 | 文档与证据 |
+| --- | --- |
+| 计划和分工 | [实际进度与收尾甘特图，第 188–189 页](<reports/城院帮项目计划G04.pdf#page=188>) · [可研，第 72 页](<reports/城院帮可行性分析报告G04.pdf#page=72>) · [12 月 27 日会议纪要](<meetings-research/20261227第12周总结评审准备周会议纪要G04.pdf>) |
+| 需求与实现 | [SRS 角色，第 9 页](<reports/城院帮软件需求规格说明书G04.pdf#page=9>) · [详细设计，第 71 页](<reports/城院帮详细设计报告G04.pdf#page=71>) · [程序清单](<models/实现测试G04/当前程序清单G04.csv>) · [增量走查](<reports/城院帮内部代码走查报告G04.pdf#page=7>) |
+| 测试与上线 | [V20 执行摘要，第 27 页](<reports/城院帮系统测试报告G04.pdf#page=27>) · [单元执行](<models/实现测试G04/V20单元测试执行G04.csv>) · [用例关联](<models/实现测试G04/V20单元用例追踪G04.csv>) · [白盒路径](<models/实现测试G04/V20白盒路径追踪G04.csv>) |
+| 缺项及复核 | [开放问题](<reports/城院帮测试结果缺陷与复测记录G04.pdf#page=10>) · [安卓逐篇记录](<models/实现测试G04/安卓逐篇核验G04.csv>) · [整改台账](<models/实现测试G04/V20总结评审整改对照G04.csv>) |
 
-**当前线上状态**　41 篇公开文章、13 个专业。[部署与真机复测记录](公网部署与真机复测G04.md)。
-
-[12 月 20 日周会](meetings-research/20261220第11周交付与维护周会议纪要G04.pdf) · [收尾任务与偏差](<reports/城院帮项目计划G04.pdf#page=183>) · [详细设计附录 C](<reports/城院帮详细设计报告G04.pdf#page=63>) · [五组走查任务](<reports/城院帮目标环境与用户验收记录G04.pdf#page=18>) · [44 页实现阶段历史稿](presentations/城院帮实现阶段评审G04.pdf)
-
-**2026 年 12 月 27 日更新**　[访问城院帮](https://campuscareerhub.top/) · [用户手册 V1.8，第 2 页扫码](<reports/城院帮用户手册G04.pdf#page=2>) · [项目计划 V1.12，第 182 页公网交接](<reports/城院帮项目计划G04.pdf#page=182>) · [执行补记 V1.8，第 6 页](<reports/城院帮项目计划实现阶段执行补记G04.pdf#page=6>) · [收尾排期修订说明](<reports/收尾阶段执行排期修订说明G04.pdf>)
+**访问与交接**　[访问城院帮](https://campuscareerhub.top/) · [用户手册 V1.9，第 2 页扫码](<reports/城院帮用户手册G04.pdf#page=2>) · [项目计划 V1.13，第 182 页公网交接](<reports/城院帮项目计划G04.pdf#page=182>) · [执行补记 V1.9，第 6 页](<reports/城院帮项目计划实现阶段执行补记G04.pdf#page=6>) · [收尾排期修订说明](<reports/收尾阶段执行排期修订说明G04.pdf>)
 
 **实现阶段评审** [30 分钟 PPT、讲稿、20 项证据与现场操作](实现阶段评审现场查阅指南G04.md) · [离线证据册](reports/实现阶段评审离线证据册G04.pdf)。
 
@@ -26,11 +27,11 @@
 
 |目录|内容与主要源文件|
 |---|---|
-|[reports](reports)|项目计划 V1.12（12月26日总结评审修订）、收尾排期修订说明、可行性 V1.7、统一 SRS V1.6.1、总体设计 V1.3.2、详细设计 V1.13、目标环境与用户验收记录 V1.13，含Word、Markdown和PDF；需求分析过程和完整模型均在同一SRS正文|
+|[reports](reports)|项目计划 V1.13（12月29日交付修订）、收尾排期修订说明、可行性 V1.8、统一 SRS V1.6.2、总体设计 V1.3.3、详细设计 V1.14、目标环境与用户验收记录 V1.14，含Word、Markdown和PDF；需求分析过程和完整模型均在同一SRS正文|
 |[models](models)|ER、DFD、STD、IPO、功能层次、字典、正则、追踪及可编辑draw.io/dot|
 |[schedule](schedule)|WBS、原生MPP、甘特图、工程网络、任务日期及人时预算|
 |[prototypes](prototypes)|11月23日界面证据、11月24日三端 Pixso 交互原型及全需求覆盖资料|
-|[周会议与进度记录索引](meetings-research/周会议与进度记录索引G04.md)|第 1–11 周记录。八周会议纪要以及第 3、8、9 周回顾。|
+|[周会议与进度记录索引](meetings-research/周会议与进度记录索引G04.md)|第 1–12 周记录。九周会议纪要以及第 3、8、9 周回顾。|
 |[11月15日详细设计与实现衔接纪要](meetings-research/20261115详细设计与实现衔接周会议纪要G04.pdf)|第6周WBS进度、会后推送、次周安排和成员履责证据|
 |[presentations](presentations)|需求汇报PPT、PDF、讲稿及豆包调整提示词|
 |[演示文章调研计划](meetings-research/演示文章/README.md)|首批完整求职文章选题、豆包提示词、收录格式及双端演示场景|
@@ -58,8 +59,8 @@
 
 ## 测试用例
 
-- [单元与白盒测试用例 V1.1](reports/城院帮单元与白盒测试用例G04.pdf) 与 [单元用例 CSV](models/实现测试G04/单元测试用例G04.csv)
-- [集成与系统测试用例 V1.1](reports/城院帮集成与系统测试用例G04.pdf)、[用例与需求追踪](models/实现测试G04/集成系统用例与需求追踪G04.csv) 与 [结果登记](models/实现测试G04/候选版本测试结果登记G04.csv)
+- [单元与白盒测试用例 V1.2](reports/城院帮单元与白盒测试用例G04.pdf) 与 [单元用例 CSV](models/实现测试G04/单元测试用例G04.csv)
+- [集成与系统测试用例 V1.3](reports/城院帮集成与系统测试用例G04.pdf)、[用例与需求追踪](models/实现测试G04/集成系统用例与需求追踪G04.csv) 与 [结果登记](models/实现测试G04/候选版本测试结果登记G04.csv)
 
 ## 更新约定
 
@@ -87,19 +88,19 @@
 
 第2.1、2.4节对应[用户类别和代表联络登记](meetings-research/用户代表邀约与原型走查G04.md)。第5.11–5.13节展示[小程序、网页、社区管理和独立运维界面](prototypes/界面原型20261123/README.md)。
 
-SRS V1.6.1 第6章从 PDF 第43页开始，展示 [PowerDesigner 分区图与原生模型](models/PowerDesigner/README.md)。表6-1保留概念层的 [28项联系与参与约束](models/ER联系与参与约束G04.csv)，第8章数据字典从第63页开始。
+SRS V1.6.2 第6章从 PDF 第43页开始，展示 [PowerDesigner 分区图与原生模型](models/PowerDesigner/README.md)。表6-1保留概念层的 [28项联系与参与约束](models/ER联系与参与约束G04.csv)，第8章数据字典从第63页开始。
 
 ## 本轮评审定位
 
-本次同步来源依次为项目计划 [PR #58](https://github.com/jason-bitc/HZCU-CampusHub/pull/58)、SRS [PR #57](https://github.com/jason-bitc/HZCU-CampusHub/pull/57)、总体设计 [PR #56](https://github.com/jason-bitc/HZCU-CampusHub/pull/56)和详细设计 [PR #55](https://github.com/jason-bitc/HZCU-CampusHub/pull/55)。详细设计 §6.1 图18、19为成稿时的设计输入，需求逻辑模型以 SRS V1.6.1 第6章为准。独立数据库设计结果保留为历史设计基线。
+本次同步来源依次为项目计划 [PR #58](https://github.com/jason-bitc/HZCU-CampusHub/pull/58)、SRS [PR #57](https://github.com/jason-bitc/HZCU-CampusHub/pull/57)、总体设计 [PR #56](https://github.com/jason-bitc/HZCU-CampusHub/pull/56)和详细设计 [PR #55](https://github.com/jason-bitc/HZCU-CampusHub/pull/55)。详细设计 §6.1 图18、19为成稿时的设计输入，需求逻辑模型以 SRS V1.6.2 第6章为准。独立数据库设计结果保留为历史设计基线。
 
-- [总体设计 V1.3.2](reports/城院帮总体设计报告G04.pdf)展示 HIPO、主要业务流和运维恢复等流程。[详细设计 V1.13](reports/城院帮详细设计报告G04.pdf)第 5.13 节集中索引关键算法，第 6 章说明数据库设计。[11月22日周会纪要](meetings-research/20261122设计阶段评审周会议纪要G04.pdf)使用独立封面与目录。
-- [项目计划 V1.12（12月26日总结评审修订）](reports/城院帮项目计划G04.pdf)正文 §7.1、§7.2、§7.3 分别从 PDF 第36、39、84页开始，可查 WBS 总览、末级分解和全任务甘特图；附录 J（第178页起）记录 12 月 17–23 日公网核验、周会进度和双端复测安排。
+- [总体设计 V1.3.3](reports/城院帮总体设计报告G04.pdf)展示 HIPO、主要业务流和运维恢复等流程。[详细设计 V1.14](reports/城院帮详细设计报告G04.pdf)第 5.13 节集中索引关键算法，第 6 章说明数据库设计。[11月22日周会纪要](meetings-research/20261122设计阶段评审周会议纪要G04.pdf)使用独立封面与目录。
+- [项目计划 V1.13（12月29日交付修订）](reports/城院帮项目计划G04.pdf)正文 §7.1、§7.2、§7.3 分别从 PDF 第36、39、84页开始，可查 WBS 总览、末级分解和全任务甘特图；附录 J（第178页起）记录 12 月 17–23 日公网核验、周会进度和双端复测安排。
 - [收尾阶段执行排期修订说明](reports/收尾阶段执行排期修订说明G04.pdf) · [修订收尾任务表](schedule/收尾阶段执行排期任务G04.csv) · [修订收尾 WBS 与甘特图](schedule/实现阶段收尾甘特图G04.pdf)。[原生 MPP](schedule/城院帮项目计划G04.mpp)是该版图表的排期依据。[计划与可研合订](reports/项目计划与可行性分析合订G04.pdf)由当前两份独立 PDF 组成。
 - [用户代表邀约与原型走查](meetings-research/用户代表邀约与原型走查G04.md)记录读者、作者候选状态及走查方法。[需求阶段11项审查](schedule/需求阶段11项审查G04.csv)第6、8项同步更新。实际结果填入[用户任务走查与修改确认填写表](models/用户任务走查与修改确认填写表G04.csv)。
 
 ## 系统测试计划与报告
 
-[系统测试报告 V1.9，第 18–24 页](<reports/城院帮系统测试报告G04.pdf#page=18>)记录本轮复测。历史结果及本轮执行按报告附录查阅。
+[系统测试报告 V1.10，第 18–24 页](<reports/城院帮系统测试报告G04.pdf#page=18>)记录本轮复测。历史结果及本轮执行按报告附录查阅。
 
-[系统测试计划 V2.5](reports/城院帮系统测试计划G04.pdf)第 5–6 页列本机、实际终端与 AWS 公网环境，第八页起可查性能规程。附录A列国标条款对应，附录B列候选交接与批准字段。[执行登记](models/实现测试G04/系统测试执行登记G04.csv) · [本机性能规程](models/实现测试G04/本机性能测试规程G04.md) · [JMeter正常负载模板](models/实现测试G04/JMeter正常负载模板G04.xml)。执行记录按候选批次归档。
+[系统测试计划 V2.7](reports/城院帮系统测试计划G04.pdf)第 5–6 页列本机、实际终端与 AWS 公网环境，第八页起可查性能规程。附录A列国标条款对应，附录B列候选交接与批准字段。[执行登记](models/实现测试G04/系统测试执行登记G04.csv) · [本机性能规程](models/实现测试G04/本机性能测试规程G04.md) · [JMeter正常负载模板](models/实现测试G04/JMeter正常负载模板G04.xml)。执行记录按候选批次归档。
